@@ -341,6 +341,34 @@
       .cal-detail .ctitle { font-weight: 700; font-size: .95rem; }
       .cal-detail .cmeta { font-size: .83rem; color: var(--ink-2); }
 
+      /* ---------- Medicines ---------- */
+      .med-search-wrap{position:relative}
+      .med-results{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+      .med-result{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:12px 13px;cursor:pointer;font:inherit;color:var(--ink)}
+      .med-result:active{transform:scale(.99)}
+      .med-result .mr-body{flex:1;min-width:0}
+      .med-result .mr-generic{font-weight:800;font-family:"Sora",sans-serif;font-size:.98rem}
+      .med-result .mr-brand{font-size:.84rem;color:var(--ink-2);margin-top:2px}
+      .med-result .mr-add{flex:0 0 auto;background:var(--blue);color:#fff;font-weight:800;font-size:.82rem;padding:7px 11px;border-radius:999px}
+      @media(prefers-color-scheme:dark){html:not([data-theme="light"]) .med-result .mr-add{color:#0a1c33}}
+      html[data-theme="dark"] .med-result .mr-add{color:#0a1c33}
+      .med-card{border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px;background:var(--surface)}
+      .med-card-head{display:flex;gap:10px;align-items:flex-start}
+      .med-order{width:28px;height:28px;border-radius:50%;background:var(--blue-soft);color:var(--blue-dark);display:grid;place-items:center;font-weight:800;font-size:.82rem;flex:0 0 auto;margin-top:2px}
+      .med-title{font-family:"Sora",sans-serif;font-weight:800;font-size:1.02rem;line-height:1.2}
+      .med-brands{font-size:.84rem;color:var(--ink-2);margin-top:2px}
+      .med-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+      .icon-btn{appearance:none;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:10px;padding:7px 10px;font:inherit;font-weight:700;font-size:.84rem;cursor:pointer;min-height:36px}
+      .reminder-row{display:flex;gap:10px;align-items:center;padding:10px 2px;border-top:1px solid var(--line)}
+      .reminder-row:first-of-type{border-top:0}
+      .time-badge{font-family:"Sora",sans-serif;font-weight:800;background:var(--blue-soft);color:var(--blue-dark);border-radius:10px;padding:7px 9px;font-size:.86rem;white-space:nowrap}
+      .time-inputs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+      .time-inputs input{padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit}
+      .copyright{margin-top:10px;font-weight:600;letter-spacing:.01em}
+      .tabs{flex-wrap:wrap;border-radius:22px}
+      .tab{flex:1 1 22%;font-size:.92rem;padding:10px 4px}
+      @media(max-width:420px){.tab{font-size:.86rem}}
+
       /* ---------- Widget ---------- */
       .widget { display: none; }
       html[data-hatch-view="widget"] .app { display: none; }
@@ -402,6 +430,7 @@
         <button class="tab on" id="tabShots" role="tab" aria-selected="true" aria-controls="panelShots" type="button">Shots</button>
         <button class="tab" id="tabWeight" role="tab" aria-selected="false" aria-controls="panelWeight" type="button">Weight</button>
         <button class="tab" id="tabCalendar" role="tab" aria-selected="false" aria-controls="panelCalendar" type="button">Calendar</button>
+        <button class="tab" id="tabMedicines" role="tab" aria-selected="false" aria-controls="panelMedicines" type="button">Medicines</button>
       </nav>
 
       <div class="tabpanel" id="panelShots" role="tabpanel" aria-labelledby="tabShots">
@@ -617,6 +646,44 @@
         </section>
       </div><!-- /panelCalendar -->
 
+      <!-- ============ MEDICINES TAB ============ -->
+      <div class="tabpanel" id="panelMedicines" role="tabpanel" aria-labelledby="tabMedicines" hidden>
+        <section class="card" aria-labelledby="medTodayH">
+          <div class="section-head"><h2 id="medTodayH">Today's medicine reminders</h2><span class="muted small" id="medTodayDate"></span></div>
+          <p class="muted small">What's due today, in time order. Tap Taken when you've had it.</p>
+          <div id="medReminders"></div>
+        </section>
+
+        <section class="card" aria-labelledby="medSearchH">
+          <h2 id="medSearchH">Add a medicine</h2>
+          <p class="muted small">Search by real (generic) name or brand name — both are shown so you can match what's on your bottle.</p>
+          <div class="med-search-wrap" style="margin-top:12px">
+            <div class="field">
+              <label for="medSearch">Search medicines</label>
+              <input id="medSearch" type="search" placeholder="Try: Lisinopril, Tylenol, Lipitor, Zoloft…" autocomplete="off" />
+            </div>
+          </div>
+          <div class="med-results" id="medResults"></div>
+          <div id="medCustomBox" style="margin-top:14px">
+            <p class="small muted">Can't find it? Add it yourself:</p>
+            <form id="customMedForm">
+              <div class="form-row">
+                <div class="field grow2"><label for="cMedGeneric">Medicine name (generic / real name)</label><input id="cMedGeneric" type="text" placeholder="e.g. Magnesium Glycinate" maxlength="80" /></div>
+                <div class="field grow2"><label for="cMedBrand">Brand name (optional)</label><input id="cMedBrand" type="text" placeholder="e.g. store brand" maxlength="80" /></div>
+              </div>
+              <div class="form-row"><button class="btn quiet" type="submit" style="flex:1">Add custom medicine</button></div>
+            </form>
+          </div>
+          <p class="muted tiny" style="margin-top:10px">List covers common prescription and over-the-counter medicines. Always check the name and dose against your bottle and your prescriber.</p>
+        </section>
+
+        <section class="card" aria-labelledby="medListH">
+          <div class="section-head"><h2 id="medListH">Your medicines</h2><span class="muted small" id="medCount"></span></div>
+          <p class="muted small">Use ↑ ↓ to reorder — put the ones you take first at the top. Set your dose, how often, and the time(s) you take it. That drives today's reminders above.</p>
+          <div id="medList"></div>
+        </section>
+      </div><!-- /panelMedicines -->
+
       <!-- SETTINGS (opened from the gear button, top right) -->
       <div class="tabpanel no-print" id="panelSettings" role="region" aria-labelledby="settingsH" hidden>
         <section class="card">
@@ -665,6 +732,7 @@
       <footer>
         Personal log only — not medical advice. Follow the dosing your provider prescribed;<br />
         if a dose is missed or you're unsure, check with them rather than doubling up.
+        <div class="copyright">© 2026 @Aeiries — All rights reserved.</div>
       </footer>
     </div>
 
@@ -692,8 +760,27 @@
             { id: "seed-w4", date: "2026-11-27", lbs: 226.3, note: "" },
             { id: "seed-w5", date: "2026-12-03", lbs: 222.2, note: "" }
           ],
-          feels: []                  /* {id, date, appetite, energy, nausea, note} */
+          feels: [],                 /* {id, date, appetite, energy, nausea, note} */
+          medicines: [],             /* {id, generic, brands, dosage, freq, times:[], note} — order is display order */
+          medDoses: []               /* {id, medId, date, time} — medicine taken log */
         };
+
+        var MED_DB = [
+          {g:"Acetaminophen",b:["Tylenol","Panadol"]},{g:"Ibuprofen",b:["Advil","Motrin"]},{g:"Naproxen",b:["Aleve","Naprosyn"]},{g:"Aspirin",b:["Bayer","Ecotrin","Bufferin"]},{g:"Diclofenac",b:["Voltaren"]},{g:"Celecoxib",b:["Celebrex"]},{g:"Meloxicam",b:["Mobic"]},
+          {g:"Cetirizine",b:["Zyrtec"]},{g:"Loratadine",b:["Claritin","Alavert"]},{g:"Fexofenadine",b:["Allegra"]},{g:"Diphenhydramine",b:["Benadryl"]},{g:"Levocetirizine",b:["Xyzal"]},{g:"Fluticasone (nasal)",b:["Flonase"]},{g:"Pseudoephedrine",b:["Sudafed"]},
+          {g:"Omeprazole",b:["Prilosec"]},{g:"Esomeprazole",b:["Nexium"]},{g:"Pantoprazole",b:["Protonix"]},{g:"Famotidine",b:["Pepcid"]},{g:"Lansoprazole",b:["Prevacid"]},{g:"Simethicone",b:["Gas-X"]},{g:"Docusate",b:["Colace"]},
+          {g:"Metformin",b:["Glucophage","Fortamet"]},{g:"Glipizide",b:["Glucotrol"]},{g:"Glyburide",b:["DiaBeta","Glynase"]},{g:"Sitagliptin",b:["Januvia"]},{g:"Empagliflozin",b:["Jardiance"]},{g:"Dapagliflozin",b:["Farxiga"]},{g:"Semaglutide",b:["Ozempic","Wegovy","Rybelsus"]},{g:"Tirzepatide",b:["Mounjaro","Zepbound"]},{g:"Insulin Glargine",b:["Lantus","Basaglar","Toujeo"]},{g:"Insulin Lispro",b:["Humalog","Admelog"]},{g:"Insulin Aspart",b:["NovoLog","Fiasp"]},
+          {g:"Lisinopril",b:["Zestril","Prinivil"]},{g:"Enalapril",b:["Vasotec"]},{g:"Losartan",b:["Cozaar"]},{g:"Valsartan",b:["Diovan"]},{g:"Olmesartan",b:["Benicar"]},{g:"Amlodipine",b:["Norvasc"]},{g:"Hydrochlorothiazide",b:["Microzide","HCTZ"]},{g:"Furosemide",b:["Lasix"]},{g:"Metoprolol",b:["Lopressor","Toprol XL"]},{g:"Atenolol",b:["Tenormin"]},{g:"Carvedilol",b:["Coreg"]},{g:"Diltiazem",b:["Cardizem"]},{g:"Spironolactone",b:["Aldactone"]},
+          {g:"Atorvastatin",b:["Lipitor"]},{g:"Rosuvastatin",b:["Crestor"]},{g:"Simvastatin",b:["Zocor"]},{g:"Pravastatin",b:["Pravachol"]},{g:"Ezetimibe",b:["Zetia"]},{g:"Fenofibrate",b:["Tricor"]},
+          {g:"Levothyroxine",b:["Synthroid","Levoxyl","Unithroid"]},{g:"Liothyronine",b:["Cytomel"]},
+          {g:"Sertraline",b:["Zoloft"]},{g:"Fluoxetine",b:["Prozac"]},{g:"Escitalopram",b:["Lexapro"]},{g:"Citalopram",b:["Celexa"]},{g:"Paroxetine",b:["Paxil"]},{g:"Venlafaxine",b:["Effexor XR"]},{g:"Duloxetine",b:["Cymbalta"]},{g:"Bupropion",b:["Wellbutrin"]},{g:"Mirtazapine",b:["Remeron"]},{g:"Trazodone",b:["Desyrel","Oleptro"]},{g:"Buspirone",b:["BuSpar"]},{g:"Hydroxyzine",b:["Vistaril","Atarax"]},{g:"Lamotrigine",b:["Lamictal"]},{g:"Topiramate",b:["Topamax"]},{g:"Aripiprazole",b:["Abilify"]},{g:"Quetiapine",b:["Seroquel"]},
+          {g:"Gabapentin",b:["Neurontin","Gralise"]},{g:"Pregabalin",b:["Lyrica"]},{g:"Cyclobenzaprine",b:["Flexeril"]},{g:"Methocarbamol",b:["Robaxin"]},{g:"Tramadol",b:["Ultram"]},{g:"Hydrocodone / Acetaminophen",b:["Norco","Vicodin","Lortab"]},{g:"Oxycodone",b:["OxyContin","Roxicodone"]},{g:"Sumatriptan",b:["Imitrex"]},{g:"Rizatriptan",b:["Maxalt"]},{g:"Ondansetron",b:["Zofran"]},
+          {g:"Warfarin",b:["Coumadin","Jantoven"]},{g:"Apixaban",b:["Eliquis"]},{g:"Rivaroxaban",b:["Xarelto"]},{g:"Clopidogrel",b:["Plavix"]},{g:"Dabigatran",b:["Pradaxa"]},
+          {g:"Albuterol",b:["Ventolin","ProAir","Proventil"]},{g:"Montelukast",b:["Singulair"]},{g:"Fluticasone / Salmeterol",b:["Advair"]},{g:"Budesonide / Formoterol",b:["Symbicort"]},{g:"Tiotropium",b:["Spiriva"]},{g:"Prednisone",b:["Deltasone"]},{g:"Methylprednisolone",b:["Medrol"]},
+          {g:"Amoxicillin",b:["Amoxil"]},{g:"Amoxicillin / Clavulanate",b:["Augmentin"]},{g:"Azithromycin",b:["Zithromax","Z-Pak"]},{g:"Doxycycline",b:["Vibramycin","Doryx"]},{g:"Cephalexin",b:["Keflex"]},{g:"Ciprofloxacin",b:["Cipro"]},{g:"Levofloxacin",b:["Levaquin"]},{g:"Sulfamethoxazole / Trimethoprim",b:["Bactrim","Septra"]},{g:"Metronidazole",b:["Flagyl"]},{g:"Fluconazole",b:["Diflucan"]},
+          {g:"Tamsulosin",b:["Flomax"]},{g:"Finasteride",b:["Proscar","Propecia"]},{g:"Sildenafil",b:["Viagra"]},{g:"Tadalafil",b:["Cialis"]},{g:"Oxybutynin",b:["Ditropan"]},
+          {g:"Donepezil",b:["Aricept"]},{g:"Memantine",b:["Namenda"]},{g:"Melatonin",b:["Nature Made Melatonin (supplement)"]},{g:"Vitamin D3 (Cholecalciferol)",b:["Nature Made D3 (supplement)"]},{g:"Ferrous Sulfate (Iron)",b:["Feosol","Slow Fe"]},{g:"Folic Acid",b:["Folvite"]},{g:"Cyanocobalamin (Vitamin B12)",b:["Nature Made B12"]}
+        ];
         var lastAction = null; /* for undo */
 
         /* ---------------- Date helpers (local, YYYY-MM-DD) ---------------- */
@@ -1122,7 +1209,7 @@
           $("panelSettings").hidden = true;
           $("tabsNav").hidden = false;
           $("settingsBtn").setAttribute("aria-expanded", "false");
-          ["Shots", "Weight", "Calendar"].forEach(function (n) {
+          ["Shots", "Weight", "Calendar", "Medicines"].forEach(function (n) {
             var on = n === name;
             $("tab" + n).classList.toggle("on", on);
             $("tab" + n).setAttribute("aria-selected", on ? "true" : "false");
@@ -1130,7 +1217,7 @@
           });
         }
         function openSettings() {
-          ["Shots", "Weight", "Calendar"].forEach(function (n) { $("panel" + n).hidden = true; });
+          ["Shots", "Weight", "Calendar", "Medicines"].forEach(function (n) { $("panel" + n).hidden = true; });
           $("tabsNav").hidden = true;
           $("panelSettings").hidden = false;
           $("settingsBtn").setAttribute("aria-expanded", "true");
@@ -1143,6 +1230,76 @@
           document.querySelectorAll("[data-theme-choice]").forEach(function (b) {
             b.classList.toggle("on", b.getAttribute("data-theme-choice") === state.theme);
           });
+        }
+
+        /* ---------------- Medicines ---------------- */
+        function fmtTime12(t){ if(!t) return ""; var p=t.split(":"); var h=+p[0], m=p[1]||"00"; var ap=h>=12?"PM":"AM"; h=h%12||12; return h+":"+m+" "+ap; }
+        function medTaken(medId,date,time){ return state.medDoses.some(function(d){return d.medId===medId&&d.date===date&&(!time||d.time===time);}); }
+        function searchMeds(q){
+          q=(q||"").trim().toLowerCase(); if(!q) return [];
+          return MED_DB.filter(function(m){ if(m.g.toLowerCase().indexOf(q)>-1) return true; return m.b.some(function(b){return b.toLowerCase().indexOf(q)>-1;}); }).slice(0,14);
+        }
+        function renderMedSearch(){
+          var q=($("medSearch")?$("medSearch").value:"")||"";
+          var box=$("medResults"); if(!box) return;
+          if(!q.trim()){ box.innerHTML='<p class="muted small">Start typing to see matches — generic name on top, brand names underneath.</p>'; return; }
+          var res=searchMeds(q);
+          if(!res.length){ box.innerHTML='<div class="empty">No match for “'+esc(q)+'” in the list. Use “Add custom medicine” below to add it yourself.</div>'; return; }
+          box.innerHTML=res.map(function(m,idx){
+            var already=state.medicines.some(function(x){return x.generic.toLowerCase()===m.g.toLowerCase();});
+            return '<button type="button" class="med-result" data-addmed="'+idx+'" '+(already?'disabled style="opacity:.65"':'')+'><span class="mr-body"><span class="mr-generic">'+esc(m.g)+'</span><span class="mr-brand" style="display:block">Brand: '+esc(m.b.join(", "))+'</span></span><span class="mr-add">'+(already?"Added":"＋ Add")+'</span></button>';
+          }).join("");
+          // store last results for handler
+          box._results=res;
+          box.querySelectorAll("[data-addmed]").forEach(function(b){ b.addEventListener("click",function(){ var m=box._results[+b.getAttribute("data-addmed")]; if(m) addMedicine(m.g,m.b.join(", ")); }); });
+        }
+        function addMedicine(generic,brands){
+          if(state.medicines.some(function(x){return x.generic.toLowerCase()===generic.toLowerCase();})){ toast(generic+" is already in your medicines."); return; }
+          var med={id:uid(),generic:generic,brands:brands||"",dosage:"",freq:"Once daily",times:["08:00"],note:""};
+          state.medicines.push(med); lastAction={type:"med-add",id:med.id}; if($("medSearch")) $("medSearch").value=""; toast(generic+" added ✓ — set dose & time in Your medicines",true); renderAll();
+          // jump to list
+          var el=document.getElementById("medList"); if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
+        }
+        function renderMedicines(){
+          var dateEl=$("medTodayDate"); if(dateEl) dateEl.textContent=fmtShort(todayKey());
+          renderMedSearch(); renderMedReminders();
+          var list=$("medList"); if(!list) return;
+          var cnt=$("medCount"); if(cnt) cnt.textContent=state.medicines.length?state.medicines.length+(state.medicines.length===1?" medicine":" medicines"):"";
+          if(!state.medicines.length){ list.innerHTML='<div class="empty">No medicines yet. Search above by generic or brand name and tap Add — then set the time you take each one.</div>'; return; }
+          var freqs=["Once daily","Twice daily","Three times daily","Every other day","Once weekly","As needed"];
+          list.innerHTML=state.medicines.map(function(med,i){
+            var timesHtml=(med.freq==="As needed")?'<p class="muted small">As needed — no set reminder time.</p>':'<div class="time-inputs">'+med.times.map(function(t,ti){return '<label class="small muted">Time '+(ti+1)+'<br><input type="time" data-med-time="'+med.id+':'+ti+'" value="'+esc(t)+'" /></label>';}).join("")+'</div>';
+            var takenToday=medTaken(med.id,todayKey());
+            return '<div class="med-card"><div class="med-card-head"><span class="med-order">'+(i+1)+'</span><div style="flex:1;min-width:0"><div class="med-title">'+esc(med.generic)+'</div>'+(med.brands?'<div class="med-brands">Brand: '+esc(med.brands)+'</div>':"")+(takenToday?'<div class="taken-note" style="margin-top:4px">✓ Taken today</div>':"")+'</div></div>'
+            +'<div class="form-row"><div class="field"><label>Dose (as on bottle)</label><input type="text" data-med-dosage="'+med.id+'" value="'+esc(med.dosage)+'" placeholder="e.g. 10 mg, 1 tablet" maxlength="60" /></div>'
+            +'<div class="field"><label>How often</label><select data-med-freq="'+med.id+'">'+freqs.map(function(f){return '<option'+(f===med.freq?" selected":"")+'>'+f+'</option>';}).join("")+'</select></div></div>'
+            +timesHtml
+            +'<div class="form-row"><div class="field grow2"><label>Note (optional)</label><input type="text" data-med-note="'+med.id+'" value="'+esc(med.note)+'" placeholder="With food, morning, etc." maxlength="100" /></div></div>'
+            +'<div class="med-actions"><button class="icon-btn" data-med-up="'+med.id+'" type="button" '+(i===0?"disabled":"")+'>↑ Move up</button><button class="icon-btn" data-med-down="'+med.id+'" type="button" '+(i===state.medicines.length-1?"disabled":"")+'>↓ Move down</button>'
+            +(takenToday?'':'<button class="btn small-btn" data-med-taken="'+med.id+'" type="button">✓ Mark taken today</button>')
+            +'<button class="icon-btn" data-med-del="'+med.id+'" type="button" style="color:var(--danger)">Remove</button></div></div>';
+          }).join("");
+          // wire controls
+          list.querySelectorAll("[data-med-dosage]").forEach(function(inp){ inp.addEventListener("change",function(){ var med=state.medicines.find(function(x){return x.id===inp.getAttribute("data-med-dosage");}); if(med){med.dosage=inp.value.trim(); toast("Dose saved");}});});
+          list.querySelectorAll("[data-med-note]").forEach(function(inp){ inp.addEventListener("change",function(){ var med=state.medicines.find(function(x){return x.id===inp.getAttribute("data-med-note");}); if(med){med.note=inp.value.trim();}});});
+          list.querySelectorAll("[data-med-freq]").forEach(function(sel){ sel.addEventListener("change",function(){ var med=state.medicines.find(function(x){return x.id===sel.getAttribute("data-med-freq");}); if(!med) return; med.freq=sel.value; var need=med.freq==="Twice daily"?2:med.freq==="Three times daily"?3:med.freq==="As needed"?0:1; var def=["08:00","20:00","14:00"]; while(med.times.length<need) med.times.push(def[med.times.length]||"08:00"); med.times=med.times.slice(0,need); if(need===0) med.times=[]; renderAll(); });});
+          list.querySelectorAll("[data-med-time]").forEach(function(inp){ inp.addEventListener("change",function(){ var parts=inp.getAttribute("data-med-time").split(":"); var id=parts[0], idx=+parts[1]; var med=state.medicines.find(function(x){return x.id===id;}); if(med&&inp.value){med.times[idx]=inp.value; med.times.sort(); renderAll(); toast("Reminder time saved: "+fmtTime12(inp.value));}});});
+          list.querySelectorAll("[data-med-up]").forEach(function(b){ b.addEventListener("click",function(){ moveMed(b.getAttribute("data-med-up"),-1); });});
+          list.querySelectorAll("[data-med-down]").forEach(function(b){ b.addEventListener("click",function(){ moveMed(b.getAttribute("data-med-down"),1); });});
+          list.querySelectorAll("[data-med-del]").forEach(function(b){ b.addEventListener("click",function(){ var id=b.getAttribute("data-med-del"); var idx=state.medicines.findIndex(function(x){return x.id===id;}); if(idx<0) return; var removed=state.medicines.splice(idx,1)[0]; state.medDoses=state.medDoses.filter(function(d){return d.medId!==id;}); lastAction={type:"med-remove",item:removed}; toast(removed.generic+" removed.",true); renderAll(); });});
+          list.querySelectorAll("[data-med-taken]").forEach(function(b){ b.addEventListener("click",function(){ markMedTaken(b.getAttribute("data-med-taken"),""); });});
+        }
+        function moveMed(id,dir){ var idx=state.medicines.findIndex(function(x){return x.id===id;}); var j=idx+dir; if(idx<0||j<0||j>=state.medicines.length) return; var tmp=state.medicines[idx]; state.medicines[idx]=state.medicines[j]; state.medicines[j]=tmp; renderAll(); }
+        function markMedTaken(medId,time){ var med=state.medicines.find(function(x){return x.id===medId;}); if(!med) return; var t=todayKey(); var tm=time|| (med.times&&med.times[0]) || nowTime(); if(medTaken(medId,t,tm)&&time){ toast(med.generic+" already marked for "+fmtTime12(tm)); return; } var d={id:uid(),medId:medId,date:t,time:tm}; state.medDoses.push(d); lastAction={type:"meddose-add",id:d.id}; toast(med.generic+" marked taken ✓",true); renderAll(); }
+        function renderMedReminders(){
+          var box=$("medReminders"); if(!box) return; var t=todayKey();
+          if(!state.medicines.length){ box.innerHTML='<div class="empty">No medicines added yet — add them below and today\'s reminders will show here.</div>'; return; }
+          var rows=[];
+          state.medicines.forEach(function(med,order){ if(med.freq==="As needed"){ rows.push({time:"99:99",label:"As needed",med:med,order:order,asNeeded:true}); return; } (med.times&&med.times.length?med.times:["08:00"]).forEach(function(tm){ rows.push({time:tm,med:med,order:order}); }); });
+          rows.sort(function(a,b){ return a.time<b.time?-1:a.time>b.time?1:a.order-b.order; });
+          if(!rows.length){ box.innerHTML='<div class="empty">No timed reminders today.</div>'; return; }
+          box.innerHTML=rows.map(function(r){ var taken=r.asNeeded?medTaken(r.med.id,t):medTaken(r.med.id,t,r.time); return '<div class="reminder-row"><span class="time-badge">'+(r.asNeeded?"As needed":esc(fmtTime12(r.time)))+'</span><div style="flex:1;min-width:0"><div style="font-weight:700">'+esc(r.med.generic)+(r.med.dosage?' — '+esc(r.med.dosage):"")+'</div><div class="muted small">'+(r.med.brands?esc(r.med.brands)+" · ":"")+esc(r.med.freq)+(r.med.note?" · "+esc(r.med.note):"")+'</div></div>'+(taken?'<span class="badge done">✓ Taken</span>':'<button class="btn small-btn" data-rem-taken="'+r.med.id+':'+(r.asNeeded?"":r.time)+'" type="button">Taken</button>')+'</div>'; }).join("");
+          box.querySelectorAll("[data-rem-taken]").forEach(function(b){ b.addEventListener("click",function(){ var v=b.getAttribute("data-rem-taken"); var idx=v.lastIndexOf(":"); markMedTaken(v.slice(0,idx), v.slice(idx+1)); });});
         }
 
         /* Standalone build: restore entries saved on this device */
@@ -1158,7 +1315,7 @@
 
         function renderAll() {
           try { localStorage.setItem("swt-state-v1", JSON.stringify(state)); } catch (e) {}
-          renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderCalendar(); renderPrint(); renderWidget();
+          renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderCalendar(); renderPrint(); renderWidget(); renderMedicines();
           $("undoBtn").hidden = !lastAction;
           var uw = $("undoBtnW");
           if (uw) uw.hidden = !lastAction;
@@ -1248,6 +1405,9 @@
           else if (a.type === "weight-remove") state.weights.push(a.item);
           else if (a.type === "feel-add") state.feels = state.feels.filter(function (f) { return f.id !== a.id; });
           else if (a.type === "feel-remove") state.feels.push(a.item);
+          else if (a.type === "med-add") state.medicines = state.medicines.filter(function (m) { return m.id !== a.id; });
+          else if (a.type === "med-remove") state.medicines.push(a.item);
+          else if (a.type === "meddose-add") state.medDoses = state.medDoses.filter(function (d) { return d.id !== a.id; });
           toast("Undone.");
           renderAll();
         }
@@ -1294,9 +1454,12 @@
         $("undoBtnW").addEventListener("click", undoLast);
 
         /* tabs */
-        ["Shots", "Weight", "Calendar"].forEach(function (n) {
+        ["Shots", "Weight", "Calendar", "Medicines"].forEach(function (n) {
           $("tab" + n).addEventListener("click", function () { showTab(n); });
         });
+        /* medicines search + custom */
+        if($("medSearch")){ $("medSearch").addEventListener("input", renderMedSearch); }
+        if($("customMedForm")){ $("customMedForm").addEventListener("submit", function(e){ e.preventDefault(); var g=$("cMedGeneric").value.trim(); if(!g){ toast("Enter the medicine name first."); return; } var b=$("cMedBrand").value.trim(); $("cMedGeneric").value=""; $("cMedBrand").value=""; if($("medSearch")) $("medSearch").value=""; addMedicine(g,b); }); }
 
         /* settings gear */
         $("settingsBtn").addEventListener("click", function () {
@@ -1374,6 +1537,8 @@
           state.doses.forEach(function (d) { rows.push(["shot", d.date, d.med === "klow" ? "KLOW Blend" : "GLP-3 RT", "", d.site || "", (d.note || "").replace(/"/g, '""')]); });
           state.weights.forEach(function (w) { rows.push(["weight", w.date, "Weight", w.lbs.toFixed(1) + " lb", "", (w.note || "").replace(/"/g, '""')]); });
           state.feels.forEach(function (f) { rows.push(["check-in", f.date, "Appetite " + (f.appetite || "-") + " / Energy " + (f.energy || "-") + " / Nausea " + (f.nausea || "-"), "", "", (f.note || "").replace(/"/g, '""')]); });
+          state.medicines.forEach(function (m) { rows.push(["medicine", "", m.generic + (m.brands ? " (" + m.brands + ")" : ""), (m.dosage || "") + " · " + m.freq + " · " + (m.times || []).join(", "), "", (m.note || "").replace(/"/g, '""')]); });
+          state.medDoses.forEach(function (d) { var mm = state.medicines.find(function(x){return x.id===d.medId;}); rows.push(["medicine-taken", d.date, mm ? mm.generic : "Medicine", d.time || "", "", ""]); });
           var csv = rows.map(function (r) { return r.map(function (c) { return '"' + String(c) + '"'; }).join(","); }).join("\n");
           download("shot-weight-log-" + todayKey() + ".csv", csv, "text/csv");
           toast("Spreadsheet downloaded ✓");
@@ -1392,6 +1557,8 @@
               state.glpDay = typeof data.glpDay === "number" ? data.glpDay : state.glpDay;
               state.goalWeight = data.goalWeight || "";
               state.doses = data.doses; state.weights = data.weights; state.feels = Array.isArray(data.feels) ? data.feels : [];
+              state.medicines = Array.isArray(data.medicines) ? data.medicines : [];
+              state.medDoses = Array.isArray(data.medDoses) ? data.medDoses : [];
               lastAction = null;
               renderSettings(); renderAll();
               toast("Backup restored ✓");
