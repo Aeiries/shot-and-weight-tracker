@@ -157,8 +157,6 @@
         border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 10px;
         display: flex; flex-direction: column; gap: 10px;
       }
-      .dose.klow { background: var(--blue-soft); border-color: transparent; }
-      .dose.glp { background: var(--amber-soft); border-color: transparent; }
       .dose.custom { background: color-mix(in srgb, var(--shotc, #1d6fd1) 9%, var(--surface)); border-color: transparent; }
       .shot-row { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 10px; }
       .shot-row .sr-top { display: flex; gap: 10px; align-items: flex-start; }
@@ -187,10 +185,8 @@
         background: var(--blue); color: #fff; display: inline-flex; align-items: center; gap: 8px; justify-content: center;
       }
       .btn:active { transform: scale(.98); }
-      .btn.glp-btn { background: var(--amber-dot); color: #1d1200; }
-      @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .btn { color: #0a1c33; } html:not([data-theme="light"]) .btn.glp-btn { color: #241300; } }
+      @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .btn { color: #0a1c33; } }
       html[data-theme="dark"] .btn { color: #0a1c33; }
-      html[data-theme="dark"] .btn.glp-btn { color: #241300; }
       .btn.ghost { background: transparent; color: var(--blue); border: 1.5px solid var(--blue); }
       .btn.quiet { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); font-weight: 600; }
       .btn.small-btn { padding: 7px 13px; min-height: 38px; font-size: .9rem; border-radius: 10px; }
@@ -208,9 +204,8 @@
       .day .dnum { font-family: "Sora", sans-serif; font-weight: 700; font-size: 1rem; margin: 1px 0 5px; }
       .dots { display: flex; justify-content: center; gap: 4px; min-height: 12px; align-items: center; }
       .dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--blue); }
-      .dot.glpdot { border-color: var(--amber-dot); border-radius: 3px; }
+      .dot.sqdot { border-radius: 3px; }
       .dot.filled { background: var(--blue); }
-      .dot.glpdot.filled { background: var(--amber-dot); }
       .dot.missed { border-style: dashed; opacity: .55; }
       .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: .8rem; color: var(--ink-2); }
       .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -253,8 +248,6 @@
         flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
         font-family: "Sora", sans-serif; font-weight: 800; font-size: .8rem;
       }
-      .mark.k { background: var(--blue-soft); color: var(--blue-dark); }
-      .mark.g { background: var(--amber-soft); color: var(--amber); }
       .mark.w { background: var(--surface-2); color: var(--ink); }
       .hist .body { flex: 1 1 auto; min-width: 0; }
       .hist .title { font-weight: 700; font-size: .95rem; }
@@ -349,6 +342,19 @@
       .cal-detail .cbody { flex: 1 1 auto; min-width: 0; }
       .cal-detail .ctitle { font-weight: 700; font-size: .95rem; }
       .cal-detail .cmeta { font-size: .83rem; color: var(--ink-2); }
+      .dot.docdot { border-color: #0e9594; background: #0e9594; border-radius: 3px; }
+      .mark.docmark { background: #dff3f2; color: #0a6b6a; }
+      @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .mark.docmark { background: #123a3a; color: #7ddbd9; } }
+      html[data-theme="dark"] .mark.docmark { background: #123a3a; color: #7ddbd9; }
+      .appt-row { display: flex; gap: 12px; align-items: flex-start; padding: 11px 2px; border-top: 1px solid var(--line); }
+      .appt-row:first-of-type { border-top: 0; }
+      .appt-row .mark { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-family: "Sora", sans-serif; font-weight: 800; font-size: .95rem; }
+      .appt-row .abody { flex: 1 1 auto; min-width: 0; }
+      .appt-row .atitle { font-weight: 700; font-size: .95rem; }
+      .appt-row .ameta { font-size: .83rem; color: var(--ink-2); }
+      .appt-row .ameta a { color: var(--blue); font-weight: 600; }
+      .sync-box { background: var(--surface-2); border-radius: 12px; padding: 11px 13px; margin-top: 12px; font-size: .88rem; }
+      .sync-box strong { font-family: "Sora", sans-serif; }
 
       /* ---------- Medicines ---------- */
       .med-search-wrap{position:relative}
@@ -431,12 +437,12 @@
       .widget .w-sub { font-size: .85rem; color: var(--ink-2); }
       .widget .w-row { display: flex; gap: 6px; flex-wrap: wrap; }
       .widget .w-pill { font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 4px 10px; background: var(--blue-soft); color: var(--blue-dark); }
-      .widget .w-pill.glp { background: var(--amber-soft); color: var(--amber); }
+      .widget .w-pill.alt { background: var(--amber-soft); color: var(--amber); }
       html[data-hatch-size="small"] .widget { padding: 10px; gap: 4px; }
       html[data-hatch-size="small"] .widget .w-main { font-size: 1.05rem; }
       html[data-hatch-size="small"] .widget .w-sub { font-size: .78rem; }
       html[data-hatch-size="small"] .widget .w-sub2 { display: none; }
-      html[data-hatch-size="small"] .widget .w-pill.glp { display: none; }
+      html[data-hatch-size="small"] .widget .w-pill.alt { display: none; }
       html[data-hatch-size="small"] .widget .w-label { font-size: .66rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       html[data-hatch-size="watch"] .widget, html[data-hatch-size="watch_round"] .widget { align-items: center; text-align: center; padding: 20px; }
       html[data-hatch-size="watch"] .widget .w-row, html[data-hatch-size="watch_round"] .widget .w-row { justify-content: center; }
@@ -724,19 +730,71 @@
       <div class="tabpanel" id="panelCalendar" role="tabpanel" aria-labelledby="tabCalendar" hidden>
         <section class="card" aria-labelledby="calH">
           <div class="section-head">
-            <h2 id="calH">Shot calendar</h2>
+            <h2 id="calH">Calendar</h2>
             <div class="cal-nav no-print">
               <button class="btn quiet small-btn" id="calPrev" type="button" aria-label="Previous month">‹</button>
               <button class="btn quiet small-btn" id="calTodayBtn" type="button">Today</button>
               <button class="btn quiet small-btn" id="calNext" type="button" aria-label="Next month">›</button>
             </div>
           </div>
-          <p class="muted small">Every day a shot is due, at a glance. Tap a day to see what's due — and mark it taken right there.</p>
+          <p class="muted small">Every day a shot is due — plus any doctor appointments you've brought in on this device (teal squares) — at a glance. Tap a day to see what's on, and mark shots taken right there.</p>
           <div class="cal-title" id="calTitle"></div>
           <div class="cal-dow" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
           <div class="cal-grid" id="calGrid"></div>
           <div class="legend" id="calLegend"></div>
           <div id="calDetail"></div>
+        </section>
+
+        <section class="card" aria-labelledby="docCalH">
+          <div class="section-head">
+            <h2 id="docCalH">Doctor appointments</h2>
+            <span class="badge later">Private — on this device</span>
+          </div>
+          <p class="muted small">Nothing about your appointments is in the copy of Vita you downloaded — this list starts empty and fills only from files <strong>you</strong> bring in below, or appointments you add by hand. When you import a calendar file, Vita keeps <strong>doctor and medical appointments only</strong> and leaves everything else in that file out.</p>
+          <div class="sync-box" id="docSyncInfo"></div>
+          <h3 style="margin-top:16px">Coming up</h3>
+          <div id="docUpcoming"></div>
+          <h3 style="margin-top:16px">All doctor appointments on file</h3>
+          <div id="docAllList"></div>
+
+          <div class="no-print">
+            <h3 style="margin-top:18px">Bring in appointments from Google Calendar</h3>
+            <p class="muted small">Vita never signs into Google and nothing is synced into the published app — that's what keeps your copy private to you. To add appointments, bring a file yourself: on a computer, open Google Calendar → Settings (gear) → <strong>Import &amp; export → Export</strong>, unzip the download, and import the calendar (.ics) file here. Vita reads the whole file on this device, keeps <strong>only</strong> the doctor appointments, and skips ones already on file. Restoring one of your own backups (gear icon → Import backup) brings its appointments in the same private way.</p>
+            <div class="form-row">
+              <label class="btn quiet" for="gcalFile" style="cursor:pointer">Import Google Calendar (.ics)</label>
+              <input id="gcalFile" type="file" accept=".ics,text/calendar,text/plain" hidden />
+            </div>
+            <div id="gcalImportResult"></div>
+
+            <h3 style="margin-top:18px">Add one by hand</h3>
+            <p class="muted small">Booked an appointment that isn't on Google Calendar yet? Add it here and it shows on the calendar the same way.</p>
+            <form id="docForm">
+              <div class="form-row">
+                <div class="field grow2">
+                  <label for="dTitle">Appointment</label>
+                  <input id="dTitle" type="text" placeholder="e.g. Dr. Smith — follow-up" maxlength="90" />
+                </div>
+                <div class="field">
+                  <label for="dDate">Date</label>
+                  <input id="dDate" type="date" />
+                </div>
+                <div class="field">
+                  <label for="dTime">Time</label>
+                  <input id="dTime" type="time" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="field grow2">
+                  <label for="dLoc">Where (optional)</label>
+                  <input id="dLoc" type="text" placeholder="Clinic name or address" maxlength="140" />
+                </div>
+                <div class="field" style="flex:0 1 auto; justify-content:flex-end">
+                  <label aria-hidden="true">&nbsp;</label>
+                  <button class="btn quiet" type="submit">Add appointment</button>
+                </div>
+              </div>
+            </form>
+          </div>
         </section>
       </div><!-- /panelCalendar -->
 
@@ -952,22 +1010,29 @@
           </div>
           <div class="form-row" style="margin-top:16px">
             <div class="field">
-              <label for="sStart">Regimen start date</label>
+              <label for="sStart">Tracking start date</label>
               <input id="sStart" type="date" />
             </div>
           </div>
-          <p style="margin-top:14px"><strong style="font-size:.9rem">GLP-3 RT day of the week</strong><br />
-          <span class="muted small">One shot a week — pick the day that suits you. KLOW stays every other day, counted from your start date.</span></p>
-          <div class="daypick" id="glpDayPick" role="group" aria-label="GLP-3 RT day of week"></div>
           <div class="form-row" style="margin-top:16px">
             <button class="btn" id="saveSettings" type="button">Save settings</button>
           </div>
-          <p class="muted small" style="margin-top:12px">The start date and the day above drive your two original shots: KLOW every other day (about 3× a week) and GLP-3 RT once a week. Any other shots you track — their names and schedules — are managed under <strong>Your shots</strong> on the Shots tab. If your provider gave you different days or doses, match the app to them — and it's worth a quick confirm with them since you weren't 100% sure.</p>
+          <p class="muted small" style="margin-top:12px">The start date is the day your “Day 1” counts from. Each shot's own name and schedule — every other day, weekly, monthly, or one-time — is set per shot under <strong>Your shots</strong> on the Shots tab, so this copy follows whatever <em>you</em> take. If your provider gave you specific days or doses, match the app to them.</p>
+        </section>
+
+        <section class="card">
+          <h2>Your copy, your data</h2>
+          <p class="muted small" style="margin-top:8px">Whoever downloads Vita gets this same empty app — no shots, no weigh-ins, no medicines, no appointments, and no one else's details are built into it. Everything you add is <strong>yours alone</strong>: it stays in your copy on your device, and it only leaves when you choose to download, share, or copy a backup below. Keep backup files somewhere only you can reach — a backup holds your whole log.</p>
+          <p class="muted small" style="margin-top:10px">Passing this phone to someone else, or want a clean slate? Erase everything in this copy and it goes back to the same empty start a fresh download gets.</p>
+          <div class="form-row">
+            <button class="btn danger-quiet" id="eraseAll" type="button">Erase everything in this copy</button>
+          </div>
+          <p class="muted small" id="eraseHint" style="margin-top:8px" hidden>This erases every shot, weigh-in, medicine, food entry, and appointment in this copy. Export a backup first if you might want it back.</p>
         </section>
 
         <section class="card">
           <h2>Backup &amp; phone install</h2>
-          <p class="muted small" style="margin-top:8px">Download a backup file to keep your log safe, and bring it back anytime with Import. The spreadsheet export is handy to show your provider. Printing this page from your browser gives a clean summary too.</p>
+          <p class="muted small" style="margin-top:8px">Download a backup file to keep your log safe, and bring it back anytime with Import — restoring a backup replaces what's in this copy with what's in the file, so your appointments and history travel in <strong>your file</strong>, never in the app itself. The spreadsheet export is handy to show your provider. Printing this page from your browser gives a clean summary too.</p>
           <div class="form-row">
             <button class="btn quiet" id="exportJson" type="button">Download backup (.json)</button>
             <button class="btn quiet" id="exportCsv" type="button">Export spreadsheet (.csv)</button>
@@ -1059,26 +1124,18 @@
 
         var state = {
           theme: "system",           /* "system" | "light" | "dark" — picked in Settings */
-          startDate: "2026-12-02",   /* Wednesday, Dec 2, 2026 — the day Dusty started */
-          glpDay: 3,                 /* Wednesday (JS getDay) — pickable in Settings */
-          goalWeight: "180",         /* from Dusty's old weight tracker */
+          startDate: "",             /* set to today on first open — no one's start date is baked into this page */
+          goalWeight: "",            /* yours to set on the Weight tab — no goal is pre-filled */
           doses: [],                 /* {id, med (shot id), date, time, site, note, shotName} */
-          shots: [                   /* every shot being tracked — add your own under "Your shots" on the Shots tab */
-            { id: "klow", name: "KLOW Blend", kind: "interval", every: 2, startDate: "2026-12-02", dose: "", color: "#1d6fd1" },
-            { id: "glp", name: "GLP-3 RT", kind: "weekly", dow: 3, startDate: "2026-12-02", dose: "", color: "#e07f13" }
-          ],
-          weights: [                 /* imported from Dusty's old weight tracker (screenshots, Dec 3 2026) */
-            { id: "seed-w1", date: "2026-10-18", lbs: 224.7, note: "" },
-            { id: "seed-w2", date: "2026-11-19", lbs: 227.8, note: "" },
-            { id: "seed-w3", date: "2026-11-21", lbs: 228.0, note: "" },
-            { id: "seed-w4", date: "2026-11-27", lbs: 226.3, note: "" },
-            { id: "seed-w5", date: "2026-12-03", lbs: 222.2, note: "" }
-          ],
+          shots: [],                 /* Private for whoever downloads this copy: it starts with NO shots. Add only your own under "Your shots" on the Shots tab — nothing about anyone else's regimen is in this page. */
+          weights: [],               /* Starts empty for the same reason — your first weigh-in becomes your starting weight. */
           feels: [],                 /* {id, date, appetite, energy, nausea, note} */
           medicines: [],             /* {id, generic, brands, dosage (strength), tablets, freq, times:[], food, note} — order is display order */
           medDoses: [],              /* {id, medId, date, time} — medicine taken log */
           foodGoal: "2000",          /* daily calorie goal */
           foods: [],                 /* {id, date, name, calories, meal, protein, carbs, fat, servings, note} */
+          doctorAppts: [],           /* Private, like Issue Zero: NO doctor appointments are baked into this published page. They live only on your device — they arrive via a backup you import (Settings → Import backup) or a Google Calendar .ics import below, and they leave only in a backup you export yourself. {id, title, date, time, endTime, location, source} */
+          gcalSyncedAt: "",          /* date of the last .ics import or backup restore that brought appointments in — set only on this device */
           heightFt: "",              /* for the Food tab daily-needs card (BMI + calorie needs) */
           heightIn: "",
           age: "",
@@ -1385,9 +1442,10 @@
         }
 
         /* ---------------- Schedule logic ----------------
-           Shots are data, not hard-coded: state.shots holds every shot being
-           tracked — the original KLOW Blend and GLP-3 RT, plus anything added
-           under "Your shots" (other injections, vitamin shots, vaccines).
+           Shots are data, not hard-coded: state.shots holds every shot the
+           person using this copy added under "Your shots" (injections,
+           vitamin shots, vaccines). No shot names or schedules are built
+           into this page.
            Each shot carries its own schedule:
              kind "interval" — every `every` days from its startDate (1 = daily, 2 = every other day)
              kind "weekly"   — on weekday `dow`
@@ -1402,7 +1460,7 @@
         function shotName(id) {
           var s = shotById(id);
           if (s) return s.name;
-          return id === "klow" ? "KLOW Blend" : id === "glp" ? "GLP-3 RT" : "Shot";
+          return "Shot";
         }
         function shotColor(sh) { return sh && sh.color ? sh.color : "#1d6fd1"; }
         function ordinalSuffix(n) {
@@ -1427,8 +1485,6 @@
           if (sh.kind === "monthly") return parseKey(k).getDate() === (sh.dom || 1);
           return diffDays(sh.startDate, k) % (sh.every || 1) === 0;
         }
-        function isKlowDue(k) { return isDueShot(shotById("klow"), k); }
-        function isGlpDue(k) { return isDueShot(shotById("glp"), k); }
         function doseOn(med, k) {
           for (var i = 0; i < state.doses.length; i++) {
             if (state.doses[i].med === med && state.doses[i].date === k) return state.doses[i];
@@ -1506,8 +1562,8 @@
           var taken = doseOn(med, k);
           var dueToday = k === todayKey() && isDueShot(sh, k);
           var next = nextDueShot(sh, todayKey());
-          var cls = med === "klow" ? "klow" : med === "glp" ? "glp" : "custom";
-          var styleAttr = cls === "custom" ? ' style="--shotc:' + esc(shotColor(sh)) + '"' : "";
+          var cls = "custom";
+          var styleAttr = ' style="--shotc:' + esc(shotColor(sh)) + '"';
           var badge, body = "";
           if (taken) {
             badge = '<span class="badge done">✓ Taken</span>';
@@ -1530,7 +1586,7 @@
                 '<input type="text" id="note-' + med + '" placeholder="Note (optional)" maxlength="120" aria-label="Note for ' + esc(name) + '" />' +
               "</div>" +
               '<div class="dose-controls">' +
-                '<button class="btn' + (med === "glp" ? " glp-btn" : "") + '" data-mark="' + med + '" type="button" style="flex:1">✓ Mark ' + esc(name) + ' as taken</button>' +
+                '<button class="btn" data-mark="' + med + '" type="button" style="flex:1">✓ Mark ' + esc(name) + ' as taken</button>' +
               "</div>" +
               '<p class="muted tiny">Suggested site: ' + esc(sugg) + ' (rotates each time). Marks it for today' + (dueToday ? "" : sh.kind === "once" ? " — log it whenever you get it; use “Log a shot for another day” below to record one you already had" : " — it's not scheduled today, but you can still log it") + ".</p>";
           }
@@ -1539,23 +1595,21 @@
             body + "</div>";
         }
 
-        /* One dot per shot for the week strip / calendar. KLOW keeps the blue
-           circle and GLP-3 RT the amber square; added shots get their color. */
+        /* One dot per shot for the week strip / calendar, in that shot's own
+           color; weekly shots get a square dot so they read differently. */
         function dotHTML(sh, k, past) {
           var taken = doseOn(sh.id, k);
-          var cls = "dot" + (sh.id === "glp" ? " glpdot" : "") + (taken ? " filled" : past ? " missed" : "");
-          if (sh.id === "klow" || sh.id === "glp") return '<span class="' + cls + '"></span>';
+          var cls = "dot" + (sh.kind === "weekly" ? " sqdot" : "") + (taken ? " filled" : past ? " missed" : "");
           var c = esc(shotColor(sh));
           return '<span class="' + cls + '" style="border-color:' + c + (taken ? ";background:" + c : "") + '"></span>';
         }
         function legendHTML(withMissed) {
           var h = state.shots.map(function (sh) {
-            if (sh.id === "klow") return '<span><span class="dot"></span> ' + esc(sh.name) + " due</span>";
-            if (sh.id === "glp") return '<span><span class="dot glpdot"></span> ' + esc(sh.name) + " due</span>";
-            return '<span><span class="dot" style="border-color:' + esc(shotColor(sh)) + '"></span> ' + esc(sh.name) + " due</span>";
+            return '<span><span class="dot' + (sh.kind === "weekly" ? " sqdot" : "") + '" style="border-color:' + esc(shotColor(sh)) + '"></span> ' + esc(sh.name) + " due</span>";
           }).join("");
           h += '<span><span class="dot filled"></span> Taken</span>';
           if (withMissed) h += '<span><span class="dot missed"></span> Missed</span>';
+          h += '<span><span class="dot docdot"></span> Doctor appointment</span>';
           return h;
         }
 
@@ -1759,12 +1813,8 @@
             var d = it.data, mark, title, meta;
             if (it.kind === "dose") {
               var nm = d.shotName || shotName(d.med);
-              if (d.med === "klow") mark = '<span class="mark k">K</span>';
-              else if (d.med === "glp") mark = '<span class="mark g">G</span>';
-              else {
-                var shc = shotColor(shotById(d.med));
-                mark = '<span class="mark" style="background:color-mix(in srgb, ' + shc + ' 16%, var(--surface));color:' + shc + '">' + esc(nm.charAt(0).toUpperCase()) + "</span>";
-              }
+              var shc = shotColor(shotById(d.med));
+              mark = '<span class="mark" style="background:color-mix(in srgb, ' + shc + ' 16%, var(--surface));color:' + shc + '">' + esc(nm.charAt(0).toUpperCase()) + "</span>";
               title = nm + " — taken";
               meta = fmtLong(d.date) + (d.time ? " · " + d.time : "") + (d.site ? " · " + d.site : "") + (d.note ? " · " + d.note : "");
             } else if (it.kind === "weight") {
@@ -1809,9 +1859,10 @@
             var dots = state.shots.map(function (sh) {
               return isDueShot(sh, k) ? dotHTML(sh, k, past) : "";
             }).join("");
+            var docDots = doctorApptsOn(k).map(function () { return '<span class="dot docdot"></span>'; }).join("");
             html += '<button type="button" class="cal-day' + (d.getMonth() === m ? "" : " outside") + (k === t ? " today" : "") + (k === calSelected ? " selected" : "") + '" data-calday="' + k + '" aria-label="' + esc(fmtLong(k)) + '">' +
               '<span class="dnum">' + d.getDate() + '</span>' +
-              '<span class="dots">' + dots + "</span></button>";
+              '<span class="dots">' + dots + docDots + "</span></button>";
           }
           $("calGrid").innerHTML = html;
           $("calLegend").innerHTML = legendHTML(true);
@@ -1837,20 +1888,22 @@
               status = "Due this day";
             } else {
               status = k === t ? "Due today — not taken yet" : "Missed — not logged";
-              action = '<button class="btn small-btn' + (sh.id === "glp" ? " glp-btn" : "") + '" data-calmark="' + sh.id + '" type="button">Mark taken</button>';
+              action = '<button class="btn small-btn" data-calmark="' + sh.id + '" type="button">Mark taken</button>';
             }
-            var mark;
-            if (sh.id === "klow") mark = '<span class="mark k">K</span>';
-            else if (sh.id === "glp") mark = '<span class="mark g">G</span>';
-            else {
-              var shc2 = shotColor(sh);
-              mark = '<span class="mark" style="background:color-mix(in srgb, ' + shc2 + ' 16%, var(--surface));color:' + shc2 + '">' + esc(sh.name.charAt(0).toUpperCase()) + '</span>';
-            }
+            var shc2 = shotColor(sh);
+            var mark = '<span class="mark" style="background:color-mix(in srgb, ' + shc2 + ' 16%, var(--surface));color:' + shc2 + '">' + esc(sh.name.charAt(0).toUpperCase()) + '</span>';
             rows += '<div class="row">' + mark +
               '<div class="cbody"><div class="ctitle">' + esc(sh.name) + '</div><div class="cmeta">' + status + "</div></div>" + action + "</div>";
           });
+          var docRows = doctorApptsOn(k).map(function (a) {
+            var meta = (a.time ? a.time + (a.endTime ? " – " + a.endTime : "") : "Time not set") +
+              (a.location ? " · " + esc(a.location) : "") + " · Doctor appointment (Google Calendar)";
+            var dirLink = a.location ? ' <a href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(a.location) + '" target="_blank" rel="noopener" style="color:var(--blue);font-weight:600">Directions</a>' : "";
+            return '<div class="row"><span class="mark docmark">✚</span>' +
+              '<div class="cbody"><div class="ctitle">' + esc(a.title) + '</div><div class="cmeta">' + meta + dirLink + "</div></div></div>";
+          }).join("");
           $("calDetail").innerHTML = '<div class="cal-detail"><h3>' + esc(fmtLong(k)) + "</h3>" +
-            (rows || '<p class="muted small" style="margin-top:6px">No shots due this day.</p>') + "</div>";
+            ((rows + docRows) || '<p class="muted small" style="margin-top:6px">No shots due and no doctor appointments this day.</p>') + "</div>";
           $("calDetail").querySelectorAll("[data-calmark]").forEach(function (b) {
             b.addEventListener("click", function () {
               var med = b.getAttribute("data-calmark");
@@ -1864,6 +1917,119 @@
           var d = new Date(+p[0], +p[1] - 1 + n, 1);
           calCursor = toKey(d).slice(0, 7);
           renderCalendar();
+        }
+
+        /* ---------------- Doctor appointments ----------------
+           Appointments exist only in this copy's own state — none are baked
+           into the page. Only doctor / medical appointments are kept from
+           any .ics export imported here; everything else in the file
+           (birthdays, holidays, oil changes, dog training…) is filtered out. */
+        function doctorApptsOn(k) {
+          return (state.doctorAppts || []).filter(function (a) { return a.date === k; })
+            .slice().sort(function (a, b) { return (a.time || "") < (b.time || "") ? -1 : 1; });
+        }
+        function sortedDoctorAppts() {
+          return (state.doctorAppts || []).slice().sort(function (a, b) {
+            return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.time || "") < (b.time || "") ? -1 : 1;
+          });
+        }
+        var DOCTOR_WORDS = ["doctor", "dr.", "dentist", "dental", "eye center", "eye appointment", "eye doctor", "ophthalm", "optometr", "clinic", "hospital", "medical", "mri", "ct scan", "x-ray", "xray", "ultrasound", "orthoped", "orthopaed", "spine", "surgery", "surgeon", "va video", "va appointment", "va visit", "video connect visit", "va clinician", "physician", "cardiolog", "dermatolog", "neurolog", "urolog", "gastroenter", "endocrin", "rheumat", "pulmon", "nephrol", "oncolog", "psychiatr", "checkup", "check-up", "physical therapy", "occupational therapy", "blood work", "lab appointment", "urgent care", "primary care"];
+        function isDoctorEventText(text) {
+          var t = " " + String(text || "").toLowerCase() + " ";
+          if (/\bdr\b/.test(t)) return true;
+          for (var i = 0; i < DOCTOR_WORDS.length; i++) if (t.indexOf(DOCTOR_WORDS[i]) > -1) return true;
+          return false;
+        }
+        function apptRowHTML(a, showDate) {
+          var meta = [];
+          if (showDate) meta.push(fmtLong(a.date));
+          if (a.time) meta.push(a.time + (a.endTime ? " – " + a.endTime : ""));
+          var locHtml = a.location ? ' · ' + esc(a.location) + ' · <a href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(a.location) + '" target="_blank" rel="noopener">Directions</a>' : "";
+          var src = a.source === "google" ? ' · <span class="muted">Google Calendar</span>' : a.source === "import" ? ' · <span class="muted">Imported</span>' : "";
+          return '<div class="appt-row"><span class="mark docmark" aria-hidden="true">✚</span>' +
+            '<div class="abody"><div class="atitle">' + esc(a.title) + '</div>' +
+            '<div class="ameta">' + esc(meta.join(" · ")) + locHtml + src + '</div></div>' +
+            '<button class="del no-print" data-doc-del="' + a.id + '" type="button" aria-label="Remove ' + esc(a.title) + '" style="background:none;border:0;color:var(--ink-2);cursor:pointer;font:inherit;font-size:.83rem;font-weight:600;padding:8px 6px;min-height:36px">Remove</button></div>';
+        }
+        function wireDocDelete(scope) {
+          scope.querySelectorAll("[data-doc-del]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var id = b.getAttribute("data-doc-del");
+              var idx = state.doctorAppts.findIndex(function (x) { return x.id === id; });
+              if (idx < 0) return;
+              var removed = state.doctorAppts.splice(idx, 1)[0];
+              lastAction = { type: "doc-remove", item: removed };
+              toast("Appointment removed.", true);
+              renderAll();
+            });
+          });
+        }
+        function renderDoctorAppts() {
+          var syncBox = $("docSyncInfo");
+          if (!syncBox) return;
+          var all = sortedDoctorAppts();
+          var t = todayKey();
+          var upcoming = all.filter(function (a) { return a.date >= t; });
+          syncBox.innerHTML = "<strong>" + (state.gcalSyncedAt ? "Last brought in on this device: " + esc(fmtLong(state.gcalSyncedAt)) : "No appointments brought in yet — this copy starts empty") + "</strong><br>" +
+            '<span class="muted">' + all.length + (all.length === 1 ? " doctor appointment" : " doctor appointments") + " on file · " + upcoming.length + " still coming up. Appointments live only in your copy — they are not in the published app and are never read live from Google. Import a fresh calendar export below, restore your backup, or add one by hand and it will appear here.</span>";
+          var upBox = $("docUpcoming");
+          upBox.innerHTML = upcoming.length
+            ? upcoming.slice(0, 6).map(function (a) { return apptRowHTML(a, true); }).join("") + (upcoming.length > 6 ? '<p class="muted small" style="margin-top:6px">…and ' + (upcoming.length - 6) + ' more below.</p>' : "")
+            : '<div class="empty">No doctor appointments coming up on file. Import a calendar export below, restore your backup, or add one by hand and it will show here.</div>';
+          wireDocDelete(upBox);
+          var allBox = $("docAllList");
+          allBox.innerHTML = all.length
+            ? all.map(function (a) { return apptRowHTML(a, true); }).join("")
+            : '<div class="empty">No doctor appointments on file yet.</div>';
+          wireDocDelete(allBox);
+        }
+
+        /* ---- Google Calendar .ics import: parse, keep doctor appointments only ---- */
+        function icsUnescape(s) {
+          return String(s || "").replace(/\\n/gi, " ").replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\\\/g, "\\").trim();
+        }
+        function parseIcsDateTime(raw, isUtc) {
+          var m = String(raw || "").match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2}))?/);
+          if (!m) return null;
+          var dateKey = m[1] + "-" + m[2] + "-" + m[3];
+          if (!m[4]) return { date: dateKey, time: "" };
+          var hh = +m[4], mm = +m[5];
+          if (isUtc) {
+            var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], hh, mm, +m[6] || 0));
+            dateKey = toKey(d);
+            hh = d.getHours(); mm = d.getMinutes();
+          }
+          var ap = hh >= 12 ? "PM" : "AM";
+          var h12 = hh % 12 || 12;
+          return { date: dateKey, time: h12 + ":" + pad(mm) + " " + ap };
+        }
+        function parseIcsDoctorAppts(text) {
+          var unfolded = String(text || "").replace(/\r\n[ \t]/g, "").replace(/\n[ \t]/g, "");
+          var blocks = unfolded.split("BEGIN:VEVENT");
+          var out = [], total = 0;
+          blocks.slice(1).forEach(function (blk) {
+            total++;
+            function field(name) {
+              var mm = blk.match(new RegExp("^" + name + "(?:;[^:\\r\\n]*)?:(.*)$", "m"));
+              return mm ? mm[1].trim() : "";
+            }
+            function fieldRaw(name) {
+              var mm = blk.match(new RegExp("^" + name + "(?:;([^:\\r\\n]*))?:(.*)$", "m"));
+              return mm ? { params: mm[1] || "", value: mm[2].trim() } : null;
+            }
+            var summary = icsUnescape(field("SUMMARY"));
+            var location = icsUnescape(field("LOCATION"));
+            var desc = icsUnescape(field("DESCRIPTION")).slice(0, 300);
+            if (!summary) return;
+            if (!isDoctorEventText(summary + " " + location + " " + desc)) return;
+            var ds = fieldRaw("DTSTART"), de = fieldRaw("DTEND");
+            if (!ds) return;
+            var start = parseIcsDateTime(ds.value, /Z$/.test(ds.value));
+            if (!start) return;
+            var end = de ? parseIcsDateTime(de.value, /Z$/.test(de.value)) : null;
+            out.push({ title: summary, date: start.date, time: start.time, endTime: end && end.date === start.date ? end.time : "", location: location });
+          });
+          return { appts: out, total: total };
         }
 
         /* ---------------- Tabs & settings view ---------------- */
@@ -2490,7 +2656,7 @@
 
         function renderAll() {
           try { localStorage.setItem("swt-state-v1", JSON.stringify(state)); } catch (e) {}
-          renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderCalendar(); renderPrint(); renderWidget(); renderMedicines(); renderFood(); renderShotOptions(); renderShotsManager();
+          renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderCalendar(); renderDoctorAppts(); renderPrint(); renderWidget(); renderMedicines(); renderFood(); renderShotOptions(); renderShotsManager();
           $("undoBtn").hidden = !lastAction;
           var uw = $("undoBtnW");
           if (uw) uw.hidden = !lastAction;
@@ -2504,8 +2670,10 @@
             : "No weigh-ins logged yet.";
           var foodToday = (typeof foodTotalsForDate==="function") ? foodTotalsForDate(todayKey()) : {cal:0,count:0};
           var foodTxt = foodToday.count ? "Calories today: " + foodToday.cal + " cal of " + (state.foodGoal||"2000") + " cal goal (" + foodToday.count + " items)." : "No food logged today.";
+          var nextDoc = sortedDoctorAppts().filter(function (a) { return a.date >= todayKey(); })[0];
+          var docTxt = nextDoc ? "Next doctor appointment: " + nextDoc.title + " — " + fmtLong(nextDoc.date) + (nextDoc.time ? " at " + nextDoc.time : "") + (nextDoc.location ? " · " + nextDoc.location : "") + "." : "No upcoming doctor appointments on file.";
           $("printSummary").innerHTML = "<h2>Vita — summary</h2><p>Started " + esc(fmtLong(state.startDate)) +
-            " · Day " + s.daysOn + " · " + s.total + " shots logged · On-schedule " + s.taken + "/" + s.due + "</p><p>" + esc(wTxt) + "</p><p>" + esc(foodTxt) + "</p>";
+            " · Day " + s.daysOn + " · " + s.total + " shots logged · On-schedule " + s.taken + "/" + s.due + "</p><p>" + esc(wTxt) + "</p><p>" + esc(foodTxt) + "</p><p>" + esc(docTxt) + "</p>";
         }
 
         function renderWidget() {
@@ -2539,7 +2707,7 @@
           var s = computeStats();
           $("wPills").innerHTML = '<span class="w-pill">Day ' + s.daysOn + "</span>" +
             '<span class="w-pill">🔥 ' + s.streak + " streak</span>" +
-            '<span class="w-pill glp">' + s.total + " shots logged</span>";
+            '<span class="w-pill alt">' + s.total + " shots logged</span>";
           var sorted = state.weights.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
           $("wWeight").textContent = sorted.length ? "Latest weight: " + sorted[sorted.length - 1].lbs.toFixed(1) + " lb (" + fmtShort(sorted[sorted.length - 1].date) + ")" : "No weigh-ins yet";
         }
@@ -2597,6 +2765,9 @@
           else if (a.type === "food-remove") state.foods.push(a.item);
           else if (a.type === "shot-add") state.shots = state.shots.filter(function (s) { return s.id !== a.id; });
           else if (a.type === "shot-remove") state.shots.push(a.item);
+          else if (a.type === "doc-add") state.doctorAppts = state.doctorAppts.filter(function (x) { return x.id !== a.id; });
+          else if (a.type === "doc-remove") state.doctorAppts.push(a.item);
+          else if (a.type === "doc-import") { var impIds = {}; a.items.forEach(function (x) { impIds[x.id] = 1; }); state.doctorAppts = state.doctorAppts.filter(function (x) { return !impIds[x.id]; }); }
           toast("Undone.");
           renderAll();
         }
@@ -2713,6 +2884,56 @@
           });
         });
 
+        /* doctor appointments: manual add + Google Calendar .ics import */
+        if ($("dDate") && !$("dDate").value) $("dDate").value = todayKey();
+        if ($("docForm")) $("docForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var title = $("dTitle").value.trim();
+          var date = $("dDate").value || todayKey();
+          if (!title) { toast("Enter what the appointment is — e.g. Dr. Smith, follow-up."); return; }
+          var time = "", endTime = "";
+          if ($("dTime").value) {
+            var tp = $("dTime").value.split(":");
+            var hh = +tp[0], mm = tp[1] || "00";
+            var ap = hh >= 12 ? "PM" : "AM";
+            time = (hh % 12 || 12) + ":" + mm + " " + ap;
+          }
+          var a = { id: uid(), title: title, date: date, time: time, endTime: endTime, location: $("dLoc").value.trim(), source: "manual" };
+          state.doctorAppts.push(a);
+          lastAction = { type: "doc-add", id: a.id };
+          $("dTitle").value = ""; $("dLoc").value = ""; $("dTime").value = "";
+          calSelected = date; calCursor = date.slice(0, 7);
+          toast(title + " added to " + fmtShort(date) + " ✓", true);
+          renderAll();
+        });
+        if ($("gcalFile")) $("gcalFile").addEventListener("change", function (e) {
+          var file = e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            var res = parseIcsDoctorAppts(String(reader.result || ""));
+            var box = $("gcalImportResult");
+            if (!res.total) {
+              if (box) box.innerHTML = '<div class="empty">That file doesn\'t look like a Google Calendar export (.ics) — no events were found in it.</div>';
+              return;
+            }
+            var added = [];
+            res.appts.forEach(function (p) {
+              var dup = state.doctorAppts.some(function (x) { return x.date === p.date && x.title.toLowerCase() === p.title.toLowerCase(); });
+              if (dup) return;
+              var a = { id: uid(), title: p.title, date: p.date, time: p.time, endTime: p.endTime, location: p.location, source: "import" };
+              state.doctorAppts.push(a); added.push(a);
+            });
+            state.gcalSyncedAt = todayKey();
+            if (added.length) lastAction = { type: "doc-import", items: added };
+            if (box) box.innerHTML = '<div class="sync-box"><strong>Import done:</strong> read ' + res.total + (res.total === 1 ? " event" : " events") + ", found " + res.appts.length + " doctor appointment" + (res.appts.length === 1 ? "" : "s") + ", added " + added.length + " new one" + (added.length === 1 ? "" : "s") + (res.appts.length - added.length > 0 ? " (" + (res.appts.length - added.length) + " already on file)" : "") + ". Everything that wasn't a doctor appointment was left out.</div>";
+            toast(added.length ? added.length + " doctor appointment" + (added.length === 1 ? "" : "s") + " imported ✓" : "No new doctor appointments in that file.", !!added.length);
+            renderAll();
+          };
+          reader.readAsText(file);
+          e.target.value = "";
+        });
+
         /* calendar nav */
         $("calPrev").addEventListener("click", function () { shiftCal(-1); });
         $("calNext").addEventListener("click", function () { shiftCal(1); });
@@ -2741,32 +2962,51 @@
           $("sStart").value = state.startDate;
           var gi = $("gInput");
           if (gi) gi.value = state.goalWeight;
-          var glpShot = shotById("glp");
-          var glpDow = glpShot && typeof glpShot.dow === "number" ? glpShot.dow : state.glpDay;
-          $("glpDayPick").innerHTML = DOW.map(function (d, i) {
-            return '<button type="button" data-glpday="' + i + '" class="' + (i === glpDow ? "on" : "") + '">' + DOW_S[i] + "</button>";
-          }).join("");
-          $("glpDayPick").querySelectorAll("[data-glpday]").forEach(function (b) {
-            b.addEventListener("click", function () {
-              state.glpDay = +b.getAttribute("data-glpday");
-              var gs = shotById("glp");
-              if (gs) gs.dow = state.glpDay;
-              renderSettings(); renderAll();
-            });
-          });
         }
         $("saveSettings").addEventListener("click", function () {
           var v = $("sStart").value;
-          if (v) {
-            state.startDate = v;
-            /* the two original shots count from the regimen start date */
-            ["klow", "glp"].forEach(function (id) {
-              var s = shotById(id);
-              if (s && s.kind !== "once") s.startDate = v;
-            });
-          }
+          if (v) state.startDate = v;
           toast("Settings saved ✓");
           renderAll();
+        });
+
+        /* Erase this copy: two taps, so it can't happen by accident. Returns
+           the app to the same empty state a fresh download starts with. */
+        var eraseArmed = false;
+        if ($("eraseAll")) $("eraseAll").addEventListener("click", function () {
+          if (!eraseArmed) {
+            eraseArmed = true;
+            $("eraseAll").textContent = "Tap again to erase everything";
+            var hint = $("eraseHint");
+            if (hint) hint.hidden = false;
+            setTimeout(function () {
+              eraseArmed = false;
+              var b = $("eraseAll");
+              if (b) b.textContent = "Erase everything in this copy";
+              var h = $("eraseHint");
+              if (h) h.hidden = true;
+            }, 8000);
+            return;
+          }
+          eraseArmed = false;
+          var keepTheme = state.theme;
+          state.startDate = todayKey();
+          state.goalWeight = "";
+          state.doses = []; state.shots = []; state.weights = []; state.feels = [];
+          state.medicines = []; state.medDoses = [];
+          state.foods = []; state.foodGoal = "2000";
+          state.doctorAppts = []; state.gcalSyncedAt = "";
+          state.heightFt = ""; state.heightIn = ""; state.age = "";
+          state.sex = "male"; state.activity = "1.375";
+          state.theme = keepTheme;
+          editingShotId = null; removeArmId = null; lastAction = null; lastBackup = null;
+          var bp = $("backupPanel");
+          if (bp) bp.hidden = true;
+          $("eraseAll").textContent = "Erase everything in this copy";
+          var hint2 = $("eraseHint");
+          if (hint2) hint2.hidden = true;
+          renderSettings(); renderAll();
+          toast("Erased — this copy is back to a fresh, empty start.");
         });
 
         /* ---------------- Your shots: add / edit / remove ---------------- */
@@ -2956,7 +3196,6 @@
               if (data.every !== undefined) sh.every = data.every;
               if (data.dow !== undefined) sh.dow = data.dow;
               if (data.dom !== undefined) sh.dom = data.dom;
-              if (sh.id === "glp" && typeof sh.dow === "number") state.glpDay = sh.dow;
             }
             toast(name + " updated ✓");
           } else {
@@ -3041,6 +3280,7 @@
           state.medicines.forEach(function (m) { rows.push(["medicine", "", m.generic + (m.brands ? " (" + m.brands + ")" : ""), medDoseText(m) + " · " + m.freq + " · " + (m.times || []).join(", "), "", (m.note || "").replace(/"/g, '""')]); });
           state.medDoses.forEach(function (d) { var mm = state.medicines.find(function(x){return x.id===d.medId;}); rows.push(["medicine-taken", d.date, mm ? mm.generic : "Medicine", d.time || "", "", ""]); });
           (state.foods||[]).forEach(function (f) { rows.push(["food", f.date, f.name + " (" + (f.meal||"") + ")", (f.calories||0) + " cal · P " + (f.protein||0) + "g C " + (f.carbs||0) + "g F " + (f.fat||0) + "g", "", (f.note || "").replace(/"/g, '""')]); });
+          (state.doctorAppts||[]).forEach(function (a) { rows.push(["doctor-appointment", a.date, a.title, (a.time || "") + (a.endTime ? " – " + a.endTime : ""), a.location || "", a.source === "google" ? "Google Calendar" : ""]); });
           var csv = rows.map(function (r) { return r.map(function (c) { return '"' + String(c) + '"'; }).join(","); }).join("\n");
           download("shot-weight-log-" + todayKey() + ".csv", csv, "text/csv");
           toast("Spreadsheet downloaded ✓");
@@ -3056,17 +3296,20 @@
               state.theme = data.theme === "light" || data.theme === "dark" ? data.theme : "system";
               applyTheme();
               state.startDate = data.startDate || state.startDate;
-              state.glpDay = typeof data.glpDay === "number" ? data.glpDay : state.glpDay;
               state.goalWeight = data.goalWeight || "";
               state.doses = data.doses; state.weights = data.weights; state.feels = Array.isArray(data.feels) ? data.feels : [];
-              /* older backups have no shots list — rebuild the two originals from the saved settings */
-              state.shots = Array.isArray(data.shots) && data.shots.length ? data.shots : [
-                { id: "klow", name: "KLOW Blend", kind: "interval", every: 2, startDate: state.startDate, dose: "", color: "#1d6fd1" },
-                { id: "glp", name: "GLP-3 RT", kind: "weekly", dow: state.glpDay, startDate: state.startDate, dose: "", color: "#e07f13" }
-              ];
+              /* The backup's own shots list is the only source — a backup with
+                 no shots restores to none. Vita never invents a regimen for
+                 anyone; that's what keeps every copy private to its owner. */
+              state.shots = Array.isArray(data.shots) ? data.shots : [];
               editingShotId = null; removeArmId = null;
               state.medicines = Array.isArray(data.medicines) ? data.medicines : [];
               state.medDoses = Array.isArray(data.medDoses) ? data.medDoses : [];
+              /* Same rule for appointments: the file being restored replaces
+                 this copy's list outright, so no one else's appointments can
+                 linger on a shared or handed-down device. */
+              state.doctorAppts = Array.isArray(data.doctorAppts) ? data.doctorAppts : [];
+              state.gcalSyncedAt = data.gcalSyncedAt || "";
               state.foods = Array.isArray(data.foods) ? data.foods : [];
               state.foodGoal = data.foodGoal || state.foodGoal || "2000";
               state.heightFt = data.heightFt || ""; state.heightIn = data.heightIn || "";
@@ -3081,6 +3324,7 @@
           e.target.value = "";
         });
         applyTheme();
+        if (!state.startDate) state.startDate = todayKey(); /* a fresh copy starts counting from the day it's first opened */
         if ($("aShotStart") && !$("aShotStart").value) $("aShotStart").value = todayKey();
         updateShotFormChrome();
         renderSettings();
