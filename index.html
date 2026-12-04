@@ -684,9 +684,9 @@
 
         <section class="card" aria-labelledby="medListH">
           <div class="section-head"><h2 id="medListH">Your medicines</h2><span class="muted small" id="medCount"></span></div>
-          <p class="muted small">Use ↑ ↓ to reorder — put the ones you take first at the top. Set the strength, pick how many tablets from the drop-down, choose how often, and set the time(s) you take it. That drives today's reminders above. Each card also shows what the medicine is taken for and its common side effects.</p>
+          <p class="muted small">Use ↑ ↓ to reorder — put the ones you take first at the top. Pick the strength and how many tablets from the drop-downs, choose how often, and set the time(s) you take it. That drives today's reminders above. Each card also shows what the medicine is taken for and its common side effects — and food &amp; water directions (like “take with food”) auto-fill when the medicine has them; you can edit them on the card.</p>
           <div id="medList"></div>
-          <p class="muted tiny" style="margin-top:10px">Uses and side effects are general information only, not medical advice — side effects vary from person to person, and your bottle's leaflet or your pharmacist has the full picture for you. If a side effect worries you, talk to your prescriber rather than stopping a medicine on your own.</p>
+          <p class="muted tiny" style="margin-top:10px">Uses, side effects, and food &amp; water directions are general information only, not medical advice — side effects vary from person to person, and your bottle's leaflet or your pharmacist has the full picture for you. If a side effect worries you, talk to your prescriber rather than stopping a medicine on your own.</p>
         </section>
       </div><!-- /panelMedicines -->
 
@@ -767,7 +767,7 @@
             { id: "seed-w5", date: "2026-12-03", lbs: 222.2, note: "" }
           ],
           feels: [],                 /* {id, date, appetite, energy, nausea, note} */
-          medicines: [],             /* {id, generic, brands, dosage (strength), tablets, freq, times:[], note} — order is display order */
+          medicines: [],             /* {id, generic, brands, dosage (strength), tablets, freq, times:[], food, note} — order is display order */
           medDoses: []               /* {id, medId, date, time} — medicine taken log */
         };
 
@@ -905,6 +905,59 @@
           "folic acid":{u:"A folate supplement — treats folate deficiency and prevents birth defects in pregnancy",fx:"Rare: nausea, bad taste in the mouth, irritability at high doses"},
           "cyanocobalamin (vitamin b12)":{u:"A vitamin B12 supplement for low B12 levels",fx:"Usually none; mild diarrhea or headache is rare"}
         };
+        /* Food & water directions ("fd") for medicines that have a well-known one —
+           auto-filled onto the medicine card when it's added. Medicines not listed
+           here have no special food/water rule worth flagging. General information
+           only; the bottle label and pharmacist win if they say otherwise. */
+        var MED_FOOD = {
+          "ibuprofen":"Take with food or milk to protect your stomach",
+          "naproxen":"Take with food or milk to protect your stomach",
+          "aspirin":"Take with food and a full glass of water",
+          "diclofenac":"Take with food or milk to protect your stomach",
+          "meloxicam":"Take with food or milk if it upsets your stomach",
+          "omeprazole":"Take 30–60 minutes before a meal — usually before breakfast",
+          "esomeprazole":"Take at least 1 hour before a meal",
+          "lansoprazole":"Take before eating — about 30 minutes before a meal",
+          "simethicone":"Usually taken after meals and at bedtime",
+          "docusate":"Take with a full glass of water",
+          "metformin":"Take with meals — food reduces stomach upset",
+          "glipizide":"Take 30 minutes before breakfast (or your first meal)",
+          "glyburide":"Take with breakfast or your first main meal",
+          "hydrochlorothiazide":"Take in the morning — it makes you urinate more, so avoid it near bedtime",
+          "furosemide":"Take in the morning — it makes you urinate more, so avoid it near bedtime",
+          "metoprolol":"Take with a meal or right after one",
+          "carvedilol":"Take with food",
+          "spironolactone":"Take with food, at the same time each day",
+          "fenofibrate":"Take with a meal",
+          "levothyroxine":"Take on an empty stomach with a full glass of water, 30–60 minutes before breakfast",
+          "liothyronine":"Take on an empty stomach, about 30 minutes before breakfast",
+          "venlafaxine":"Take with food",
+          "trazodone":"Take with a light snack or right after a meal",
+          "buspirone":"Take it the same way every time — always with food or always without",
+          "topiramate":"Drink plenty of water during the day — it can raise the risk of kidney stones",
+          "warfarin":"Keep your intake of vitamin K foods (leafy greens) steady — big swings affect how well it works",
+          "rivaroxaban":"The 15 mg and 20 mg doses are taken with food",
+          "dabigatran":"Swallow whole with a full glass of water — do not chew, break, or open the capsule",
+          "montelukast":"Take in the evening",
+          "fluticasone / salmeterol":"Rinse your mouth with water and spit after each use",
+          "budesonide / formoterol":"Rinse your mouth with water and spit after each use",
+          "prednisone":"Take with food or milk to protect your stomach",
+          "methylprednisolone":"Take with food or milk to protect your stomach",
+          "amoxicillin / clavulanate":"Take with food to reduce stomach upset",
+          "doxycycline":"Take with a full glass of water and stay upright for at least 30 minutes — don't lie down right after",
+          "ciprofloxacin":"Don't take it with dairy products, antacids, or iron/calcium supplements — they block absorption",
+          "levofloxacin":"Keep antacids and iron or calcium supplements a few hours apart from it — they block absorption",
+          "sulfamethoxazole / trimethoprim":"Take with a full glass of water and drink plenty of fluids through the day",
+          "metronidazole":"Do not drink alcohol while taking it and for 3 days after — the combination causes a severe reaction",
+          "tamsulosin":"Take about 30 minutes after the same meal each day",
+          "sildenafil":"Works best on an empty stomach — a heavy or high-fat meal slows it down",
+          "vitamin d3 (cholecalciferol)":"Take with a meal that contains some fat — it absorbs better",
+          "ferrous sulfate (iron)":"Best absorbed on an empty stomach; if it upsets your stomach, take it with a little food. Keep it apart from antacids, tea, and calcium"
+        };
+        function medFoodFor(generic){
+          if(!generic) return "";
+          return MED_FOOD[String(generic).trim().toLowerCase()] || "";
+        }
 
         var lastAction = null; /* for undo */
 
@@ -1456,7 +1509,30 @@
           if(String(v)==="1") return "1 tablet";
           return String(v)+" tablets";
         }
+        var STRENGTH_OPTIONS=(function(){
+          var mg=["0.25","0.5","1","2","2.5","5","7.5","10","12.5","15","20","25","30","40","50","60","75","80","100","125","150","200","250","300","325","400","500","600","650","750","800","875","1000"];
+          var mcg=["12.5","25","50","75","88","100","112","125","137","150","175","200","300"];
+          var out=mg.map(function(v){return v+" mg";}).concat(mcg.map(function(v){return v+" mcg";}));
+          out.push("1 g","2 g","10 units","20 units","50 units","100 units");
+          return out;
+        })();
+        var strengthCustomOpen={}; /* medId -> true while the "Other" strength box is open */
+        function strengthIsPreset(v){ return STRENGTH_OPTIONS.indexOf(String(v))>-1; }
+        function strengthOptionsHtml(med){
+          var cur=String(med.dosage||"");
+          var other=!!strengthCustomOpen[med.id];
+          var h='<option value=""'+(cur===""&&!other?" selected":"")+'>— Not set —</option>';
+          h+=STRENGTH_OPTIONS.map(function(o){return '<option value="'+esc(o)+'"'+(cur===o&&!other?" selected":"")+'>'+esc(o)+'</option>';}).join("");
+          if(cur&&!strengthIsPreset(cur)){ h+='<option value="'+esc(cur)+'"'+(!other?" selected":"")+'>'+esc(cur)+'</option>'; }
+          h+='<option value="__other__"'+(other?" selected":"")+'>Other — type it in…</option>';
+          return h;
+        }
+        function strengthCustomVisible(med){
+          var cur=String(med.dosage||"");
+          return !!strengthCustomOpen[med.id] || (cur!=="" && !strengthIsPreset(cur));
+        }
         function normalizeMed(med){
+          if(med.food===undefined||med.food===null) med.food=medFoodFor(med.generic);
           if(med.tablets!==undefined&&med.tablets!==null&&med.tablets!=="") return;
           var d=(med.dosage||"").trim();
           var m=d.match(/(\d+(?:\.\d+)?)\s*tablets?/i);
@@ -1473,7 +1549,7 @@
         }
         function addMedicine(generic,brands){
           if(state.medicines.some(function(x){return x.generic.toLowerCase()===generic.toLowerCase();})){ toast(generic+" is already in your medicines."); return; }
-          var med={id:uid(),generic:generic,brands:brands||"",dosage:"",tablets:"1",freq:"Once daily",times:["08:00"],note:""};
+          var med={id:uid(),generic:generic,brands:brands||"",dosage:"",tablets:"1",freq:"Once daily",times:["08:00"],food:medFoodFor(generic),note:""};
           state.medicines.push(med); lastAction={type:"med-add",id:med.id}; if($("medSearch")) $("medSearch").value=""; medLive.query=""; medLive.results=[]; medLive.status=""; medLive.token++; if(medLive.timer){ clearTimeout(medLive.timer); medLive.timer=null; } toast(generic+" added ✓ — set strength, tablets & time in Your medicines",true); renderAll();
           // jump to list
           var el=document.getElementById("medList"); if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
@@ -1504,6 +1580,23 @@
           }
           return cleanLabelText(s,380);
         }
+        function foodFromLabel(res){
+          var texts=[];
+          if(res.dosage_and_administration&&res.dosage_and_administration[0]) texts.push(res.dosage_and_administration[0]);
+          if(res.indications_and_usage&&res.indications_and_usage[0]) texts.push(res.indications_and_usage[0]);
+          if(!texts.length) return "";
+          var all=texts.join(" ").replace(/\s+/g," ");
+          var sentences=all.match(/[^.!?]+[.!?]+/g)||[];
+          for(var i=0;i<sentences.length;i++){
+            var s=sentences[i].trim();
+            var low=s.toLowerCase();
+            if(s.length<12||s.length>300) continue;
+            if(low.indexOf("food")>-1||low.indexOf("meal")>-1||low.indexOf("empty stomach")>-1||low.indexOf("glass of water")>-1||low.indexOf("with milk")>-1){
+              return cleanLabelText(s,260);
+            }
+          }
+          return "";
+        }
         function fetchMedInfo(med){
           if(medInfoLive[med.id]) return;
           medInfoLive[med.id]={status:"loading"};
@@ -1523,7 +1616,9 @@
               var useTxt=(res.indications_and_usage&&res.indications_and_usage[0])||(res.purpose&&res.purpose[0])||"";
               var fxTxt=(res.adverse_reactions&&res.adverse_reactions[0])||"";
               if(!useTxt&&!fxTxt){ tryName(i+1); return; }
-              medInfoLive[med.id]={status:"done",use:useTxt?cleanLabelText(useTxt,420):"",fx:fxTxt?adverseExcerpt(fxTxt):""};
+              var fdTxt=foodFromLabel(res);
+              if(fdTxt&&!med.food) med.food=fdTxt;
+              medInfoLive[med.id]={status:"done",use:useTxt?cleanLabelText(useTxt,420):"",fx:fxTxt?adverseExcerpt(fxTxt):"",fd:fdTxt};
               renderMedicines();
             })
             .catch(function(){ tryName(i+1); });
@@ -1547,6 +1642,11 @@
           h+='<p class="med-info-src">Excerpts from the official FDA drug label (openFDA), shortened — the leaflet in the box has the complete list.</p></div>';
           return h;
         }
+        function medFoodHTML(med){
+          normalizeMed(med);
+          if(!med.food) return "";
+          return '<div class="med-info"><p><span class="mi-lbl">How to take it:</span> '+esc(med.food)+'</p></div>';
+        }
         function renderMedicines(){
           var dateEl=$("medTodayDate"); if(dateEl) dateEl.textContent=fmtShort(todayKey());
           renderMedSearch(); renderMedReminders();
@@ -1557,20 +1657,22 @@
           list.innerHTML=state.medicines.map(function(med,i){
             var timesHtml=(med.freq==="As needed")?'<p class="muted small">As needed — no set reminder time.</p>':'<div class="time-inputs">'+med.times.map(function(t,ti){return '<label class="small muted">Time '+(ti+1)+'<br><input type="time" data-med-time="'+med.id+':'+ti+'" value="'+esc(t)+'" /></label>';}).join("")+'</div>';
             var takenToday=medTaken(med.id,todayKey());
-            return '<div class="med-card"><div class="med-card-head"><span class="med-order">'+(i+1)+'</span><div style="flex:1;min-width:0"><div class="med-title">'+esc(med.generic)+'</div>'+(med.brands?'<div class="med-brands">Brand: '+esc(med.brands)+'</div>':"")+(takenToday?'<div class="taken-note" style="margin-top:4px">✓ Taken today</div>':"")+'</div></div>' + medInfoHTML(med)
-            +'<div class="form-row"><div class="field"><label>Strength (as on bottle)</label><input type="text" data-med-dosage="'+med.id+'" value="'+esc(med.dosage)+'" placeholder="e.g. 10 mg, 500 mg" maxlength="60" /></div>'
+            return '<div class="med-card"><div class="med-card-head"><span class="med-order">'+(i+1)+'</span><div style="flex:1;min-width:0"><div class="med-title">'+esc(med.generic)+'</div>'+(med.brands?'<div class="med-brands">Brand: '+esc(med.brands)+'</div>':"")+(takenToday?'<div class="taken-note" style="margin-top:4px">✓ Taken today</div>':"")+'</div></div>' + medInfoHTML(med) + medFoodHTML(med)
+            +'<div class="form-row"><div class="field"><label for="med-strength-'+med.id+'">Strength (as on bottle)</label><select id="med-strength-'+med.id+'" data-med-strength="'+med.id+'" aria-label="Strength as on the bottle">'+strengthOptionsHtml(med)+'</select><input type="text" data-med-strength-custom="'+med.id+'" value="'+(strengthCustomVisible(med)?esc(med.dosage):"")+'" placeholder="Type the strength, e.g. 0.1% cream" maxlength="60" aria-label="Custom strength" '+(strengthCustomVisible(med)?"":"hidden")+' /></div>'
             +'<div class="field" style="flex:0 1 150px"><label for="med-tablets-'+med.id+'">Tablets per dose</label><select id="med-tablets-'+med.id+'" data-med-tablets="'+med.id+'" aria-label="How many tablets per dose">'+(function(){ normalizeMed(med); var opts=TABLET_OPTIONS.slice(); if(med.tablets&&!opts.some(function(o){return o[0]===String(med.tablets);})){ opts.push([String(med.tablets),tabletLabel(med.tablets)]); } return opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(med.tablets)===o[0]?" selected":"")+'>'+esc(o[1])+'</option>';}).join(""); })()+'</select></div>'
             +'<div class="field"><label>How often</label><select data-med-freq="'+med.id+'">'+freqs.map(function(f){return '<option'+(f===med.freq?" selected":"")+'>'+f+'</option>';}).join("")+'</select></div></div>'
             +timesHtml
-            +'<div class="form-row"><div class="field grow2"><label>Note (optional)</label><input type="text" data-med-note="'+med.id+'" value="'+esc(med.note)+'" placeholder="With food, morning, etc." maxlength="100" /></div></div>'
+            +'<div class="form-row"><div class="field grow2"><label for="med-food-'+med.id+'">Food &amp; water directions</label><input id="med-food-'+med.id+'" type="text" data-med-food="'+med.id+'" value="'+esc(med.food||"")+'" placeholder="Auto-filled when the medicine has them — e.g. Take with food" maxlength="200" /></div><div class="field grow2"><label>Note (optional)</label><input type="text" data-med-note="'+med.id+'" value="'+esc(med.note)+'" placeholder="Morning, at bedtime, etc." maxlength="100" /></div></div>'
             +'<div class="med-actions"><button class="icon-btn" data-med-up="'+med.id+'" type="button" '+(i===0?"disabled":"")+'>↑ Move up</button><button class="icon-btn" data-med-down="'+med.id+'" type="button" '+(i===state.medicines.length-1?"disabled":"")+'>↓ Move down</button>'
             +(takenToday?'':'<button class="btn small-btn" data-med-taken="'+med.id+'" type="button">✓ Mark taken today</button>')
             +'<button class="icon-btn" data-med-del="'+med.id+'" type="button" style="color:var(--danger)">Remove</button></div></div>';
           }).join("");
           // wire controls
-          list.querySelectorAll("[data-med-dosage]").forEach(function(inp){ inp.addEventListener("change",function(){ var med=state.medicines.find(function(x){return x.id===inp.getAttribute("data-med-dosage");}); if(med){med.dosage=inp.value.trim(); toast("Strength saved"); renderMedReminders();}});});
+          list.querySelectorAll("[data-med-strength]").forEach(function(sel){ sel.addEventListener("change",function(){ var med=state.medicines.find(function(x){return x.id===sel.getAttribute("data-med-strength");}); if(!med) return; if(sel.value==="__other__"){ strengthCustomOpen[med.id]=true; renderMedicines(); var inp=document.querySelector('[data-med-strength-custom="'+med.id+'"]'); if(inp) inp.focus(); return; } med.dosage=sel.value; delete strengthCustomOpen[med.id]; toast(sel.value?("Strength saved: "+sel.value):"Strength cleared"); renderMedReminders(); });});
+          list.querySelectorAll("[data-med-strength-custom]").forEach(function(inp){ inp.addEventListener("change",function(){ var med=state.medicines.find(function(x){return x.id===inp.getAttribute("data-med-strength-custom");}); if(!med) return; med.dosage=inp.value.trim(); if(med.dosage) delete strengthCustomOpen[med.id]; toast(med.dosage?("Strength saved: "+med.dosage):"Strength cleared"); renderMedicines(); });});
           list.querySelectorAll("[data-med-tablets]").forEach(function(sel){ sel.addEventListener("change",function(){ var med=state.medicines.find(function(x){return x.id===sel.getAttribute("data-med-tablets");}); if(med){med.tablets=sel.value; toast("Tablets saved: "+tabletLabel(sel.value)); renderMedReminders();}});});
           list.querySelectorAll("[data-med-note]").forEach(function(inp){ inp.addEventListener("change",function(){ var med=state.medicines.find(function(x){return x.id===inp.getAttribute("data-med-note");}); if(med){med.note=inp.value.trim();}});});
+          list.querySelectorAll("[data-med-food]").forEach(function(inp){ inp.addEventListener("change",function(){ var med=state.medicines.find(function(x){return x.id===inp.getAttribute("data-med-food");}); if(!med) return; med.food=inp.value.trim(); toast(med.food?"Directions saved":"Directions cleared"); renderMedicines(); });});
           list.querySelectorAll("[data-med-freq]").forEach(function(sel){ sel.addEventListener("change",function(){ var med=state.medicines.find(function(x){return x.id===sel.getAttribute("data-med-freq");}); if(!med) return; med.freq=sel.value; var need=med.freq==="Twice daily"?2:med.freq==="Three times daily"?3:med.freq==="As needed"?0:1; var def=["08:00","20:00","14:00"]; while(med.times.length<need) med.times.push(def[med.times.length]||"08:00"); med.times=med.times.slice(0,need); if(need===0) med.times=[]; renderAll(); });});
           list.querySelectorAll("[data-med-time]").forEach(function(inp){ inp.addEventListener("change",function(){ var parts=inp.getAttribute("data-med-time").split(":"); var id=parts[0], idx=+parts[1]; var med=state.medicines.find(function(x){return x.id===id;}); if(med&&inp.value){med.times[idx]=inp.value; med.times.sort(); renderAll(); toast("Reminder time saved: "+fmtTime12(inp.value));}});});
           list.querySelectorAll("[data-med-up]").forEach(function(b){ b.addEventListener("click",function(){ moveMed(b.getAttribute("data-med-up"),-1); });});
@@ -1588,7 +1690,7 @@
           state.medicines.forEach(function(med,order){ if(med.freq==="As needed"){ rows.push({time:"99:99",label:"As needed",med:med,order:order,asNeeded:true}); return; } (med.times&&med.times.length?med.times:["08:00"]).forEach(function(tm){ rows.push({time:tm,med:med,order:order}); }); });
           rows.sort(function(a,b){ return a.time<b.time?-1:a.time>b.time?1:a.order-b.order; });
           if(!rows.length){ box.innerHTML='<div class="empty">No timed reminders today.</div>'; return; }
-          box.innerHTML=rows.map(function(r){ var taken=r.asNeeded?medTaken(r.med.id,t):medTaken(r.med.id,t,r.time); var doseTxt=medDoseText(r.med); return '<div class="reminder-row"><span class="time-badge">'+(r.asNeeded?"As needed":esc(fmtTime12(r.time)))+'</span><div style="flex:1;min-width:0"><div style="font-weight:700">'+esc(r.med.generic)+(doseTxt?' — '+esc(doseTxt):"")+'</div><div class="muted small">'+(r.med.brands?esc(r.med.brands)+" · ":"")+esc(r.med.freq)+(r.med.note?" · "+esc(r.med.note):"")+'</div></div>'+(taken?'<span class="badge done">✓ Taken</span>':'<button class="btn small-btn" data-rem-taken="'+r.med.id+':'+(r.asNeeded?"":r.time)+'" type="button">Taken</button>')+'</div>'; }).join("");
+          box.innerHTML=rows.map(function(r){ var taken=r.asNeeded?medTaken(r.med.id,t):medTaken(r.med.id,t,r.time); var doseTxt=medDoseText(r.med); return '<div class="reminder-row"><span class="time-badge">'+(r.asNeeded?"As needed":esc(fmtTime12(r.time)))+'</span><div style="flex:1;min-width:0"><div style="font-weight:700">'+esc(r.med.generic)+(doseTxt?' — '+esc(doseTxt):"")+'</div><div class="muted small">'+(r.med.brands?esc(r.med.brands)+" · ":"")+esc(r.med.freq)+(r.med.food&&r.med.food.length<=90?" · "+esc(r.med.food):"")+(r.med.note?" · "+esc(r.med.note):"")+'</div></div>'+(taken?'<span class="badge done">✓ Taken</span>':'<button class="btn small-btn" data-rem-taken="'+r.med.id+':'+(r.asNeeded?"":r.time)+'" type="button">Taken</button>')+'</div>'; }).join("");
           box.querySelectorAll("[data-rem-taken]").forEach(function(b){ b.addEventListener("click",function(){ var v=b.getAttribute("data-rem-taken"); var idx=v.lastIndexOf(":"); markMedTaken(v.slice(0,idx), v.slice(idx+1)); });});
         }
 
