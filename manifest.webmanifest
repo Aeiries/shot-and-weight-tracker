@@ -1,7 +1,7 @@
 {
-  "name": "Shot & Weight Tracker",
-  "short_name": "Shot Tracker",
-  "description": "Track your weight and your shot schedule \u2014 KLOW every other day, GLP-3 RT weekly \u2014 and mark shots as taken.",
+  "name": "Vita",
+  "short_name": "Vita",
+  "description": "Vita \u2014 track your shot schedule (KLOW every other day, GLP-3 RT weekly) and your weight.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
