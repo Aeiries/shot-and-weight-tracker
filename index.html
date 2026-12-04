@@ -780,16 +780,29 @@
           html += doseCardHTML("glp", t);
           $("todayDoses").innerHTML = html;
 
-          /* Backfill nudge for the start date if it passed unlogged */
+          /* Backfill nudge for the start date: every shot due that day that passed unlogged
+             (KLOW is always due on day 1; GLP-3 RT is too when the start day is its weekly day) */
           var bf = "";
-          if (state.startDate < t && isKlowDue(state.startDate) && !doseOn("klow", state.startDate)) {
-            bf = '<div class="empty" style="text-align:left">You started on <strong>' + esc(fmtShort(state.startDate)) + '</strong>. If you took your first KLOW that day, log it so your streak and every-other-day count stay right:' +
-              '<div class="dose-controls" style="margin-top:10px"><button class="btn quiet small-btn" id="bfKlow" type="button">Log KLOW on ' + esc(fmtShort(state.startDate)) + "</button></div></div>";
+          if (state.startDate < t) {
+            var startMeds = [];
+            if (isKlowDue(state.startDate) && !doseOn("klow", state.startDate)) startMeds.push({ med: "klow", name: "KLOW" });
+            if (isGlpDue(state.startDate) && !doseOn("glp", state.startDate)) startMeds.push({ med: "glp", name: "GLP-3 RT" });
+            if (startMeds.length) {
+              var bfBtns = startMeds.map(function (m) {
+                return '<button class="btn quiet small-btn" data-bf="' + m.med + '" type="button">Log ' + m.name + " on " + esc(fmtShort(state.startDate)) + "</button>";
+              }).join("");
+              bf = '<div class="empty" style="text-align:left">You started on <strong>' + esc(fmtShort(state.startDate)) + '</strong>. If you took ' +
+                (startMeds.length > 1 ? "those shots" : "that shot") + " that day, log " + (startMeds.length > 1 ? "them" : "it") +
+                ' so your streak and schedule counts stay right:' +
+                '<div class="dose-controls" style="margin-top:10px">' + bfBtns + "</div></div>";
+            }
           }
           $("backfillBox").innerHTML = bf;
-          var bfBtn = $("bfKlow");
-          if (bfBtn) bfBtn.addEventListener("click", function () {
-            addDose("klow", state.startDate, "", suggestedSite("klow"), "");
+          document.querySelectorAll("[data-bf]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var med = b.getAttribute("data-bf");
+              addDose(med, state.startDate, "", suggestedSite(med), "");
+            });
           });
 
           document.querySelectorAll("[data-mark]").forEach(function (b) {
