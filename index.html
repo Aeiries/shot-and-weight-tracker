@@ -121,6 +121,10 @@
       .hero .date-line { font-weight: 600; color: var(--blue); font-size: .92rem; }
       .hero h1 { margin-top: 2px; font-size: 2rem; }
       .hero .sub { margin-top: 8px; color: var(--ink-2); max-width: 34rem; }
+      .daily-motivation { margin-top: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 13px 15px 12px; box-shadow: var(--shadow); max-width: 34rem; }
+      .daily-motivation .dm-label { font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--blue); }
+      .daily-motivation .dm-quote { font-family: "Sora", sans-serif; font-size: 1.08rem; font-weight: 600; line-height: 1.35; margin-top: 5px; color: var(--ink); }
+      .daily-motivation .dm-author { font-size: .84rem; color: var(--ink-2); margin-top: 4px; }
       .gear-btn {
         margin-left: auto; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%;
         background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
@@ -455,7 +459,11 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
         </div>
-        <p class="sub">Your health, day by day. KLOW Blend every other day · GLP-3 RT once a week. Tap a shot to mark it taken, log your weight and food, and watch the streak build.</p>
+        <div class="daily-motivation" aria-label="Daily motivation">
+          <div class="dm-label">Today's motivation</div>
+          <p class="dm-quote" id="dailyQuoteText">Small steps every day add up to big changes.</p>
+          <p class="dm-author" id="dailyQuoteAuthor"></p>
+        </div>
         <div class="hero-stats">
           <span class="chip" id="chipDay">Day —</span>
           <span class="chip" id="chipWeek">Week —</span>
@@ -464,14 +472,14 @@
       </header>
 
       <nav class="tabs no-print" id="tabsNav" role="tablist" aria-label="Tracker sections">
-        <button class="tab on" id="tabShots" role="tab" aria-selected="true" aria-controls="panelShots" type="button">Shots</button>
-        <button class="tab" id="tabWeight" role="tab" aria-selected="false" aria-controls="panelWeight" type="button">Weight</button>
+        <button class="tab on" id="tabWeight" role="tab" aria-selected="true" aria-controls="panelWeight" type="button">Weight</button>
+        <button class="tab" id="tabShots" role="tab" aria-selected="false" aria-controls="panelShots" type="button">Shots</button>
         <button class="tab" id="tabCalendar" role="tab" aria-selected="false" aria-controls="panelCalendar" type="button">Calendar</button>
         <button class="tab" id="tabMedicines" role="tab" aria-selected="false" aria-controls="panelMedicines" type="button">Medicines</button>
         <button class="tab" id="tabFood" role="tab" aria-selected="false" aria-controls="panelFood" type="button">Food</button>
       </nav>
 
-      <div class="tabpanel" id="panelShots" role="tabpanel" aria-labelledby="tabShots">
+      <div class="tabpanel" id="panelShots" role="tabpanel" aria-labelledby="tabShots" hidden>
       <!-- TODAY -->
       <section class="card" aria-labelledby="todayH">
         <div class="section-head">
@@ -593,7 +601,7 @@
       </div><!-- /panelShots -->
 
       <!-- ============ WEIGHT TAB ============ -->
-      <div class="tabpanel" id="panelWeight" role="tabpanel" aria-labelledby="tabWeight" hidden>
+      <div class="tabpanel" id="panelWeight" role="tabpanel" aria-labelledby="tabWeight">
         <section class="card" aria-labelledby="weightH">
           <h2 id="weightH">Latest weight</h2>
           <div id="weightNow"></div>
@@ -942,6 +950,52 @@
         var SITES = ["Abdomen — left", "Abdomen — right", "Thigh — left", "Thigh — right", "Upper arm — left", "Upper arm — right", "Glute — left", "Glute — right"];
         var DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
         var DOW_S = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        var DAILY_QUOTES = [
+          {t:"Small steps every day add up to big changes.",a:""},
+          {t:"Take care of your body. It's the only place you have to live.",a:"Jim Rohn"},
+          {t:"You don't have to be perfect — just consistent.",a:""},
+          {t:"Motivation gets you going, but discipline keeps you growing.",a:"John C. Maxwell"},
+          {t:"It never gets easier. You just get better.",a:""},
+          {t:"Your future is created by what you do today, not tomorrow.",a:"Robert Kiyosaki"},
+          {t:"A year from now you'll wish you had started today.",a:"Karen Lamb"},
+          {t:"Success is the sum of small efforts repeated day in and day out.",a:"Robert Collier"},
+          {t:"Don't count the days, make the days count.",a:"Muhammad Ali"},
+          {t:"The body achieves what the mind believes.",a:""},
+          {t:"Strive for progress, not perfection.",a:""},
+          {t:"He who has health has hope, and he who has hope has everything.",a:"Thomas Carlyle"},
+          {t:"You are stronger than your excuses.",a:""},
+          {t:"Slow progress is better than no progress. Stay positive and don't give up.",a:""},
+          {t:"Discipline is choosing what you want most over what you want now.",a:""},
+          {t:"Every day is another chance to get stronger and eat better.",a:""},
+          {t:"It always seems impossible until it's done.",a:"Nelson Mandela"},
+          {t:"Your health is an investment, not an expense.",a:""},
+          {t:"Push yourself, because no one else is going to do it for you.",a:""},
+          {t:"The hardest lift of all is lifting yourself off the couch.",a:""},
+          {t:"What lies in our power to do, lies in our power not to do.",a:"Aristotle"},
+          {t:"One workout at a time. One meal at a time. One day at a time.",a:""},
+          {t:"You didn't come this far to only come this far.",a:""},
+          {t:"Be stronger than your strongest excuse.",a:""},
+          {t:"The groundwork for all happiness is good health.",a:"Leigh Hunt"},
+          {t:"Whether you think you can or you think you can't, you're right.",a:"Henry Ford"},
+          {t:"Start where you are. Use what you have. Do what you can.",a:"Arthur Ashe"},
+          {t:"Keep going — everything you need will come to you at the right time.",a:""},
+          {t:"A little progress each day adds up to big results.",a:""},
+          {t:"Your only limit is you.",a:""},
+          {t:"Today's actions are tomorrow's results.",a:""}
+        ];
+        function dailyQuoteForToday(){
+          var now = new Date();
+          var start = new Date(now.getFullYear(),0,0);
+          var dayOfYear = Math.floor((now - start) / 86400000);
+          return DAILY_QUOTES[dayOfYear % DAILY_QUOTES.length];
+        }
+        function renderDailyQuote(){
+          var q = dailyQuoteForToday();
+          var qt = document.getElementById("dailyQuoteText");
+          var qa = document.getElementById("dailyQuoteAuthor");
+          if(qt) qt.textContent = "“" + q.t + "”";
+          if(qa) qa.textContent = q.a ? "— " + q.a : "";
+        }
 
         var state = {
           theme: "system",           /* "system" | "light" | "dark" — picked in Settings */
@@ -1368,6 +1422,7 @@
         }
 
         function renderToday() {
+          renderDailyQuote();
           var t = todayKey();
           $("todayLine").textContent = fmtLong(t);
           $("todayDateLabel").textContent = fmtShort(t);
@@ -1655,13 +1710,13 @@
         }
 
         /* ---------------- Tabs & settings view ---------------- */
-        var activeTab = "Shots";
+        var activeTab = "Weight";
         function showTab(name) {
           activeTab = name;
           $("panelSettings").hidden = true;
           $("tabsNav").hidden = false;
           $("settingsBtn").setAttribute("aria-expanded", "false");
-          ["Shots", "Weight", "Calendar", "Medicines", "Food"].forEach(function (n) {
+          ["Weight", "Shots", "Calendar", "Medicines", "Food"].forEach(function (n) {
             var on = n === name;
             $("tab" + n).classList.toggle("on", on);
             $("tab" + n).setAttribute("aria-selected", on ? "true" : "false");
@@ -1669,7 +1724,7 @@
           });
         }
         function openSettings() {
-          ["Shots", "Weight", "Calendar", "Medicines", "Food"].forEach(function (n) { $("panel" + n).hidden = true; });
+          ["Weight", "Shots", "Calendar", "Medicines", "Food"].forEach(function (n) { $("panel" + n).hidden = true; });
           $("tabsNav").hidden = true;
           $("panelSettings").hidden = false;
           $("settingsBtn").setAttribute("aria-expanded", "true");
@@ -2422,7 +2477,7 @@
         $("undoBtnW").addEventListener("click", undoLast);
 
         /* tabs */
-        ["Shots", "Weight", "Calendar", "Medicines", "Food"].forEach(function (n) {
+        ["Weight", "Shots", "Calendar", "Medicines", "Food"].forEach(function (n) {
           $("tab" + n).addEventListener("click", function () { showTab(n); });
         });
         /* food log wiring */
