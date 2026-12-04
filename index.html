@@ -1567,7 +1567,7 @@
           var badge, body = "";
           if (taken) {
             badge = '<span class="badge done">✓ Taken</span>';
-            body = '<p class="taken-note">Taken ' + esc(fmtShort(taken.date)) + (taken.time ? " at " + esc(taken.time) : "") +
+            body = '<p class="taken-note">Taken ' + esc(fmtShort(taken.date)) + (taken.time ? " at " + esc(fmtTime12(taken.time)) : "") +
               (taken.site ? " · " + esc(taken.site) : "") + '</p>' +
               (taken.note ? '<p class="muted small">' + esc(taken.note) + '</p>' : "") +
               '<div class="dose-controls"><button class="btn quiet small-btn" data-undo-dose="' + taken.id + '" type="button">Undo</button></div>';
@@ -1816,7 +1816,7 @@
               var shc = shotColor(shotById(d.med));
               mark = '<span class="mark" style="background:color-mix(in srgb, ' + shc + ' 16%, var(--surface));color:' + shc + '">' + esc(nm.charAt(0).toUpperCase()) + "</span>";
               title = nm + " — taken";
-              meta = fmtLong(d.date) + (d.time ? " · " + d.time : "") + (d.site ? " · " + d.site : "") + (d.note ? " · " + d.note : "");
+              meta = fmtLong(d.date) + (d.time ? " · " + fmtTime12(d.time) : "") + (d.site ? " · " + d.site : "") + (d.note ? " · " + d.note : "");
             } else if (it.kind === "weight") {
               mark = '<span class="mark w">⚖</span>';
               title = d.lbs.toFixed(1) + " lb";
@@ -1883,7 +1883,7 @@
             var taken = doseOn(sh.id, k);
             var status, action = "";
             if (taken) {
-              status = "✓ Taken" + (taken.time ? " at " + esc(taken.time) : "") + (taken.site ? " · " + esc(taken.site) : "");
+              status = "✓ Taken" + (taken.time ? " at " + esc(fmtTime12(taken.time)) : "") + (taken.site ? " · " + esc(taken.site) : "");
             } else if (k > t) {
               status = "Due this day";
             } else {
@@ -1896,7 +1896,7 @@
               '<div class="cbody"><div class="ctitle">' + esc(sh.name) + '</div><div class="cmeta">' + status + "</div></div>" + action + "</div>";
           });
           var docRows = doctorApptsOn(k).map(function (a) {
-            var meta = (a.time ? a.time + (a.endTime ? " – " + a.endTime : "") : "Time not set") +
+            var meta = (a.time ? fmtTime12(a.time) + (a.endTime ? " – " + fmtTime12(a.endTime) : "") : "Time not set") +
               (a.location ? " · " + esc(a.location) : "") + " · Doctor appointment (Google Calendar)";
             var dirLink = a.location ? ' <a href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(a.location) + '" target="_blank" rel="noopener" style="color:var(--blue);font-weight:600">Directions</a>' : "";
             return '<div class="row"><span class="mark docmark">✚</span>' +
@@ -1943,7 +1943,7 @@
         function apptRowHTML(a, showDate) {
           var meta = [];
           if (showDate) meta.push(fmtLong(a.date));
-          if (a.time) meta.push(a.time + (a.endTime ? " – " + a.endTime : ""));
+          if (a.time) meta.push(fmtTime12(a.time) + (a.endTime ? " – " + fmtTime12(a.endTime) : ""));
           var locHtml = a.location ? ' · ' + esc(a.location) + ' · <a href="https://www.google.com/maps/search/?api=1&amp;query=' + encodeURIComponent(a.location) + '" target="_blank" rel="noopener">Directions</a>' : "";
           var src = a.source === "google" ? ' · <span class="muted">Google Calendar</span>' : a.source === "import" ? ' · <span class="muted">Imported</span>' : "";
           return '<div class="appt-row"><span class="mark docmark" aria-hidden="true">✚</span>' +
@@ -2063,7 +2063,7 @@
         }
 
         /* ---------------- Medicines ---------------- */
-        function fmtTime12(t){ if(!t) return ""; var p=t.split(":"); var h=+p[0], m=p[1]||"00"; var ap=h>=12?"PM":"AM"; h=h%12||12; return h+":"+m+" "+ap; }
+        function fmtTime12(t){ if(!t) return ""; t=String(t).trim(); if(/[ap]m$/i.test(t)) return t; var p=t.split(":"); var h=+p[0], m=p[1]||"00"; var ap=h>=12?"PM":"AM"; h=h%12||12; return h+":"+m+" "+ap; }
         function medTaken(medId,date,time){ return state.medDoses.some(function(d){return d.medId===medId&&d.date===date&&(!time||d.time===time);}); }
         function searchMeds(q){
           q=(q||"").trim().toLowerCase(); if(!q) return [];
@@ -2671,7 +2671,7 @@
           var foodToday = (typeof foodTotalsForDate==="function") ? foodTotalsForDate(todayKey()) : {cal:0,count:0};
           var foodTxt = foodToday.count ? "Calories today: " + foodToday.cal + " cal of " + (state.foodGoal||"2000") + " cal goal (" + foodToday.count + " items)." : "No food logged today.";
           var nextDoc = sortedDoctorAppts().filter(function (a) { return a.date >= todayKey(); })[0];
-          var docTxt = nextDoc ? "Next doctor appointment: " + nextDoc.title + " — " + fmtLong(nextDoc.date) + (nextDoc.time ? " at " + nextDoc.time : "") + (nextDoc.location ? " · " + nextDoc.location : "") + "." : "No upcoming doctor appointments on file.";
+          var docTxt = nextDoc ? "Next doctor appointment: " + nextDoc.title + " — " + fmtLong(nextDoc.date) + (nextDoc.time ? " at " + fmtTime12(nextDoc.time) : "") + (nextDoc.location ? " · " + nextDoc.location : "") + "." : "No upcoming doctor appointments on file.";
           $("printSummary").innerHTML = "<h2>Vita — summary</h2><p>Started " + esc(fmtLong(state.startDate)) +
             " · Day " + s.daysOn + " · " + s.total + " shots logged · On-schedule " + s.taken + "/" + s.due + "</p><p>" + esc(wTxt) + "</p><p>" + esc(foodTxt) + "</p><p>" + esc(docTxt) + "</p>";
         }
@@ -3277,10 +3277,10 @@
           state.doses.forEach(function (d) { rows.push(["shot", d.date, d.shotName || shotName(d.med), "", d.site || "", (d.note || "").replace(/"/g, '""')]); });
           state.weights.forEach(function (w) { rows.push(["weight", w.date, "Weight", w.lbs.toFixed(1) + " lb", "", (w.note || "").replace(/"/g, '""')]); });
           state.feels.forEach(function (f) { rows.push(["check-in", f.date, "Appetite " + (f.appetite || "-") + " / Energy " + (f.energy || "-") + " / Nausea " + (f.nausea || "-"), "", "", (f.note || "").replace(/"/g, '""')]); });
-          state.medicines.forEach(function (m) { rows.push(["medicine", "", m.generic + (m.brands ? " (" + m.brands + ")" : ""), medDoseText(m) + " · " + m.freq + " · " + (m.times || []).join(", "), "", (m.note || "").replace(/"/g, '""')]); });
-          state.medDoses.forEach(function (d) { var mm = state.medicines.find(function(x){return x.id===d.medId;}); rows.push(["medicine-taken", d.date, mm ? mm.generic : "Medicine", d.time || "", "", ""]); });
+          state.medicines.forEach(function (m) { rows.push(["medicine", "", m.generic + (m.brands ? " (" + m.brands + ")" : ""), medDoseText(m) + " · " + m.freq + " · " + (m.times || []).map(fmtTime12).join(", "), "", (m.note || "").replace(/"/g, '""')]); });
+          state.medDoses.forEach(function (d) { var mm = state.medicines.find(function(x){return x.id===d.medId;}); rows.push(["medicine-taken", d.date, mm ? mm.generic : "Medicine", fmtTime12(d.time), "", ""]); });
           (state.foods||[]).forEach(function (f) { rows.push(["food", f.date, f.name + " (" + (f.meal||"") + ")", (f.calories||0) + " cal · P " + (f.protein||0) + "g C " + (f.carbs||0) + "g F " + (f.fat||0) + "g", "", (f.note || "").replace(/"/g, '""')]); });
-          (state.doctorAppts||[]).forEach(function (a) { rows.push(["doctor-appointment", a.date, a.title, (a.time || "") + (a.endTime ? " – " + a.endTime : ""), a.location || "", a.source === "google" ? "Google Calendar" : ""]); });
+          (state.doctorAppts||[]).forEach(function (a) { rows.push(["doctor-appointment", a.date, a.title, fmtTime12(a.time) + (a.endTime ? " – " + fmtTime12(a.endTime) : ""), a.location || "", a.source === "google" ? "Google Calendar" : ""]); });
           var csv = rows.map(function (r) { return r.map(function (c) { return '"' + String(c) + '"'; }).join(","); }).join("\n");
           download("shot-weight-log-" + todayKey() + ".csv", csv, "text/csv");
           toast("Spreadsheet downloaded ✓");
