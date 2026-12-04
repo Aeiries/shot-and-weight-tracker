@@ -55,7 +55,7 @@
         --shadow: 0 1px 2px rgba(18,35,60,.07), 0 8px 24px rgba(18,35,60,.07);
       }
       @media (prefers-color-scheme: dark) {
-        :root {
+        :root:not([data-theme="light"]) {
           --bg: #0b1220;
           --surface: #141f31;
           --surface-2: #1c2a42;
@@ -73,6 +73,25 @@
           --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
         }
       }
+      html[data-theme="dark"] {
+        color-scheme: dark;
+        --bg: #0b1220;
+        --surface: #141f31;
+        --surface-2: #1c2a42;
+        --ink: #e9f0fa;
+        --ink-2: #a5b8d2;
+        --line: #2b3d59;
+        --blue: #5ea3f2;
+        --blue-dark: #a8ccf7;
+        --blue-soft: #16294a;
+        --amber: #f0a04b;
+        --amber-soft: #3a2a14;
+        --amber-dot: #f0a04b;
+        --danger: #ff8a80;
+        --ok: #5ea3f2;
+        --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+      }
+      html[data-theme="light"] { color-scheme: light; }
       * { box-sizing: border-box; }
       html { -webkit-text-size-adjust: 100%; }
       body {
@@ -102,6 +121,17 @@
       .hero .date-line { font-weight: 600; color: var(--blue); font-size: .92rem; }
       .hero h1 { margin-top: 2px; font-size: 2rem; }
       .hero .sub { margin-top: 8px; color: var(--ink-2); max-width: 34rem; }
+      .gear-btn {
+        margin-left: auto; flex: 0 0 auto; width: 44px; height: 44px; border-radius: 50%;
+        background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
+        color: var(--ink-2); cursor: pointer; display: grid; place-items: center; padding: 0;
+      }
+      .gear-btn:active { transform: scale(.96); }
+      .gear-btn[aria-expanded="true"] { color: var(--blue); border-color: var(--blue); }
+      .gear-btn svg { width: 22px; height: 22px; display: block; }
+      .themepick button.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+      @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .themepick button.on { color: #0a1c33; } }
+      html[data-theme="dark"] .themepick button.on { color: #0a1c33; }
       .hero-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
       .chip {
         background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
@@ -135,7 +165,8 @@
       .badge.due { background: var(--blue); color: #fff; }
       .badge.done { background: var(--surface); color: var(--ok); border: 1.5px solid var(--ok); }
       .badge.later { background: var(--surface-2); color: var(--ink-2); }
-      @media (prefers-color-scheme: dark) { .badge.due { color: #0a1c33; } }
+      @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .badge.due { color: #0a1c33; } }
+      html[data-theme="dark"] .badge.due { color: #0a1c33; }
       .dose-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
       .dose-controls select, .dose-controls input[type="text"] {
         flex: 1 1 150px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line);
@@ -148,7 +179,9 @@
       }
       .btn:active { transform: scale(.98); }
       .btn.glp-btn { background: var(--amber-dot); color: #1d1200; }
-      @media (prefers-color-scheme: dark) { .btn { color: #0a1c33; } .btn.glp-btn { color: #241300; } }
+      @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .btn { color: #0a1c33; } html:not([data-theme="light"]) .btn.glp-btn { color: #241300; } }
+      html[data-theme="dark"] .btn { color: #0a1c33; }
+      html[data-theme="dark"] .btn.glp-btn { color: #241300; }
       .btn.ghost { background: transparent; color: var(--blue); border: 1.5px solid var(--blue); }
       .btn.quiet { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); font-weight: 600; }
       .btn.small-btn { padding: 7px 13px; min-height: 38px; font-size: .9rem; border-radius: 10px; }
@@ -238,7 +271,8 @@
       .site-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
       .site-pill { font-size: .8rem; background: var(--surface-2); border-radius: 999px; padding: 5px 11px; font-weight: 600; }
       .site-pill.next { background: var(--blue); color: #fff; }
-      @media (prefers-color-scheme: dark) { .site-pill.next { color: #0a1c33; } }
+      @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .site-pill.next { color: #0a1c33; } }
+      html[data-theme="dark"] .site-pill.next { color: #0a1c33; }
       .toast {
         position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px);
         background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px;
@@ -267,8 +301,10 @@
         font: inherit; font-weight: 700; padding: 10px 6px; border-radius: 999px; cursor: pointer; min-height: 44px;
       }
       .tab.on { background: var(--blue); color: #fff; }
-      @media (prefers-color-scheme: dark) { .tab.on { color: #0a1c33; } }
+      @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .tab.on { color: #0a1c33; } }
+      html[data-theme="dark"] .tab.on { color: #0a1c33; }
       .tabpanel[hidden] { display: none; }
+      .tabs[hidden] { display: none; }
 
       /* ---------- Weight tab stats ---------- */
       .wstats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
@@ -350,6 +386,9 @@
             <div class="date-line" id="todayLine">Today</div>
             <h1>Vita</h1>
           </div>
+          <button class="gear-btn no-print" id="settingsBtn" type="button" aria-label="Open settings" aria-expanded="false" aria-controls="panelSettings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
         </div>
         <p class="sub">Your health, day by day. KLOW Blend every other day · GLP-3 RT once a week. Tap a shot to mark it taken, log your weight, and watch the streak build.</p>
         <div class="hero-stats">
@@ -359,7 +398,7 @@
         </div>
       </header>
 
-      <nav class="tabs no-print" role="tablist" aria-label="Tracker sections">
+      <nav class="tabs no-print" id="tabsNav" role="tablist" aria-label="Tracker sections">
         <button class="tab on" id="tabShots" role="tab" aria-selected="true" aria-controls="panelShots" type="button">Shots</button>
         <button class="tab" id="tabWeight" role="tab" aria-selected="false" aria-controls="panelWeight" type="button">Weight</button>
         <button class="tab" id="tabCalendar" role="tab" aria-selected="false" aria-controls="panelCalendar" type="button">Calendar</button>
@@ -578,37 +617,48 @@
         </section>
       </div><!-- /panelCalendar -->
 
-      <!-- SETTINGS -->
-      <details class="card no-print">
-        <summary>Settings</summary>
-        <div class="form-row">
-          <div class="field">
-            <label for="sStart">Regimen start date</label>
-            <input id="sStart" type="date" />
+      <!-- SETTINGS (opened from the gear button, top right) -->
+      <div class="tabpanel no-print" id="panelSettings" role="region" aria-labelledby="settingsH" hidden>
+        <section class="card">
+          <div class="section-head">
+            <h2 id="settingsH">Settings</h2>
+            <button class="btn quiet small-btn" id="closeSettings" type="button">Done</button>
           </div>
-        </div>
-        <p style="margin-top:14px"><strong style="font-size:.9rem">GLP-3 RT day of the week</strong><br />
-        <span class="muted small">One shot a week — pick the day that suits you. KLOW stays every other day, counted from your start date.</span></p>
-        <div class="daypick" id="glpDayPick" role="group" aria-label="GLP-3 RT day of week"></div>
-        <div class="form-row" style="margin-top:16px">
-          <button class="btn" id="saveSettings" type="button">Save settings</button>
-        </div>
-        <p class="muted small" style="margin-top:12px">Your schedule as you described it: KLOW every other day (about 3× a week) and GLP-3 RT once a week. If your provider gave you different days or doses, match the app to them here — and it's worth a quick confirm with them since you weren't 100% sure.</p>
-      </details>
+          <p style="margin-top:14px"><strong style="font-size:.9rem">Appearance</strong><br />
+          <span class="muted small">Follow your device's setting, or lock Vita to light or dark.</span></p>
+          <div class="daypick themepick" id="themePick" role="group" aria-label="Appearance">
+            <button type="button" data-theme-choice="system">System</button>
+            <button type="button" data-theme-choice="light">Light</button>
+            <button type="button" data-theme-choice="dark">Dark</button>
+          </div>
+          <div class="form-row" style="margin-top:16px">
+            <div class="field">
+              <label for="sStart">Regimen start date</label>
+              <input id="sStart" type="date" />
+            </div>
+          </div>
+          <p style="margin-top:14px"><strong style="font-size:.9rem">GLP-3 RT day of the week</strong><br />
+          <span class="muted small">One shot a week — pick the day that suits you. KLOW stays every other day, counted from your start date.</span></p>
+          <div class="daypick" id="glpDayPick" role="group" aria-label="GLP-3 RT day of week"></div>
+          <div class="form-row" style="margin-top:16px">
+            <button class="btn" id="saveSettings" type="button">Save settings</button>
+          </div>
+          <p class="muted small" style="margin-top:12px">Your schedule as you described it: KLOW every other day (about 3× a week) and GLP-3 RT once a week. If your provider gave you different days or doses, match the app to them here — and it's worth a quick confirm with them since you weren't 100% sure.</p>
+        </section>
 
-      <!-- BACKUP -->
-      <details class="card no-print">
-        <summary>Backup &amp; phone install</summary>
-        <p class="muted small" style="margin-top:8px">Download a backup file to keep your log safe, and bring it back anytime with Import. The spreadsheet export is handy to show your provider. Printing this page from your browser gives a clean summary too.</p>
-        <div class="form-row">
-          <button class="btn quiet" id="exportJson" type="button">Download backup (.json)</button>
-          <button class="btn quiet" id="exportCsv" type="button">Export spreadsheet (.csv)</button>
-          <label class="btn quiet" for="importFile" style="cursor:pointer">Import backup</label>
-          <input id="importFile" type="file" accept=".json,application/json" hidden />
-        </div>
-        <h3 style="margin-top:18px">Put it on your phone like an app</h3>
-        <p class="muted small">On your Samsung (Chrome): open this page, tap the <strong>⋮ menu</strong>, then <strong>“Add to Home screen”</strong> (or “Install app”). It'll sit on your home screen next to your other apps and open full-screen. On iPhone (Safari): tap <strong>Share</strong>, then <strong>“Add to Home Screen.”</strong></p>
-      </details>
+        <section class="card">
+          <h2>Backup &amp; phone install</h2>
+          <p class="muted small" style="margin-top:8px">Download a backup file to keep your log safe, and bring it back anytime with Import. The spreadsheet export is handy to show your provider. Printing this page from your browser gives a clean summary too.</p>
+          <div class="form-row">
+            <button class="btn quiet" id="exportJson" type="button">Download backup (.json)</button>
+            <button class="btn quiet" id="exportCsv" type="button">Export spreadsheet (.csv)</button>
+            <label class="btn quiet" for="importFile" style="cursor:pointer">Import backup</label>
+            <input id="importFile" type="file" accept=".json,application/json" hidden />
+          </div>
+          <h3 style="margin-top:18px">Put it on your phone like an app</h3>
+          <p class="muted small">On your Samsung (Chrome): open this page, tap the <strong>⋮ menu</strong>, then <strong>“Add to Home screen”</strong> (or “Install app”). It'll sit on your home screen next to your other apps and open full-screen. On iPhone (Safari): tap <strong>Share</strong>, then <strong>“Add to Home Screen.”</strong></p>
+        </section>
+      </div><!-- /panelSettings -->
 
       <div class="print-summary" id="printSummary"></div>
 
@@ -630,6 +680,7 @@
         var DOW_S = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
         var state = {
+          theme: "system",           /* "system" | "light" | "dark" — picked in Settings */
           startDate: "2026-12-02",   /* Wednesday, Dec 2, 2026 — the day Dusty started */
           glpDay: 3,                 /* Wednesday (JS getDay) — pickable in Settings */
           goalWeight: "180",         /* from Dusty's old weight tracker */
@@ -1064,13 +1115,33 @@
           renderCalendar();
         }
 
-        /* ---------------- Tabs ---------------- */
+        /* ---------------- Tabs & settings view ---------------- */
+        var activeTab = "Shots";
         function showTab(name) {
+          activeTab = name;
+          $("panelSettings").hidden = true;
+          $("tabsNav").hidden = false;
+          $("settingsBtn").setAttribute("aria-expanded", "false");
           ["Shots", "Weight", "Calendar"].forEach(function (n) {
             var on = n === name;
             $("tab" + n).classList.toggle("on", on);
             $("tab" + n).setAttribute("aria-selected", on ? "true" : "false");
             $("panel" + n).hidden = !on;
+          });
+        }
+        function openSettings() {
+          ["Shots", "Weight", "Calendar"].forEach(function (n) { $("panel" + n).hidden = true; });
+          $("tabsNav").hidden = true;
+          $("panelSettings").hidden = false;
+          $("settingsBtn").setAttribute("aria-expanded", "true");
+          window.scrollTo(0, 0);
+        }
+        function applyTheme() {
+          var root = document.documentElement;
+          if (state.theme === "light" || state.theme === "dark") root.setAttribute("data-theme", state.theme);
+          else root.removeAttribute("data-theme");
+          document.querySelectorAll("[data-theme-choice]").forEach(function (b) {
+            b.classList.toggle("on", b.getAttribute("data-theme-choice") === state.theme);
           });
         }
 
@@ -1227,6 +1298,20 @@
           $("tab" + n).addEventListener("click", function () { showTab(n); });
         });
 
+        /* settings gear */
+        $("settingsBtn").addEventListener("click", function () {
+          if ($("panelSettings").hidden) openSettings();
+          else showTab(activeTab);
+        });
+        $("closeSettings").addEventListener("click", function () { showTab(activeTab); });
+        document.querySelectorAll("[data-theme-choice]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            state.theme = b.getAttribute("data-theme-choice");
+            applyTheme();
+            toast(state.theme === "system" ? "Appearance: follows your device" : "Appearance: " + state.theme);
+          });
+        });
+
         /* calendar nav */
         $("calPrev").addEventListener("click", function () { shiftCal(-1); });
         $("calNext").addEventListener("click", function () { shiftCal(1); });
@@ -1301,6 +1386,8 @@
             try {
               var data = JSON.parse(reader.result);
               if (!data || typeof data !== "object" || !Array.isArray(data.doses) || !Array.isArray(data.weights)) throw new Error("bad file");
+              state.theme = data.theme === "light" || data.theme === "dark" ? data.theme : "system";
+              applyTheme();
               state.startDate = data.startDate || state.startDate;
               state.glpDay = typeof data.glpDay === "number" ? data.glpDay : state.glpDay;
               state.goalWeight = data.goalWeight || "";
@@ -1313,6 +1400,7 @@
           reader.readAsText(file);
           e.target.value = "";
         });
+        applyTheme();
         renderSettings();
         renderAll();
       })();
