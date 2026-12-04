@@ -371,8 +371,40 @@
       .med-info .mi-lbl{font-weight:800;font-family:"Sora",sans-serif;font-size:.8rem}
       .med-info-src{font-size:.74rem;color:var(--ink-2);margin-top:6px}
       .tabs{flex-wrap:wrap;border-radius:22px}
-      .tab{flex:1 1 22%;font-size:.92rem;padding:10px 4px}
-      @media(max-width:420px){.tab{font-size:.86rem}}
+      .tab{flex:1 1 18%;font-size:.92rem;padding:10px 4px}
+      @media(max-width:420px){.tab{font-size:.84rem;padding:10px 2px}}
+
+      /* ---------- Food log ---------- */
+      .cal-hero{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+      .cal-big{font-family:"Sora",sans-serif;font-size:2.6rem;font-weight:800;line-height:1}
+      .cal-big small{font-size:1rem;font-weight:600;color:var(--ink-2)}
+      .cal-bar{height:14px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin-top:10px}
+      .cal-bar>div{height:100%;background:var(--blue);border-radius:999px;transition:width .25s}
+      .cal-bar.over>div{background:var(--danger)}
+      .cal-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+      .cal-pill{background:var(--surface-2);border-radius:999px;padding:6px 11px;font-size:.84rem;font-weight:700}
+      .cal-pill.remaining{background:var(--blue-soft);color:var(--blue-dark)}
+      .cal-pill.over{background:var(--amber-soft);color:var(--amber)}
+      .meal-group{margin-top:14px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+      .meal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface-2);padding:10px 12px}
+      .meal-head strong{font-family:"Sora",sans-serif;font-size:.92rem}
+      .meal-head span{font-size:.84rem;font-weight:700;color:var(--ink-2)}
+      .food-row{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-top:1px solid var(--line)}
+      .food-row:first-of-type{border-top:0}
+      .food-row .fr-body{flex:1;min-width:0}
+      .food-row .fr-name{font-weight:700;font-size:.95rem;line-height:1.25}
+      .food-row .fr-meta{font-size:.82rem;color:var(--ink-2);margin-top:1px}
+      .food-row .fr-cal{font-family:"Sora",sans-serif;font-weight:800;white-space:nowrap}
+      .food-row .fr-del{background:none;border:0;color:var(--ink-2);cursor:pointer;font:inherit;font-size:.82rem;font-weight:600;padding:6px 4px;min-height:32px}
+      .food-row .fr-del:hover{color:var(--danger)}
+      .food-results{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+      .macro-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+      .macro-box{background:var(--surface-2);border-radius:12px;padding:10px 12px;text-align:center}
+      .macro-box .mv{font-family:"Sora",sans-serif;font-weight:800;font-size:1.05rem}
+      .macro-box .ml{font-size:.76rem;font-weight:700;color:var(--ink-2);letter-spacing:.02em;text-transform:uppercase}
+      .day-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+      .recent-day{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-top:1px solid var(--line);font-size:.92rem}
+      .recent-day:first-of-type{border-top:0}
 
       /* ---------- Widget ---------- */
       .widget { display: none; }
@@ -423,7 +455,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
           </button>
         </div>
-        <p class="sub">Your health, day by day. KLOW Blend every other day · GLP-3 RT once a week. Tap a shot to mark it taken, log your weight, and watch the streak build.</p>
+        <p class="sub">Your health, day by day. KLOW Blend every other day · GLP-3 RT once a week. Tap a shot to mark it taken, log your weight and food, and watch the streak build.</p>
         <div class="hero-stats">
           <span class="chip" id="chipDay">Day —</span>
           <span class="chip" id="chipWeek">Week —</span>
@@ -436,6 +468,7 @@
         <button class="tab" id="tabWeight" role="tab" aria-selected="false" aria-controls="panelWeight" type="button">Weight</button>
         <button class="tab" id="tabCalendar" role="tab" aria-selected="false" aria-controls="panelCalendar" type="button">Calendar</button>
         <button class="tab" id="tabMedicines" role="tab" aria-selected="false" aria-controls="panelMedicines" type="button">Medicines</button>
+        <button class="tab" id="tabFood" role="tab" aria-selected="false" aria-controls="panelFood" type="button">Food</button>
       </nav>
 
       <div class="tabpanel" id="panelShots" role="tabpanel" aria-labelledby="tabShots">
@@ -690,6 +723,118 @@
         </section>
       </div><!-- /panelMedicines -->
 
+      <!-- ============ FOOD TAB ============ -->
+      <div class="tabpanel" id="panelFood" role="tabpanel" aria-labelledby="tabFood" hidden>
+        <section class="card" aria-labelledby="foodTodayH">
+          <div class="section-head">
+            <h2 id="foodTodayH">Calories</h2>
+            <div class="day-nav no-print">
+              <button class="btn quiet small-btn" id="foodPrevDay" type="button" aria-label="Previous day">‹</button>
+              <button class="btn quiet small-btn" id="foodTodayBtn" type="button">Today</button>
+              <button class="btn quiet small-btn" id="foodNextDay" type="button" aria-label="Next day">›</button>
+            </div>
+          </div>
+          <p class="muted small" id="foodDateLabel">Today</p>
+          <div id="foodSummary"></div>
+          <form id="foodGoalForm" style="margin-top:14px">
+            <div class="form-row">
+              <div class="field">
+                <label for="foodGoalInput">Daily calorie goal</label>
+                <input id="foodGoalInput" type="number" inputmode="numeric" min="800" max="6000" step="50" placeholder="e.g. 2000" />
+              </div>
+              <div class="field" style="flex:0 1 auto; justify-content:flex-end">
+                <label aria-hidden="true">&nbsp;</label>
+                <button class="btn quiet" type="submit">Save goal</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <section class="card" aria-labelledby="foodAddH">
+          <h2 id="foodAddH">Add food</h2>
+          <p class="muted small">Search common foods to fill in the calories for you, or type your own below. Pick the meal, check the amount, and add it.</p>
+          <div class="field" style="margin-top:12px">
+            <label for="foodSearch">Search foods</label>
+            <input id="foodSearch" type="search" placeholder="Try: egg, chicken, rice, oatmeal, salad…" autocomplete="off" />
+          </div>
+          <div class="food-results" id="foodResults"></div>
+
+          <form id="foodForm" style="margin-top:16px">
+            <div class="form-row">
+              <div class="field grow2">
+                <label for="fFoodName">Food name</label>
+                <input id="fFoodName" type="text" placeholder="e.g. Grilled chicken sandwich" maxlength="90" required />
+              </div>
+              <div class="field" style="flex:0 1 130px">
+                <label for="fFoodCal">Calories</label>
+                <input id="fFoodCal" type="number" inputmode="numeric" min="0" max="5000" step="1" placeholder="0" required />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="fFoodMeal">Meal</label>
+                <select id="fFoodMeal">
+                  <option value="Breakfast">Breakfast</option>
+                  <option value="Lunch">Lunch</option>
+                  <option value="Dinner">Dinner</option>
+                  <option value="Snack">Snack</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="fFoodServings">Servings</label>
+                <select id="fFoodServings">
+                  <option value="0.5">½</option>
+                  <option value="1" selected>1</option>
+                  <option value="1.5">1½</option>
+                  <option value="2">2</option>
+                  <option value="2.5">2½</option>
+                  <option value="3">3</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="fFoodDate">Date</label>
+                <input id="fFoodDate" type="date" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="fFoodProtein">Protein (g) — optional</label>
+                <input id="fFoodProtein" type="number" inputmode="decimal" min="0" max="300" step="0.5" placeholder="—" />
+              </div>
+              <div class="field">
+                <label for="fFoodCarbs">Carbs (g) — optional</label>
+                <input id="fFoodCarbs" type="number" inputmode="decimal" min="0" max="400" step="0.5" placeholder="—" />
+              </div>
+              <div class="field">
+                <label for="fFoodFat">Fat (g) — optional</label>
+                <input id="fFoodFat" type="number" inputmode="decimal" min="0" max="300" step="0.5" placeholder="—" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field grow2">
+                <label for="fFoodNote">Serving / note (optional)</label>
+                <input id="fFoodNote" type="text" placeholder="e.g. 1 cup, large, with dressing…" maxlength="90" />
+              </div>
+            </div>
+            <div class="form-row">
+              <button class="btn" type="submit" style="flex:1">＋ Add to food log</button>
+            </div>
+            <p class="muted tiny" style="margin-top:8px">Calories are multiplied by servings when you add — so if a food is 200 cal per serving and you pick 2 servings, it logs as 400 cal. Protein, carbs, and fat work the same way.</p>
+          </form>
+        </section>
+
+        <section class="card" aria-labelledby="foodLogH">
+          <div class="section-head"><h2 id="foodLogH">Food log</h2><span class="muted small" id="foodLogDateLabel"></span></div>
+          <div id="foodLog"></div>
+        </section>
+
+        <section class="card" aria-labelledby="foodRecentH">
+          <h2 id="foodRecentH">Recent days</h2>
+          <p class="muted small">Your calorie totals for the last 7 days — tap a day to view or edit it above.</p>
+          <div id="foodRecent" style="margin-top:10px"></div>
+        </section>
+      </div><!-- /panelFood -->
+
       <!-- SETTINGS (opened from the gear button, top right) -->
       <div class="tabpanel no-print" id="panelSettings" role="region" aria-labelledby="settingsH" hidden>
         <section class="card">
@@ -768,8 +913,87 @@
           ],
           feels: [],                 /* {id, date, appetite, energy, nausea, note} */
           medicines: [],             /* {id, generic, brands, dosage (strength), tablets, freq, times:[], food, note} — order is display order */
-          medDoses: []               /* {id, medId, date, time} — medicine taken log */
+          medDoses: [],              /* {id, medId, date, time} — medicine taken log */
+          foodGoal: "2000",          /* daily calorie goal */
+          foods: []                  /* {id, date, name, calories, meal, protein, carbs, fat, servings, note} */
         };
+
+        var FOOD_DB = [
+          {n:"Egg, large (boiled or scrambled)",c:78,p:6,cb:1,f:5,s:"1 egg"},
+          {n:"Egg whites",c:17,p:4,cb:0,f:0,s:"1 egg white"},
+          {n:"Oatmeal, plain",c:150,p:5,cb:27,f:3,s:"1 cup cooked"},
+          {n:"Greek yogurt, plain nonfat",c:100,p:17,cb:6,f:0,s:"¾ cup"},
+          {n:"Greek yogurt, flavored",c:130,p:12,cb:18,f:2,s:"1 container"},
+          {n:"Cottage cheese, low-fat",c:90,p:12,cb:5,f:2,s:"½ cup"},
+          {n:"Whole milk",c:149,p:8,cb:12,f:8,s:"1 cup"},
+          {n:"Skim milk",c:83,p:8,cb:12,f:0,s:"1 cup"},
+          {n:"Orange juice",c:112,p:2,cb:26,f:1,s:"1 cup"},
+          {n:"Bagel, plain",c:245,p:9,cb:48,f:1,s:"1 bagel"},
+          {n:"White bread",c:79,p:3,cb:15,f:1,s:"1 slice"},
+          {n:"Whole wheat bread",c:81,p:4,cb:14,f:1,s:"1 slice"},
+          {n:"English muffin",c:134,p:4,cb:26,f:1,s:"1 muffin"},
+          {n:"Pancakes with syrup",c:350,p:6,cb:58,f:10,s:"2 pancakes"},
+          {n:"Bacon",c:90,p:6,cb:0,f:7,s:"2 slices"},
+          {n:"Pork sausage",c:180,p:8,cb:1,f:16,s:"2 links"},
+          {n:"Turkey bacon",c:60,p:5,cb:1,f:4,s:"2 slices"},
+          {n:"Chicken breast, grilled",c:165,p:31,cb:0,f:4,s:"4 oz"},
+          {n:"Chicken thigh, roasted",c:209,p:26,cb:0,f:11,s:"4 oz"},
+          {n:"Ground beef, 80% lean (cooked)",c:307,p:26,cb:0,f:22,s:"4 oz"},
+          {n:"Ground turkey, cooked",c:170,p:22,cb:0,f:9,s:"4 oz"},
+          {n:"Salmon fillet",c:233,p:25,cb:0,f:14,s:"4 oz"},
+          {n:"Tuna, canned in water",c:132,p:28,cb:0,f:1,s:"1 can (drained)"},
+          {n:"Shrimp, cooked",c:99,p:24,cb:0,f:0,s:"4 oz"},
+          {n:"Steak, sirloin",c:207,p:29,cb:0,f:9,s:"4 oz"},
+          {n:"Pork chop, grilled",c:210,p:28,cb:0,f:10,s:"4 oz"},
+          {n:"Ham, sliced",c:60,p:9,cb:1,f:2,s:"2 slices"},
+          {n:"Turkey breast, sliced (deli)",c:50,p:9,cb:2,f:1,s:"2 slices"},
+          {n:"White rice, cooked",c:204,p:4,cb:44,f:0,s:"1 cup"},
+          {n:"Brown rice, cooked",c:216,p:5,cb:45,f:2,s:"1 cup"},
+          {n:"Spaghetti, cooked",c:221,p:8,cb:43,f:1,s:"1 cup"},
+          {n:"Macaroni & cheese",c:376,p:10,cb:47,f:16,s:"1 cup"},
+          {n:"Baked potato, medium",c:161,p:4,cb:37,f:0,s:"1 potato"},
+          {n:"French fries, medium",c:365,p:4,cb:48,f:17,s:"medium order"},
+          {n:"Mashed potatoes",c:214,p:4,cb:35,f:9,s:"1 cup"},
+          {n:"Corn on the cob",c:96,p:3,cb:21,f:1,s:"1 ear"},
+          {n:"Green beans, cooked",c:44,p:2,cb:10,f:0,s:"1 cup"},
+          {n:"Broccoli, cooked",c:55,p:4,cb:11,f:1,s:"1 cup"},
+          {n:"Mixed salad greens with dressing",c:120,p:2,cb:6,f:10,s:"2 cups"},
+          {n:"Caesar salad",c:184,p:7,cb:7,f:14,s:"1 cup"},
+          {n:"Apple, medium",c:95,p:0,cb:25,f:0,s:"1 apple"},
+          {n:"Banana, medium",c:105,p:1,cb:27,f:0,s:"1 banana"},
+          {n:"Orange, medium",c:62,p:1,cb:15,f:0,s:"1 orange"},
+          {n:"Grapes",c:104,p:1,cb:27,f:0,s:"1 cup"},
+          {n:"Strawberries",c:49,p:1,cb:12,f:0,s:"1 cup"},
+          {n:"Blueberries",c:84,p:1,cb:21,f:0,s:"1 cup"},
+          {n:"Peanut butter",c:188,p:8,cb:6,f:16,s:"2 tbsp"},
+          {n:"Almonds",c:164,p:6,cb:6,f:14,s:"1 oz (23 nuts)"},
+          {n:"Cheddar cheese",c:113,p:7,cb:0,f:9,s:"1 oz"},
+          {n:"String cheese",c:80,p:7,cb:1,f:5,s:"1 stick"},
+          {n:"Hummus",c:100,p:3,cb:9,f:6,s:"¼ cup"},
+          {n:"Avocado",c:240,p:3,cb:13,f:22,s:"1 whole"},
+          {n:"Grilled chicken sandwich",c:420,p:32,cb:42,f:13,s:"1 sandwich"},
+          {n:"Cheeseburger",c:303,p:15,cb:30,f:12,s:"1 burger"},
+          {n:"Hamburger, fast food",c:250,p:12,cb:29,f:9,s:"1 burger"},
+          {n:"Chicken nuggets",c:280,p:15,cb:16,f:17,s:"6 pieces"},
+          {n:"Pizza, cheese (1 slice)",c:285,p:12,cb:36,f:10,s:"1 slice"},
+          {n:"Pizza, pepperoni (1 slice)",c:298,p:13,cb:36,f:12,s:"1 slice"},
+          {n:"Burrito, chicken",c:540,p:28,cb:62,f:18,s:"1 burrito"},
+          {n:"Taco, beef hard shell",c:170,p:8,cb:14,f:9,s:"1 taco"},
+          {n:"Hot dog with bun",c:290,p:10,cb:23,f:18,s:"1 hot dog"},
+          {n:"Tomato soup",c:90,p:2,cb:18,f:1,s:"1 cup"},
+          {n:"Chicken noodle soup",c:120,p:7,cb:14,f:3,s:"1 cup"},
+          {n:"Protein shake / bar (typical)",c:200,p:20,cb:18,f:6,s:"1 shake/bar"},
+          {n:"Cola soda",c:140,p:0,cb:39,f:0,s:"12 oz can"},
+          {n:"Sweet tea",c:90,p:0,cb:22,f:0,s:"12 oz"},
+          {n:"Coffee, black",c:2,p:0,cb:0,f:0,s:"1 cup"},
+          {n:"Coffee with cream & sugar",c:70,p:1,cb:9,f:3,s:"1 cup"},
+          {n:"Beer, regular",c:153,p:1,cb:13,f:0,s:"12 oz"},
+          {n:"Potato chips",c:152,p:2,cb:15,f:10,s:"1 oz"},
+          {n:"Tortilla chips with salsa",c:170,p:2,cb:22,f:8,s:"1 oz + salsa"},
+          {n:"Chocolate chip cookie",c:160,p:2,cb:21,f:8,s:"1 large cookie"},
+          {n:"Ice cream, vanilla",c:137,p:2,cb:16,f:7,s:"½ cup"},
+          {n:"Donut, glazed",c:260,p:3,cb:31,f:14,s:"1 donut"}
+        ];
 
         var MED_DB = [
           {g:"Acetaminophen",b:["Tylenol","Panadol"]},{g:"Ibuprofen",b:["Advil","Motrin"]},{g:"Naproxen",b:["Aleve","Naprosyn"]},{g:"Aspirin",b:["Bayer","Ecotrin","Bufferin"]},{g:"Diclofenac",b:["Voltaren"]},{g:"Celecoxib",b:["Celebrex"]},{g:"Meloxicam",b:["Mobic"]},
@@ -1387,7 +1611,7 @@
           $("panelSettings").hidden = true;
           $("tabsNav").hidden = false;
           $("settingsBtn").setAttribute("aria-expanded", "false");
-          ["Shots", "Weight", "Calendar", "Medicines"].forEach(function (n) {
+          ["Shots", "Weight", "Calendar", "Medicines", "Food"].forEach(function (n) {
             var on = n === name;
             $("tab" + n).classList.toggle("on", on);
             $("tab" + n).setAttribute("aria-selected", on ? "true" : "false");
@@ -1395,7 +1619,7 @@
           });
         }
         function openSettings() {
-          ["Shots", "Weight", "Calendar", "Medicines"].forEach(function (n) { $("panel" + n).hidden = true; });
+          ["Shots", "Weight", "Calendar", "Medicines", "Food"].forEach(function (n) { $("panel" + n).hidden = true; });
           $("tabsNav").hidden = true;
           $("panelSettings").hidden = false;
           $("settingsBtn").setAttribute("aria-expanded", "true");
@@ -1694,6 +1918,146 @@
           box.querySelectorAll("[data-rem-taken]").forEach(function(b){ b.addEventListener("click",function(){ var v=b.getAttribute("data-rem-taken"); var idx=v.lastIndexOf(":"); markMedTaken(v.slice(0,idx), v.slice(idx+1)); });});
         }
 
+        /* ---------------- Food log ---------------- */
+        var foodViewDate = todayKey();
+        var MEALS = ["Breakfast","Lunch","Dinner","Snack"];
+        function foodsForDate(k){ return (state.foods||[]).filter(function(f){ return f.date===k; }); }
+        function foodTotalsForDate(k){
+          var items=foodsForDate(k);
+          var cal=0,p=0,cb=0,fat=0;
+          items.forEach(function(it){ cal+=+it.calories||0; p+=+it.protein||0; cb+=+it.carbs||0; fat+=+it.fat||0; });
+          return {cal:cal, protein:Math.round(p*10)/10, carbs:Math.round(cb*10)/10, fat:Math.round(fat*10)/10, count:items.length};
+        }
+        function defaultMealForNow(){
+          var h=new Date().getHours();
+          if(h<11) return "Breakfast";
+          if(h<15) return "Lunch";
+          if(h<21) return "Dinner";
+          return "Snack";
+        }
+        function searchFoods(q){
+          q=(q||"").trim().toLowerCase(); if(!q) return [];
+          return FOOD_DB.filter(function(f){ return f.n.toLowerCase().indexOf(q)>-1; }).slice(0,12);
+        }
+        function renderFoodSearch(){
+          var box=$("foodResults"); if(!box) return;
+          var q=($("foodSearch")?$("foodSearch").value:"")||"";
+          if(!q.trim()){ box.innerHTML='<p class="muted small">Start typing to see common foods — tap one to fill the form below.</p>'; box._results=[]; return; }
+          var res=searchFoods(q);
+          if(!res.length){ box.innerHTML='<div class="empty">No common food matches “'+esc(q)+'” — you can still add it manually in the form below.</div>'; box._results=[]; return; }
+          box.innerHTML=res.map(function(f,idx){
+            return '<button type="button" class="med-result" data-food-pick="'+idx+'"><span class="mr-body"><span class="mr-generic">'+esc(f.n)+'</span><span class="mr-brand" style="display:block">'+esc(f.s)+' · '+f.c+' cal · P '+f.p+'g · C '+f.cb+'g · F '+f.f+'g</span></span><span class="mr-add">Use</span></button>';
+          }).join("");
+          box._results=res;
+          box.querySelectorAll("[data-food-pick]").forEach(function(b){
+            b.addEventListener("click",function(){
+              var f=box._results[+b.getAttribute("data-food-pick")]; if(!f) return;
+              $("fFoodName").value=f.n;
+              $("fFoodCal").value=f.c;
+              $("fFoodProtein").value=f.p;
+              $("fFoodCarbs").value=f.cb;
+              $("fFoodFat").value=f.f;
+              $("fFoodNote").value=f.s;
+              // keep current meal/date, scroll to form button area
+              toast(f.n+" filled in — check servings and tap Add");
+              var nameEl=$("fFoodName"); if(nameEl) nameEl.focus();
+            });
+          });
+        }
+        function renderFood(){
+          if(!$("foodSummary")) return;
+          // keep date inputs in sync
+          var viewLabel = foodViewDate===todayKey() ? "Today — "+fmtLong(foodViewDate) : fmtLong(foodViewDate);
+          if($("foodDateLabel")) $("foodDateLabel").textContent=viewLabel;
+          if($("foodLogDateLabel")) $("foodLogDateLabel").textContent=fmtShort(foodViewDate);
+          if($("fFoodDate") && !$("fFoodDate").value) $("fFoodDate").value=foodViewDate;
+          if($("foodGoalInput") && document.activeElement!==$("foodGoalInput")) $("foodGoalInput").value=state.foodGoal||"2000";
+
+          var goal=parseInt(state.foodGoal,10)||2000;
+          var tot=foodTotalsForDate(foodViewDate);
+          var remaining=goal-tot.cal;
+          var pct=goal?Math.min(100,Math.round((tot.cal/goal)*100)):0;
+          var over=remaining<0;
+          var summaryHtml=
+            '<div class="cal-hero"><div style="flex:1;min-width:180px"><div class="cal-big">'+tot.cal.toLocaleString()+' <small>/ '+goal.toLocaleString()+' cal</small></div>'
+            +'<p class="muted small" style="margin-top:4px">'+(tot.count? tot.count+(tot.count===1?" item":" items")+" logged" : "Nothing logged yet for this day")+'</p></div>'
+            +'<div style="text-align:right"><div style="font-family:Sora,sans-serif;font-weight:800;font-size:1.3rem;color:'+(over?"var(--danger)":"var(--blue-dark)")+'">'+(over? Math.abs(remaining).toLocaleString()+" over" : remaining.toLocaleString()+" left")+'</div><div class="muted small">'+pct+'% of goal</div></div></div>'
+            +'<div class="cal-bar'+(over?" over":"")+'"><div style="width:'+pct+'%"></div></div>'
+            +'<div class="cal-meta"><span class="cal-pill remaining">'+(over?"Over goal by "+Math.abs(remaining)+" cal":"Remaining: "+remaining+" cal")+'</span><span class="cal-pill">Goal: '+goal+' cal</span>'+(foodViewDate===todayKey()&&tot.cal===0?'<span class="cal-pill">Tip: add your first meal below</span>':"")+'</div>';
+          if(tot.protein||tot.carbs||tot.fat){
+            summaryHtml+='<div class="macro-grid"><div class="macro-box"><div class="mv">'+tot.protein+'g</div><div class="ml">Protein</div></div><div class="macro-box"><div class="mv">'+tot.carbs+'g</div><div class="ml">Carbs</div></div><div class="macro-box"><div class="mv">'+tot.fat+'g</div><div class="ml">Fat</div></div></div>';
+          }
+          $("foodSummary").innerHTML=summaryHtml;
+
+          // Log grouped by meal
+          var logBox=$("foodLog");
+          var items=foodsForDate(foodViewDate);
+          if(!items.length){
+            logBox.innerHTML='<div class="empty">No food logged for '+esc(fmtShort(foodViewDate))+' yet. Search or add your first item above — it will show up here grouped by meal.</div>';
+          } else {
+            var html="";
+            MEALS.forEach(function(meal){
+              var mealItems=items.filter(function(f){ return f.meal===meal; });
+              if(!mealItems.length) return;
+              var mealCal=mealItems.reduce(function(s,f){ return s+(+f.calories||0); },0);
+              html+='<div class="meal-group"><div class="meal-head"><strong>'+esc(meal)+'</strong><span>'+mealCal+' cal · '+mealItems.length+(mealItems.length===1?" item":" items")+'</span></div>';
+              html+=mealItems.map(function(f){
+                var metaParts=[];
+                if(f.note) metaParts.push(f.note);
+                if(f.servings && +f.servings!==1) metaParts.push(f.servings+" servings");
+                var macros=[];
+                if(f.protein) macros.push("P "+f.protein+"g");
+                if(f.carbs) macros.push("C "+f.carbs+"g");
+                if(f.fat) macros.push("F "+f.fat+"g");
+                if(macros.length) metaParts.push(macros.join(" · "));
+                return '<div class="food-row"><div class="fr-body"><div class="fr-name">'+esc(f.name)+'</div>'+(metaParts.length?'<div class="fr-meta">'+esc(metaParts.join(" · "))+'</div>':"")+'</div><span class="fr-cal">'+(+f.calories)+' cal</span><button class="fr-del" data-food-del="'+f.id+'" type="button" aria-label="Delete '+esc(f.name)+'">Delete</button></div>';
+              }).join("");
+              html+="</div>";
+            });
+            // any items with unexpected meal value
+            var other=items.filter(function(f){ return MEALS.indexOf(f.meal)===-1; });
+            if(other.length){
+              html+='<div class="meal-group"><div class="meal-head"><strong>Other</strong><span>'+other.reduce(function(s,f){return s+(+f.calories||0);},0)+' cal</span></div>'+other.map(function(f){ return '<div class="food-row"><div class="fr-body"><div class="fr-name">'+esc(f.name)+'</div></div><span class="fr-cal">'+(+f.calories)+' cal</span><button class="fr-del" data-food-del="'+f.id+'" type="button">Delete</button></div>'; }).join("")+"</div>";
+            }
+            logBox.innerHTML=html;
+            logBox.querySelectorAll("[data-food-del]").forEach(function(b){
+              b.addEventListener("click",function(){
+                var id=b.getAttribute("data-food-del");
+                var idx=state.foods.findIndex(function(x){ return x.id===id; });
+                if(idx<0) return;
+                var removed=state.foods.splice(idx,1)[0];
+                lastAction={type:"food-remove",item:removed};
+                toast("Food removed.",true);
+                renderAll();
+              });
+            });
+          }
+
+          // Recent days
+          var rec=$("foodRecent");
+          if(rec){
+            var rowsHtml="";
+            for(var di=0; di<7; di++){
+              var dk=addDays(todayKey(),-di);
+              var tt=foodTotalsForDate(dk);
+              var isView=dk===foodViewDate;
+              rowsHtml+='<button type="button" class="recent-day" data-food-day="'+dk+'" style="width:100%;background:none;border:0;border-top:1px solid var(--line);text-align:left;cursor:pointer;font:inherit;color:var(--ink);'+(isView?"background:var(--blue-soft);border-radius:8px;padding-left:8px;padding-right:8px":"")+'"><span><strong>'+(di===0?"Today":di===1?"Yesterday":fmtShort(dk))+'</strong> <span class="muted small">'+esc(fmtShort(dk))+(tt.count?" · "+tt.count+" items":"")+'</span></span><span style="font-weight:800;font-family:Sora,sans-serif">'+(tt.count?tt.cal+" cal":"—")+'</span></button>';
+            }
+            rec.innerHTML=rowsHtml;
+            rec.querySelectorAll("[data-food-day]").forEach(function(b){
+              b.addEventListener("click",function(){
+                foodViewDate=b.getAttribute("data-food-day");
+                if($("fFoodDate")) $("fFoodDate").value=foodViewDate;
+                renderFood();
+                window.scrollTo(0,0);
+                // keep on food tab scroll to top of panel
+                var panel=$("panelFood"); if(panel) panel.scrollIntoView({behavior:"smooth",block:"start"});
+              });
+            });
+          }
+          renderFoodSearch();
+        }
+
         /* Standalone build: restore entries saved on this device */
         try {
           var __swtSaved = localStorage.getItem("swt-state-v1");
@@ -1707,7 +2071,7 @@
 
         function renderAll() {
           try { localStorage.setItem("swt-state-v1", JSON.stringify(state)); } catch (e) {}
-          renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderCalendar(); renderPrint(); renderWidget(); renderMedicines();
+          renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderCalendar(); renderPrint(); renderWidget(); renderMedicines(); renderFood();
           $("undoBtn").hidden = !lastAction;
           var uw = $("undoBtnW");
           if (uw) uw.hidden = !lastAction;
@@ -1719,8 +2083,10 @@
           var wTxt = sorted.length
             ? "Weight: " + sorted[0].lbs.toFixed(1) + " lb on " + fmtShort(sorted[0].date) + (sorted.length > 1 ? " → " + sorted[sorted.length - 1].lbs.toFixed(1) + " lb on " + fmtShort(sorted[sorted.length - 1].date) : "")
             : "No weigh-ins logged yet.";
+          var foodToday = (typeof foodTotalsForDate==="function") ? foodTotalsForDate(todayKey()) : {cal:0,count:0};
+          var foodTxt = foodToday.count ? "Calories today: " + foodToday.cal + " cal of " + (state.foodGoal||"2000") + " cal goal (" + foodToday.count + " items)." : "No food logged today.";
           $("printSummary").innerHTML = "<h2>Vita — summary</h2><p>Started " + esc(fmtLong(state.startDate)) +
-            " · Day " + s.daysOn + " · " + s.total + " shots logged · On-schedule " + s.taken + "/" + s.due + "</p><p>" + esc(wTxt) + "</p>";
+            " · Day " + s.daysOn + " · " + s.total + " shots logged · On-schedule " + s.taken + "/" + s.due + "</p><p>" + esc(wTxt) + "</p><p>" + esc(foodTxt) + "</p>";
         }
 
         function renderWidget() {
@@ -1800,6 +2166,8 @@
           else if (a.type === "med-add") state.medicines = state.medicines.filter(function (m) { return m.id !== a.id; });
           else if (a.type === "med-remove") state.medicines.push(a.item);
           else if (a.type === "meddose-add") state.medDoses = state.medDoses.filter(function (d) { return d.id !== a.id; });
+          else if (a.type === "food-add") state.foods = state.foods.filter(function (f) { return f.id !== a.id; });
+          else if (a.type === "food-remove") state.foods.push(a.item);
           toast("Undone.");
           renderAll();
         }
@@ -1846,9 +2214,46 @@
         $("undoBtnW").addEventListener("click", undoLast);
 
         /* tabs */
-        ["Shots", "Weight", "Calendar", "Medicines"].forEach(function (n) {
+        ["Shots", "Weight", "Calendar", "Medicines", "Food"].forEach(function (n) {
           $("tab" + n).addEventListener("click", function () { showTab(n); });
         });
+        /* food log wiring */
+        if($("fFoodDate")){ $("fFoodDate").value=todayKey(); }
+        if($("fFoodMeal")){ $("fFoodMeal").value=defaultMealForNow(); }
+        if($("foodSearch")){ $("foodSearch").addEventListener("input", function(){ renderFoodSearch(); }); }
+        if($("foodPrevDay")){ $("foodPrevDay").addEventListener("click", function(){ foodViewDate=addDays(foodViewDate,-1); if($("fFoodDate")) $("fFoodDate").value=foodViewDate; renderFood(); }); }
+        if($("foodNextDay")){ $("foodNextDay").addEventListener("click", function(){ foodViewDate=addDays(foodViewDate,1); if($("fFoodDate")) $("fFoodDate").value=foodViewDate; renderFood(); }); }
+        if($("foodTodayBtn")){ $("foodTodayBtn").addEventListener("click", function(){ foodViewDate=todayKey(); if($("fFoodDate")) $("fFoodDate").value=foodViewDate; renderFood(); }); }
+        if($("foodGoalForm")){ $("foodGoalForm").addEventListener("submit", function(e){ e.preventDefault(); var v=parseInt($("foodGoalInput").value,10); if(!v||v<800||v>6000){ toast("Enter a daily goal between 800 and 6000 cal."); return; } state.foodGoal=String(v); toast("Calorie goal saved: "+v+" cal ✓"); renderAll(); }); }
+        if($("foodForm")){ $("foodForm").addEventListener("submit", function(e){
+          e.preventDefault();
+          var name=$("fFoodName").value.trim();
+          var calRaw=parseFloat($("fFoodCal").value);
+          if(!name){ toast("Enter what you ate."); return; }
+          if(isNaN(calRaw)||calRaw<0){ toast("Enter the calories for that food."); return; }
+          var servings=parseFloat($("fFoodServings").value)||1;
+          var entry={
+            id:uid(),
+            date: $("fFoodDate").value || foodViewDate || todayKey(),
+            name:name,
+            calories: Math.round(calRaw*servings),
+            meal: $("fFoodMeal").value || "Snack",
+            protein: $("fFoodProtein").value!=="" ? Math.round((parseFloat($("fFoodProtein").value)||0)*servings*10)/10 : 0,
+            carbs: $("fFoodCarbs").value!=="" ? Math.round((parseFloat($("fFoodCarbs").value)||0)*servings*10)/10 : 0,
+            fat: $("fFoodFat").value!=="" ? Math.round((parseFloat($("fFoodFat").value)||0)*servings*10)/10 : 0,
+            servings: servings,
+            note: $("fFoodNote").value.trim()
+          };
+          // if user viewed a different day, log to that viewed date unless they changed date field
+          foodViewDate=entry.date;
+          state.foods.push(entry);
+          lastAction={type:"food-add",id:entry.id};
+          // clear food-specific fields, keep meal/date/servings for quick next entry
+          $("fFoodName").value=""; $("fFoodCal").value=""; $("fFoodProtein").value=""; $("fFoodCarbs").value=""; $("fFoodFat").value=""; $("fFoodNote").value="";
+          if($("foodSearch")) $("foodSearch").value="";
+          toast(entry.name+" added — "+entry.calories+" cal ✓",true);
+          renderAll();
+        }); }
         /* medicines search + custom */
         if($("medSearch")){ $("medSearch").addEventListener("input", function(){ renderMedSearch(); scheduleMedLiveSearch(); }); }
         if($("customMedForm")){ $("customMedForm").addEventListener("submit", function(e){ e.preventDefault(); var g=$("cMedGeneric").value.trim(); if(!g){ toast("Enter the medicine name first."); return; } var b=$("cMedBrand").value.trim(); $("cMedGeneric").value=""; $("cMedBrand").value=""; if($("medSearch")) $("medSearch").value=""; addMedicine(g,b); }); }
@@ -1931,6 +2336,7 @@
           state.feels.forEach(function (f) { rows.push(["check-in", f.date, "Appetite " + (f.appetite || "-") + " / Energy " + (f.energy || "-") + " / Nausea " + (f.nausea || "-"), "", "", (f.note || "").replace(/"/g, '""')]); });
           state.medicines.forEach(function (m) { rows.push(["medicine", "", m.generic + (m.brands ? " (" + m.brands + ")" : ""), medDoseText(m) + " · " + m.freq + " · " + (m.times || []).join(", "), "", (m.note || "").replace(/"/g, '""')]); });
           state.medDoses.forEach(function (d) { var mm = state.medicines.find(function(x){return x.id===d.medId;}); rows.push(["medicine-taken", d.date, mm ? mm.generic : "Medicine", d.time || "", "", ""]); });
+          (state.foods||[]).forEach(function (f) { rows.push(["food", f.date, f.name + " (" + (f.meal||"") + ")", (f.calories||0) + " cal · P " + (f.protein||0) + "g C " + (f.carbs||0) + "g F " + (f.fat||0) + "g", "", (f.note || "").replace(/"/g, '""')]); });
           var csv = rows.map(function (r) { return r.map(function (c) { return '"' + String(c) + '"'; }).join(","); }).join("\n");
           download("shot-weight-log-" + todayKey() + ".csv", csv, "text/csv");
           toast("Spreadsheet downloaded ✓");
@@ -1951,6 +2357,8 @@
               state.doses = data.doses; state.weights = data.weights; state.feels = Array.isArray(data.feels) ? data.feels : [];
               state.medicines = Array.isArray(data.medicines) ? data.medicines : [];
               state.medDoses = Array.isArray(data.medDoses) ? data.medDoses : [];
+              state.foods = Array.isArray(data.foods) ? data.foods : [];
+              state.foodGoal = data.foodGoal || state.foodGoal || "2000";
               lastAction = null;
               renderSettings(); renderAll();
               toast("Backup restored ✓");
