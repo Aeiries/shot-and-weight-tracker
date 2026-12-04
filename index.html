@@ -365,6 +365,11 @@
       .time-inputs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
       .time-inputs input{padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit}
       .copyright{margin-top:10px;font-weight:600;letter-spacing:.01em}
+      .med-info{background:var(--blue-soft);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:.88rem}
+      .med-info p{margin:0 0 5px}
+      .med-info p:last-child{margin-bottom:0}
+      .med-info .mi-lbl{font-weight:800;font-family:"Sora",sans-serif;font-size:.8rem}
+      .med-info-src{font-size:.74rem;color:var(--ink-2);margin-top:6px}
       .tabs{flex-wrap:wrap;border-radius:22px}
       .tab{flex:1 1 22%;font-size:.92rem;padding:10px 4px}
       @media(max-width:420px){.tab{font-size:.86rem}}
@@ -679,8 +684,9 @@
 
         <section class="card" aria-labelledby="medListH">
           <div class="section-head"><h2 id="medListH">Your medicines</h2><span class="muted small" id="medCount"></span></div>
-          <p class="muted small">Use ↑ ↓ to reorder — put the ones you take first at the top. Set the strength, pick how many tablets from the drop-down, choose how often, and set the time(s) you take it. That drives today's reminders above.</p>
+          <p class="muted small">Use ↑ ↓ to reorder — put the ones you take first at the top. Set the strength, pick how many tablets from the drop-down, choose how often, and set the time(s) you take it. That drives today's reminders above. Each card also shows what the medicine is taken for and its common side effects.</p>
           <div id="medList"></div>
+          <p class="muted tiny" style="margin-top:10px">Uses and side effects are general information only, not medical advice — side effects vary from person to person, and your bottle's leaflet or your pharmacist has the full picture for you. If a side effect worries you, talk to your prescriber rather than stopping a medicine on your own.</p>
         </section>
       </div><!-- /panelMedicines -->
 
@@ -781,6 +787,125 @@
           {g:"Tamsulosin",b:["Flomax"]},{g:"Finasteride",b:["Proscar","Propecia"]},{g:"Sildenafil",b:["Viagra"]},{g:"Tadalafil",b:["Cialis"]},{g:"Oxybutynin",b:["Ditropan"]},
           {g:"Donepezil",b:["Aricept"]},{g:"Memantine",b:["Namenda"]},{g:"Melatonin",b:["Nature Made Melatonin (supplement)"]},{g:"Vitamin D3 (Cholecalciferol)",b:["Nature Made D3 (supplement)"]},{g:"Ferrous Sulfate (Iron)",b:["Feosol","Slow Fe"]},{g:"Folic Acid",b:["Folvite"]},{g:"Cyanocobalamin (Vitamin B12)",b:["Nature Made B12"]}
         ];
+        /* Plain-language "what it's taken for" (u) and "common side effects" (fx) for every
+           medicine in the built-in list above, keyed by lowercase generic name. General
+           information only — the leaflet in the box and the pharmacist have the full list. */
+        var MED_INFO = {
+          "acetaminophen":{u:"Pain relief and fever reduction",fx:"Liver damage if you take too much or drink alcohol heavily; nausea and skin rash are uncommon"},
+          "ibuprofen":{u:"Pain, inflammation, and fever — headaches, muscle aches, arthritis, period pain",fx:"Stomach pain, heartburn, or ulcers; dizziness; raised blood pressure; kidney strain with long-term use"},
+          "naproxen":{u:"Pain and inflammation — arthritis, muscle aches, headaches, period pain",fx:"Stomach pain, heartburn, or ulcers; dizziness; headache; kidney strain with long-term use"},
+          "aspirin":{u:"Pain and fever; low doses are used to protect the heart and prevent clots",fx:"Stomach irritation or bleeding, heartburn; ringing in the ears at high doses"},
+          "diclofenac":{u:"Joint and muscle pain and arthritis inflammation (pills and gel)",fx:"Stomach upset, heartburn, dizziness; the gel can irritate the skin where it's applied"},
+          "celecoxib":{u:"Arthritis pain and inflammation",fx:"Stomach upset, headache, dizziness, fluid retention (swelling)"},
+          "meloxicam":{u:"Arthritis pain and inflammation",fx:"Stomach upset, nausea, dizziness, headache"},
+          "cetirizine":{u:"Allergies, hay fever, and hives",fx:"Drowsiness, dry mouth, tiredness, headache"},
+          "loratadine":{u:"Allergies, hay fever, and hives",fx:"Headache, dry mouth, tiredness — usually mild"},
+          "fexofenadine":{u:"Allergies, hay fever, and hives",fx:"Headache, nausea, dizziness"},
+          "diphenhydramine":{u:"Allergies and hives; also used as a sleep aid and for motion sickness",fx:"Strong drowsiness, dry mouth, blurred vision, constipation; confusion in older adults"},
+          "levocetirizine":{u:"Allergies, hay fever, and hives",fx:"Drowsiness, tiredness, dry mouth"},
+          "fluticasone (nasal)":{u:"Nasal allergies — congestion, sneezing, runny nose",fx:"Nosebleeds, nasal irritation or burning, headache, sore throat"},
+          "pseudoephedrine":{u:"Nasal and sinus congestion from colds and allergies",fx:"Restlessness, trouble sleeping, raised blood pressure, racing or pounding heart"},
+          "omeprazole":{u:"Acid reflux, heartburn, and stomach ulcers",fx:"Headache, nausea, diarrhea, stomach pain; long-term use can lower magnesium and vitamin B12"},
+          "esomeprazole":{u:"Acid reflux, heartburn, and stomach ulcers",fx:"Headache, nausea, diarrhea, dry mouth; long-term use can lower magnesium and vitamin B12"},
+          "pantoprazole":{u:"Acid reflux, heartburn, and stomach ulcers",fx:"Headache, diarrhea, nausea, dizziness; long-term use can lower magnesium and vitamin B12"},
+          "famotidine":{u:"Heartburn, acid reflux, and stomach ulcers",fx:"Headache, dizziness, constipation or diarrhea"},
+          "lansoprazole":{u:"Acid reflux, heartburn, and stomach ulcers",fx:"Headache, diarrhea, nausea, stomach pain"},
+          "simethicone":{u:"Gas, bloating, and pressure in the stomach and bowels",fx:"Generally very mild — occasional nausea or loose stools"},
+          "docusate":{u:"Constipation — a stool softener",fx:"Stomach cramps, diarrhea; the liquid form can irritate the throat"},
+          "metformin":{u:"Type 2 diabetes — helps control blood sugar",fx:"Nausea, diarrhea, stomach upset, metallic taste — usually eases after the first weeks; rarely, a serious buildup of lactic acid"},
+          "glipizide":{u:"Type 2 diabetes — helps the body release more insulin",fx:"Low blood sugar (shakiness, sweating, hunger, fast heartbeat), nausea, weight gain"},
+          "glyburide":{u:"Type 2 diabetes — helps the body release more insulin",fx:"Low blood sugar (shakiness, sweating, hunger), nausea, weight gain, skin rash"},
+          "sitagliptin":{u:"Type 2 diabetes — helps control blood sugar after meals",fx:"Headache, stuffy or runny nose, stomach upset; joint pain is uncommon"},
+          "empagliflozin":{u:"Type 2 diabetes; also used for heart failure and to protect the kidneys",fx:"Urinary tract and yeast infections, needing to pee more often, dizziness from lower blood pressure, dehydration"},
+          "dapagliflozin":{u:"Type 2 diabetes; also used for heart failure and to protect the kidneys",fx:"Urinary tract and yeast infections, needing to pee more often, dizziness, dehydration"},
+          "semaglutide":{u:"Type 2 diabetes and weight management",fx:"Nausea, vomiting, diarrhea, constipation, reduced appetite, acid reflux"},
+          "tirzepatide":{u:"Type 2 diabetes and weight management",fx:"Nausea, diarrhea, vomiting, constipation, reduced appetite"},
+          "insulin glargine":{u:"Diabetes — long-acting insulin that controls blood sugar for about a day",fx:"Low blood sugar, reactions at the injection site, weight gain"},
+          "insulin lispro":{u:"Diabetes — fast-acting insulin taken around meals",fx:"Low blood sugar, reactions at the injection site, weight gain"},
+          "insulin aspart":{u:"Diabetes — fast-acting insulin taken around meals",fx:"Low blood sugar, reactions at the injection site, weight gain"},
+          "lisinopril":{u:"High blood pressure and heart failure",fx:"Dry cough, dizziness, headache, high potassium; rare swelling of the lips or tongue — get medical help right away"},
+          "enalapril":{u:"High blood pressure and heart failure",fx:"Dry cough, dizziness, tiredness, high potassium; rare swelling of the lips or tongue — get medical help right away"},
+          "losartan":{u:"High blood pressure; also protects the kidneys in diabetes",fx:"Dizziness, stuffy nose, back pain, high potassium"},
+          "valsartan":{u:"High blood pressure and heart failure",fx:"Dizziness, headache, tiredness, high potassium"},
+          "olmesartan":{u:"High blood pressure",fx:"Dizziness, headache, nausea, high potassium"},
+          "amlodipine":{u:"High blood pressure and chest pain (angina)",fx:"Swollen ankles, flushing, headache, pounding heartbeat"},
+          "hydrochlorothiazide":{u:"High blood pressure and fluid retention — a water pill",fx:"Needing to pee more, dizziness, low potassium, raised blood sugar, skin more sensitive to the sun"},
+          "furosemide":{u:"Fluid retention (swelling) from heart failure, and high blood pressure — a strong water pill",fx:"Needing to pee a lot, dizziness, low potassium, dehydration"},
+          "metoprolol":{u:"High blood pressure, controlling heart rate, and protection after a heart attack",fx:"Tiredness, slow pulse, dizziness, cold hands and feet; don't stop suddenly"},
+          "atenolol":{u:"High blood pressure and chest pain (angina)",fx:"Tiredness, slow pulse, dizziness, cold hands and feet; don't stop suddenly"},
+          "carvedilol":{u:"Heart failure and high blood pressure",fx:"Dizziness, tiredness, slow pulse, weight gain"},
+          "diltiazem":{u:"High blood pressure, chest pain (angina), and controlling heart rate",fx:"Headache, swollen ankles, flushing, constipation"},
+          "spironolactone":{u:"Heart failure, high blood pressure, and fluid retention",fx:"High potassium, breast tenderness or enlargement, dizziness"},
+          "atorvastatin":{u:"Lowering cholesterol and protecting the heart",fx:"Muscle aches, headache, nausea, diarrhea"},
+          "rosuvastatin":{u:"Lowering cholesterol and protecting the heart",fx:"Muscle aches, headache, constipation, nausea"},
+          "simvastatin":{u:"Lowering cholesterol and protecting the heart",fx:"Muscle aches, headache, nausea, constipation"},
+          "pravastatin":{u:"Lowering cholesterol and protecting the heart",fx:"Muscle aches, headache, nausea, diarrhea"},
+          "ezetimibe":{u:"Lowering cholesterol",fx:"Headache, diarrhea, muscle or joint pain, tiredness"},
+          "fenofibrate":{u:"High triglycerides and cholesterol",fx:"Stomach upset, back pain, headache; liver blood tests can rise"},
+          "levothyroxine":{u:"Underactive thyroid (hypothyroidism) — replaces the hormone your thyroid isn't making",fx:"Usually only when the dose is too high: racing heart, anxiety, tremor, trouble sleeping, weight loss"},
+          "liothyronine":{u:"Underactive thyroid (hypothyroidism)",fx:"Racing heart, anxiety, tremor, headache, trouble sleeping — usually signs the dose is too high"},
+          "sertraline":{u:"Depression, anxiety, OCD, panic attacks, and PTSD",fx:"Nausea, diarrhea, trouble sleeping or sleepiness, dry mouth, sweating, sexual side effects"},
+          "fluoxetine":{u:"Depression, OCD, panic attacks, and bulimia",fx:"Nausea, trouble sleeping, headache, anxiety, sexual side effects"},
+          "escitalopram":{u:"Depression and anxiety",fx:"Nausea, headache, trouble sleeping or sleepiness, sweating, sexual side effects"},
+          "citalopram":{u:"Depression",fx:"Nausea, dry mouth, sleepiness, sweating, sexual side effects"},
+          "paroxetine":{u:"Depression, anxiety, panic attacks, OCD, and PTSD",fx:"Nausea, sleepiness, dry mouth, sexual side effects, weight gain; stopping suddenly can cause withdrawal-like symptoms"},
+          "venlafaxine":{u:"Depression, anxiety, and panic attacks",fx:"Nausea, headache, sweating, raised blood pressure, sexual side effects; stopping suddenly can cause withdrawal-like symptoms"},
+          "duloxetine":{u:"Depression, anxiety, nerve pain, and fibromyalgia",fx:"Nausea, dry mouth, sleepiness, constipation, sweating"},
+          "bupropion":{u:"Depression; also helps people quit smoking",fx:"Dry mouth, trouble sleeping, headache, nausea, agitation; raises seizure risk at high doses"},
+          "mirtazapine":{u:"Depression",fx:"Sleepiness, increased appetite and weight gain, dry mouth, dizziness"},
+          "trazodone":{u:"Depression; at low doses it's often used for sleep",fx:"Drowsiness, dizziness, dry mouth, headache"},
+          "buspirone":{u:"Anxiety",fx:"Dizziness, nausea, headache, nervousness"},
+          "hydroxyzine":{u:"Anxiety, itching, and allergies",fx:"Drowsiness, dry mouth, headache, blurred vision"},
+          "lamotrigine":{u:"Epilepsy (seizures) and bipolar disorder",fx:"Dizziness, headache, nausea, double vision; a serious skin rash is rare — report any new rash promptly"},
+          "topiramate":{u:"Epilepsy (seizures) and preventing migraines",fx:"Tingling in the hands and feet, drowsiness, trouble finding words, weight loss, kidney stones"},
+          "aripiprazole":{u:"Schizophrenia and bipolar disorder; also added to antidepressants for depression",fx:"Restlessness, nausea, headache, trouble sleeping, weight gain"},
+          "quetiapine":{u:"Schizophrenia and bipolar disorder; low doses are sometimes used for sleep",fx:"Sleepiness, dizziness, dry mouth, weight gain, raised blood sugar"},
+          "gabapentin":{u:"Nerve pain and seizures; sometimes restless legs",fx:"Dizziness, sleepiness, swelling in the hands or feet, unsteadiness"},
+          "pregabalin":{u:"Nerve pain, fibromyalgia, and seizures",fx:"Dizziness, sleepiness, weight gain, swelling, blurred vision"},
+          "cyclobenzaprine":{u:"Muscle spasms from strains and injuries",fx:"Drowsiness, dry mouth, dizziness, tiredness"},
+          "methocarbamol":{u:"Muscle spasms from strains and injuries",fx:"Drowsiness, dizziness, blurred vision; urine may turn dark, which is harmless"},
+          "tramadol":{u:"Moderate pain",fx:"Nausea, constipation, dizziness, sleepiness, headache; can be habit-forming"},
+          "hydrocodone / acetaminophen":{u:"Moderate to severe pain",fx:"Constipation, nausea, sleepiness, dizziness; can be habit-forming, and too much acetaminophen can harm the liver"},
+          "oxycodone":{u:"Moderate to severe pain",fx:"Constipation, nausea, sleepiness, itching; can be habit-forming"},
+          "sumatriptan":{u:"Migraine attacks — taken when one starts",fx:"Tingling or a warm feeling, flushing, dizziness, a tight feeling in the chest or throat, tiredness"},
+          "rizatriptan":{u:"Migraine attacks — taken when one starts",fx:"Tiredness, dizziness, dry mouth, a tight feeling in the chest or throat"},
+          "ondansetron":{u:"Nausea and vomiting",fx:"Headache, constipation, tiredness"},
+          "warfarin":{u:"Preventing blood clots and stroke — a blood thinner",fx:"Bleeding and bruising easily; pink or red urine or black stools should be reported; needs regular blood tests"},
+          "apixaban":{u:"Preventing blood clots and stroke (including with AFib) — a blood thinner",fx:"Bleeding and bruising easily, nausea; report any unusual bleeding"},
+          "rivaroxaban":{u:"Preventing blood clots and stroke (including with AFib) — a blood thinner",fx:"Bleeding and bruising easily; report any unusual bleeding"},
+          "clopidogrel":{u:"Preventing blood clots after a heart attack, stroke, or stent",fx:"Bleeding and bruising easily, stomach upset, rash, diarrhea"},
+          "dabigatran":{u:"Preventing blood clots and stroke (including with AFib) — a blood thinner",fx:"Bleeding and bruising easily, heartburn, stomach upset"},
+          "albuterol":{u:"Asthma and sudden breathing problems — a rescue inhaler",fx:"Shakiness, racing heart, nervousness, headache"},
+          "montelukast":{u:"Preventing asthma symptoms and allergies — taken daily, not for sudden attacks",fx:"Headache, stomach pain, tiredness; mood or behavior changes are rare — report them"},
+          "fluticasone / salmeterol":{u:"Daily control of asthma — a maintenance inhaler",fx:"Hoarseness, throat irritation, oral thrush (rinse your mouth after each use), headache"},
+          "budesonide / formoterol":{u:"Daily control of asthma and COPD — a maintenance inhaler",fx:"Throat irritation, hoarseness, oral thrush (rinse your mouth after each use), headache, tremor"},
+          "tiotropium":{u:"Daily control of COPD and asthma — a maintenance inhaler",fx:"Dry mouth, constipation, sore throat"},
+          "prednisone":{u:"Inflammation, severe allergies, asthma flares, and autoimmune conditions — a steroid",fx:"Increased appetite and weight gain, mood changes, trouble sleeping, raised blood sugar and blood pressure"},
+          "methylprednisolone":{u:"Inflammation, severe allergies, and asthma flares — a steroid",fx:"Increased appetite, mood changes, trouble sleeping, raised blood sugar and blood pressure"},
+          "amoxicillin":{u:"Bacterial infections — an antibiotic",fx:"Diarrhea, nausea, rash; report allergy signs like hives, swelling, or trouble breathing right away"},
+          "amoxicillin / clavulanate":{u:"Bacterial infections — an antibiotic that covers more germs than amoxicillin alone",fx:"Diarrhea (common), nausea, rash; report allergy signs like hives, swelling, or trouble breathing right away"},
+          "azithromycin":{u:"Bacterial infections — an antibiotic",fx:"Diarrhea, nausea, stomach pain, headache"},
+          "doxycycline":{u:"Bacterial infections and acne — an antibiotic",fx:"Nausea, skin much more sensitive to the sun, throat irritation — take with a full glass of water and stay upright after"},
+          "cephalexin":{u:"Bacterial infections — an antibiotic",fx:"Diarrhea, nausea, stomach pain, dizziness"},
+          "ciprofloxacin":{u:"Bacterial infections — an antibiotic",fx:"Nausea, diarrhea, headache, sun sensitivity; tendon pain is rare but serious — report it"},
+          "levofloxacin":{u:"Bacterial infections — an antibiotic",fx:"Nausea, headache, trouble sleeping, sun sensitivity; tendon pain is rare but serious — report it"},
+          "sulfamethoxazole / trimethoprim":{u:"Bacterial infections, including urinary tract infections — an antibiotic",fx:"Nausea, rash, sun sensitivity, raised potassium; drink plenty of fluids while taking it"},
+          "metronidazole":{u:"Certain bacterial and parasitic infections — an antibiotic",fx:"Nausea, metallic taste, headache; do not drink alcohol while taking it"},
+          "fluconazole":{u:"Fungal infections, including yeast infections — an antifungal",fx:"Headache, nausea, stomach pain, dizziness"},
+          "tamsulosin":{u:"Enlarged prostate — makes it easier to urinate",fx:"Dizziness or lightheadedness when standing up, headache, stuffy nose, changes in ejaculation"},
+          "finasteride":{u:"Enlarged prostate; at a lower dose, hair loss",fx:"Sexual side effects (lower libido, erection problems), breast tenderness"},
+          "sildenafil":{u:"Erectile dysfunction",fx:"Headache, flushing, stuffy nose, indigestion, vision changes such as a blue tint"},
+          "tadalafil":{u:"Erectile dysfunction and enlarged prostate",fx:"Headache, back pain, muscle aches, flushing, stuffy nose"},
+          "oxybutynin":{u:"Overactive bladder — frequent or urgent urination",fx:"Dry mouth, constipation, blurred vision, drowsiness"},
+          "donepezil":{u:"Symptoms of Alzheimer's dementia",fx:"Nausea, diarrhea, trouble sleeping, vivid dreams, muscle cramps"},
+          "memantine":{u:"Symptoms of Alzheimer's dementia",fx:"Dizziness, headache, confusion, constipation"},
+          "melatonin":{u:"A supplement used as a sleep aid",fx:"Morning grogginess, headache, dizziness, vivid dreams"},
+          "vitamin d3 (cholecalciferol)":{u:"A supplement for low vitamin D and bone health",fx:"Usually none at normal doses; taking far too much can cause nausea and high calcium levels"},
+          "ferrous sulfate (iron)":{u:"Iron-deficiency anemia — an iron supplement",fx:"Constipation, nausea, stomach pain; dark stools are normal with iron"},
+          "folic acid":{u:"A folate supplement — treats folate deficiency and prevents birth defects in pregnancy",fx:"Rare: nausea, bad taste in the mouth, irritability at high doses"},
+          "cyanocobalamin (vitamin b12)":{u:"A vitamin B12 supplement for low B12 levels",fx:"Usually none; mild diarrhea or headache is rare"}
+        };
+
         var lastAction = null; /* for undo */
 
         /* ---------------- Date helpers (local, YYYY-MM-DD) ---------------- */
@@ -1319,7 +1444,7 @@
           }
           box.innerHTML=res.map(function(m,idx){
             var already=state.medicines.some(function(x){return x.generic.toLowerCase()===m.g.toLowerCase();});
-            return '<button type="button" class="med-result" data-addmed="'+idx+'" '+(already?'disabled style="opacity:.65"':'')+'><span class="mr-body"><span class="mr-generic">'+esc(m.g)+'</span>'+(m.b.length?'<span class="mr-brand" style="display:block">Brand: '+esc(m.b.join(", "))+'</span>':'')+'</span><span class="mr-add">'+(already?"Added":"＋ Add")+'</span></button>';
+            return '<button type="button" class="med-result" data-addmed="'+idx+'" '+(already?'disabled style="opacity:.65"':'')+'><span class="mr-body"><span class="mr-generic">'+esc(m.g)+'</span>'+(m.b.length?'<span class="mr-brand" style="display:block">Brand: '+esc(m.b.join(", "))+'</span>':'')+(medInfoFor(m.g)?'<span class="mr-brand" style="display:block">Taken for: '+esc(medInfoFor(m.g).u)+'</span>':'')+'</span><span class="mr-add">'+(already?"Added":"＋ Add")+'</span></button>';
           }).join("")+statusHtml;
           // store last results for handler
           box._results=res;
@@ -1353,6 +1478,75 @@
           // jump to list
           var el=document.getElementById("medList"); if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
         }
+        /* ---------------- Uses & side effects info ---------------- */
+        function medInfoFor(generic){
+          if(!generic) return null;
+          return MED_INFO[String(generic).trim().toLowerCase()] || null;
+        }
+        var medInfoLive={}; /* medId -> {status:"loading"|"done"|"error", use, fx} — FDA label lookups */
+        function cleanLabelText(txt,maxLen){
+          var s=String(txt||"").replace(/\s+/g," ").trim();
+          s=s.replace(/^\d+(\.\d+)?\s+(INDICATIONS AND USAGE|ADVERSE REACTIONS|PURPOSE)\s*/i,"");
+          s=s.replace(/^(INDICATIONS AND USAGE|ADVERSE REACTIONS)\s*/i,"");
+          if(s.length<=maxLen) return s;
+          var cut=s.slice(0,maxLen);
+          var dot=cut.lastIndexOf(". ");
+          if(dot>maxLen*0.45) return cut.slice(0,dot+1);
+          var sp=cut.lastIndexOf(" ");
+          return (sp>0?cut.slice(0,sp):cut)+"…";
+        }
+        function adverseExcerpt(txt){
+          var s=String(txt||"").replace(/\s+/g," ").trim();
+          var idx=s.toLowerCase().indexOf("most common adverse reactions");
+          if(idx>-1){
+            var start=s.lastIndexOf(". ",idx);
+            return cleanLabelText(s.slice(start>-1?start+2:idx),420);
+          }
+          return cleanLabelText(s,380);
+        }
+        function fetchMedInfo(med){
+          if(medInfoLive[med.id]) return;
+          medInfoLive[med.id]={status:"loading"};
+          var names=[];
+          var g=String(med.generic||"").replace(/\s*\([^)]*\)\s*/g,"").trim();
+          if(g) names.push({f:"generic_name",v:g});
+          if(med.brands){ var b=String(med.brands).split(",")[0].trim(); if(b) names.push({f:"brand_name",v:b}); }
+          if(!names.length){ medInfoLive[med.id]={status:"error"}; renderMedicines(); return; }
+          function tryName(i){
+            if(i>=names.length){ medInfoLive[med.id]={status:"error"}; renderMedicines(); return; }
+            var q='openfda.'+names[i].f+':"'+names[i].v.replace(/"/g,"")+'"';
+            fetch("https://api.fda.gov/drug/label.json?search="+encodeURIComponent(q)+"&limit=1")
+            .then(function(r){ if(!r.ok) throw new Error("fda"); return r.json(); })
+            .then(function(data){
+              var res=data&&data.results&&data.results[0];
+              if(!res){ tryName(i+1); return; }
+              var useTxt=(res.indications_and_usage&&res.indications_and_usage[0])||(res.purpose&&res.purpose[0])||"";
+              var fxTxt=(res.adverse_reactions&&res.adverse_reactions[0])||"";
+              if(!useTxt&&!fxTxt){ tryName(i+1); return; }
+              medInfoLive[med.id]={status:"done",use:useTxt?cleanLabelText(useTxt,420):"",fx:fxTxt?adverseExcerpt(fxTxt):""};
+              renderMedicines();
+            })
+            .catch(function(){ tryName(i+1); });
+          }
+          tryName(0);
+        }
+        function medInfoHTML(med){
+          var info=medInfoFor(med.generic);
+          if(info){
+            return '<div class="med-info"><p><span class="mi-lbl">Taken for:</span> '+esc(info.u)+'</p><p><span class="mi-lbl">Common side effects:</span> '+esc(info.fx)+'</p></div>';
+          }
+          var live=medInfoLive[med.id];
+          if(!live){
+            return '<div class="med-info"><p class="muted" style="margin:0">No built-in info for this one yet.</p><button class="icon-btn" data-med-info="'+med.id+'" type="button" style="margin-top:8px">Look up what it\'s for &amp; side effects</button></div>';
+          }
+          if(live.status==="loading") return '<div class="med-info"><p class="muted" style="margin:0">Looking up the official FDA label…</p></div>';
+          if(live.status==="error") return '<div class="med-info"><p class="muted" style="margin:0">Couldn\'t find label info for this name — check the leaflet in the box or ask your pharmacist.</p></div>';
+          var h='<div class="med-info">';
+          if(live.use) h+='<p><span class="mi-lbl">Taken for:</span> '+esc(live.use)+'</p>';
+          if(live.fx) h+='<p><span class="mi-lbl">Side effects (from the label):</span> '+esc(live.fx)+'</p>';
+          h+='<p class="med-info-src">Excerpts from the official FDA drug label (openFDA), shortened — the leaflet in the box has the complete list.</p></div>';
+          return h;
+        }
         function renderMedicines(){
           var dateEl=$("medTodayDate"); if(dateEl) dateEl.textContent=fmtShort(todayKey());
           renderMedSearch(); renderMedReminders();
@@ -1363,7 +1557,7 @@
           list.innerHTML=state.medicines.map(function(med,i){
             var timesHtml=(med.freq==="As needed")?'<p class="muted small">As needed — no set reminder time.</p>':'<div class="time-inputs">'+med.times.map(function(t,ti){return '<label class="small muted">Time '+(ti+1)+'<br><input type="time" data-med-time="'+med.id+':'+ti+'" value="'+esc(t)+'" /></label>';}).join("")+'</div>';
             var takenToday=medTaken(med.id,todayKey());
-            return '<div class="med-card"><div class="med-card-head"><span class="med-order">'+(i+1)+'</span><div style="flex:1;min-width:0"><div class="med-title">'+esc(med.generic)+'</div>'+(med.brands?'<div class="med-brands">Brand: '+esc(med.brands)+'</div>':"")+(takenToday?'<div class="taken-note" style="margin-top:4px">✓ Taken today</div>':"")+'</div></div>'
+            return '<div class="med-card"><div class="med-card-head"><span class="med-order">'+(i+1)+'</span><div style="flex:1;min-width:0"><div class="med-title">'+esc(med.generic)+'</div>'+(med.brands?'<div class="med-brands">Brand: '+esc(med.brands)+'</div>':"")+(takenToday?'<div class="taken-note" style="margin-top:4px">✓ Taken today</div>':"")+'</div></div>' + medInfoHTML(med)
             +'<div class="form-row"><div class="field"><label>Strength (as on bottle)</label><input type="text" data-med-dosage="'+med.id+'" value="'+esc(med.dosage)+'" placeholder="e.g. 10 mg, 500 mg" maxlength="60" /></div>'
             +'<div class="field" style="flex:0 1 150px"><label for="med-tablets-'+med.id+'">Tablets per dose</label><select id="med-tablets-'+med.id+'" data-med-tablets="'+med.id+'" aria-label="How many tablets per dose">'+(function(){ normalizeMed(med); var opts=TABLET_OPTIONS.slice(); if(med.tablets&&!opts.some(function(o){return o[0]===String(med.tablets);})){ opts.push([String(med.tablets),tabletLabel(med.tablets)]); } return opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(med.tablets)===o[0]?" selected":"")+'>'+esc(o[1])+'</option>';}).join(""); })()+'</select></div>'
             +'<div class="field"><label>How often</label><select data-med-freq="'+med.id+'">'+freqs.map(function(f){return '<option'+(f===med.freq?" selected":"")+'>'+f+'</option>';}).join("")+'</select></div></div>'
@@ -1383,6 +1577,7 @@
           list.querySelectorAll("[data-med-down]").forEach(function(b){ b.addEventListener("click",function(){ moveMed(b.getAttribute("data-med-down"),1); });});
           list.querySelectorAll("[data-med-del]").forEach(function(b){ b.addEventListener("click",function(){ var id=b.getAttribute("data-med-del"); var idx=state.medicines.findIndex(function(x){return x.id===id;}); if(idx<0) return; var removed=state.medicines.splice(idx,1)[0]; state.medDoses=state.medDoses.filter(function(d){return d.medId!==id;}); lastAction={type:"med-remove",item:removed}; toast(removed.generic+" removed.",true); renderAll(); });});
           list.querySelectorAll("[data-med-taken]").forEach(function(b){ b.addEventListener("click",function(){ markMedTaken(b.getAttribute("data-med-taken"),""); });});
+          list.querySelectorAll("[data-med-info]").forEach(function(b){ b.addEventListener("click",function(){ var med=state.medicines.find(function(x){return x.id===b.getAttribute("data-med-info");}); if(med){ fetchMedInfo(med); renderMedicines(); } });});
         }
         function moveMed(id,dir){ var idx=state.medicines.findIndex(function(x){return x.id===id;}); var j=idx+dir; if(idx<0||j<0||j>=state.medicines.length) return; var tmp=state.medicines[idx]; state.medicines[idx]=state.medicines[j]; state.medicines[j]=tmp; renderAll(); }
         function markMedTaken(medId,time){ var med=state.medicines.find(function(x){return x.id===medId;}); if(!med) return; var t=todayKey(); var tm=time|| (med.times&&med.times[0]) || nowTime(); if(medTaken(medId,t,tm)&&time){ toast(med.generic+" already marked for "+fmtTime12(tm)); return; } var d={id:uid(),medId:medId,date:t,time:tm}; state.medDoses.push(d); lastAction={type:"meddose-add",id:d.id}; toast(med.generic+" marked taken ✓",true); renderAll(); }
