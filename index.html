@@ -725,6 +725,51 @@
 
       <!-- ============ FOOD TAB ============ -->
       <div class="tabpanel" id="panelFood" role="tabpanel" aria-labelledby="tabFood" hidden>
+        <section class="card" aria-labelledby="foodNeedsH">
+          <h2 id="foodNeedsH">Your daily needs</h2>
+          <p class="muted small">Your weight comes straight from your latest weigh-in on the Weight tab — add your height and a couple of details and Vita works out your BMI and how many calories and how much protein to aim for each day.</p>
+          <div id="foodNeedsBody"></div>
+          <form id="needsForm" style="margin-top:12px">
+            <div class="form-row">
+              <div class="field">
+                <label for="nHeightFt">Height — feet</label>
+                <input id="nHeightFt" type="number" inputmode="numeric" min="3" max="8" step="1" placeholder="e.g. 5" />
+              </div>
+              <div class="field">
+                <label for="nHeightIn">Height — inches</label>
+                <input id="nHeightIn" type="number" inputmode="decimal" min="0" max="11.9" step="0.5" placeholder="e.g. 10" />
+              </div>
+              <div class="field">
+                <label for="nAge">Age</label>
+                <input id="nAge" type="number" inputmode="numeric" min="10" max="100" step="1" placeholder="e.g. 42" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="nSex">Sex (for the calorie formula)</label>
+                <select id="nSex">
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+              </div>
+              <div class="field grow2">
+                <label for="nActivity">How active are you, most days?</label>
+                <select id="nActivity">
+                  <option value="1.2">Mostly sitting — desk work, little exercise</option>
+                  <option value="1.375">Lightly active — light exercise 1–3 days a week</option>
+                  <option value="1.55">Moderately active — exercise 3–5 days a week</option>
+                  <option value="1.725">Very active — hard exercise 6–7 days a week</option>
+                </select>
+              </div>
+              <div class="field" style="flex:0 1 auto; justify-content:flex-end">
+                <label aria-hidden="true">&nbsp;</label>
+                <button class="btn quiet" type="submit">Save</button>
+              </div>
+            </div>
+          </form>
+          <p class="muted tiny" style="margin-top:10px">Estimates use the standard Mifflin-St Jeor formula — a good starting point, not an exact measure. Your real needs shift with muscle, medicines, and how your body responds; adjust with your provider if the scale disagrees.</p>
+        </section>
+
         <section class="card" aria-labelledby="foodTodayH">
           <div class="section-head">
             <h2 id="foodTodayH">Calories</h2>
@@ -915,7 +960,12 @@
           medicines: [],             /* {id, generic, brands, dosage (strength), tablets, freq, times:[], food, note} — order is display order */
           medDoses: [],              /* {id, medId, date, time} — medicine taken log */
           foodGoal: "2000",          /* daily calorie goal */
-          foods: []                  /* {id, date, name, calories, meal, protein, carbs, fat, servings, note} */
+          foods: [],                 /* {id, date, name, calories, meal, protein, carbs, fat, servings, note} */
+          heightFt: "",              /* for the Food tab daily-needs card (BMI + calorie needs) */
+          heightIn: "",
+          age: "",
+          sex: "male",
+          activity: "1.375"          /* activity multiplier for maintenance calories */
         };
 
         var FOOD_DB = [
@@ -2027,8 +2077,102 @@
             });
           });
         }
+        /* ---- Daily needs: latest weight (from the Weight tab) + height ----
+           BMI needs only weight + height. Calorie needs use Mifflin-St Jeor,
+           which also needs age, sex, and an activity level. */
+        function latestWeightEntry(){
+          if(!state.weights || !state.weights.length) return null;
+          return state.weights.slice().sort(function(a,b){ return a.date<b.date?-1:1; })[state.weights.length-1] || null;
+        }
+        function heightInchesTotal(){
+          var ft=parseFloat(state.heightFt), inch=parseFloat(state.heightIn);
+          var total=((isNaN(ft)?0:ft)*12)+(isNaN(inch)?0:inch);
+          return total>0?total:0;
+        }
+        function calcNeeds(){
+          var w=latestWeightEntry();
+          var hIn=heightInchesTotal();
+          var out={ weight:w, heightIn:hIn, bmi:null, bmr:null, maintenance:null, target:null, protein:null };
+          if(!w||!hIn) return out;
+          var lbs=+w.lbs;
+          out.bmi=Math.round((703*lbs/(hIn*hIn))*10)/10;
+          var age=parseInt(state.age,10);
+          if(!age||age<10||age>100) return out;
+          var kg=lbs*0.453592, cm=hIn*2.54;
+          var bmr=10*kg+6.25*cm-5*age+(state.sex==="female"?-161:5);
+          out.bmr=Math.round(bmr);
+          var mult=parseFloat(state.activity)||1.375;
+          out.maintenance=Math.round(bmr*mult);
+          var goalW=state.goalWeight?parseFloat(state.goalWeight):null;
+          if(goalW&&lbs>goalW){
+            out.target=Math.max(out.maintenance-500, state.sex==="female"?1200:1500);
+          } else {
+            out.target=out.maintenance;
+          }
+          var proteinBase=(goalW&&lbs>goalW)?goalW:lbs;
+          out.protein=Math.round(proteinBase*0.8);
+          return out;
+        }
+        /* Once height + age are on file, the daily calorie goal follows the
+           calculated target automatically — it re-runs whenever the details
+           are saved, a new weigh-in lands, or the goal weight changes. A goal
+           typed into the Calories card by hand stays until the next re-run. */
+        function applyNeedsGoal(){
+          var n=calcNeeds();
+          if(n.target) state.foodGoal=String(n.target);
+          return n;
+        }
+        function bmiCategory(bmi){
+          if(bmi<18.5) return "underweight range";
+          if(bmi<25) return "healthy range";
+          if(bmi<30) return "overweight range";
+          return "obese range";
+        }
+        function renderNeeds(){
+          var body=$("foodNeedsBody"); if(!body) return;
+          // keep the form in sync with saved values (without fighting typing)
+          function sync(id,val){ var el=$(id); if(el&&document.activeElement!==el) el.value=val||""; }
+          sync("nHeightFt",state.heightFt); sync("nHeightIn",state.heightIn); sync("nAge",state.age);
+          if($("nSex")&&document.activeElement!==$("nSex")) $("nSex").value=state.sex||"male";
+          if($("nActivity")&&document.activeElement!==$("nActivity")) $("nActivity").value=state.activity||"1.375";
+
+          var n=calcNeeds();
+          if(!n.weight){
+            body.innerHTML='<div class="empty">No weigh-ins yet — log your weight on the Weight tab and your daily needs will show up here.</div>';
+            return;
+          }
+          var wTxt='<strong>'+(+n.weight.lbs).toFixed(1)+' lbs</strong> <span class="muted small">(latest weigh-in, '+esc(fmtShort(n.weight.date))+')</span>';
+          if(!n.heightIn){
+            body.innerHTML='<p style="margin-top:10px">Your weight: '+wTxt+'</p><div class="empty">Add your height below and Vita will work out your BMI and daily calorie and protein targets.</div>';
+            return;
+          }
+          var hFt=Math.floor(n.heightIn/12), hInRem=Math.round((n.heightIn-hFt*12)*10)/10;
+          var hTxt=hFt+' ft '+hInRem+' in';
+          var boxes=
+            '<div class="stat"><div class="num">'+(+n.weight.lbs).toFixed(1)+'</div><div class="lbl">Current weight (lbs)</div></div>'
+            +'<div class="stat"><div class="num">'+n.bmi.toFixed(1)+'</div><div class="lbl">BMI · '+bmiCategory(n.bmi)+'</div></div>';
+          var expl='<p class="small" style="margin-top:10px">Height on file: <strong>'+hTxt+'</strong>. ';
+          if(n.maintenance){
+            boxes+='<div class="stat"><div class="num">'+n.maintenance.toLocaleString()+'</div><div class="lbl">Calories to stay the same</div></div>'
+              +'<div class="stat"><div class="num">'+n.target.toLocaleString()+'</div><div class="lbl">'+(n.target<n.maintenance?"Daily target — lose ~1 lb/week":"Daily target — maintain")+'</div></div>';
+            expl+='At your weight, height, and activity, you burn about <strong>'+n.maintenance.toLocaleString()+' cal a day</strong>.'
+              +(n.target<n.maintenance?' Eating around <strong>'+n.target.toLocaleString()+' cal a day</strong> (about 500 under) works out to roughly a pound a week.':' Your daily calorie target is set to match that.')
+              +' Aim for about <strong>'+n.protein+'g of protein a day</strong> — it helps you keep muscle while the weight comes off.</p>';
+            var goalNow=parseInt(state.foodGoal,10)||2000;
+            if(goalNow!==n.target){
+              expl+='<p class="muted small">Your daily calorie goal is currently '+goalNow.toLocaleString()+' cal (set by hand below) — it re-syncs to this '+n.target.toLocaleString()+' cal target automatically at your next weigh-in, or when you save your details here.</p>';
+            } else {
+              expl+='<p class="muted small">Your daily calorie goal below is set from this target automatically — it updates on its own when your weight changes. ✓</p>';
+            }
+          } else {
+            expl+='Add your age below and Vita will also work out your daily calorie and protein targets.</p>';
+          }
+          body.innerHTML='<div class="stats" style="grid-template-columns:repeat(2,1fr)">'+boxes+'</div>'+expl;
+        }
+
         function renderFood(){
           if(!$("foodSummary")) return;
+          renderNeeds();
           // keep date inputs in sync
           var viewLabel = foodViewDate===todayKey() ? "Today — "+fmtLong(foodViewDate) : fmtLong(foodViewDate);
           if($("foodDateLabel")) $("foodDateLabel").textContent=viewLabel;
@@ -2249,6 +2393,7 @@
           if (!v || v < 50 || v > 1000) { toast("Enter a weight between 50 and 1000 lb."); return; }
           var w = { id: uid(), date: $("wDate").value || todayKey(), lbs: Math.round(v * 10) / 10, note: $("wNote").value.trim() };
           state.weights.push(w);
+          applyNeedsGoal(); /* keep the Food tab's calorie goal in step with the new weight */
           lastAction = { type: "weight-add", id: w.id };
           $("wInput").value = ""; $("wNote").value = "";
           toast("Weight logged: " + w.lbs.toFixed(1) + " lb ✓", true);
@@ -2288,6 +2433,17 @@
         if($("foodNextDay")){ $("foodNextDay").addEventListener("click", function(){ foodViewDate=addDays(foodViewDate,1); if($("fFoodDate")) $("fFoodDate").value=foodViewDate; renderFood(); }); }
         if($("foodTodayBtn")){ $("foodTodayBtn").addEventListener("click", function(){ foodViewDate=todayKey(); if($("fFoodDate")) $("fFoodDate").value=foodViewDate; renderFood(); }); }
         if($("foodGoalForm")){ $("foodGoalForm").addEventListener("submit", function(e){ e.preventDefault(); var v=parseInt($("foodGoalInput").value,10); if(!v||v<800||v>6000){ toast("Enter a daily goal between 800 and 6000 cal."); return; } state.foodGoal=String(v); toast("Calorie goal saved: "+v+" cal ✓"); renderAll(); }); }
+        if($("needsForm")){ $("needsForm").addEventListener("submit", function(e){ e.preventDefault();
+          var ft=$("nHeightFt").value.trim(), inch=$("nHeightIn").value.trim(), age=$("nAge").value.trim();
+          if(ft===""&&inch===""){ toast("Enter your height so Vita can work out your daily needs."); return; }
+          var ftN=parseFloat(ft)||0, inN=parseFloat(inch)||0;
+          if(ftN<3||ftN>8||inN<0||inN>=12){ toast("Check that height — feet 3–8 and inches 0–11."); return; }
+          if(age!==""&&(isNaN(parseInt(age,10))||parseInt(age,10)<10||parseInt(age,10)>100)){ toast("Enter an age between 10 and 100, or leave it blank for BMI only."); return; }
+          state.heightFt=String(ftN); state.heightIn=String(inN); state.age=age;
+          state.sex=$("nSex").value; state.activity=$("nActivity").value;
+          var nn=applyNeedsGoal();
+          toast(nn.target ? "Saved — daily calorie goal set to "+nn.target.toLocaleString()+" cal ✓" : "Saved — add your age too and Vita will set your calorie goal automatically ✓"); renderAll();
+        }); }
         if($("foodForm")){ $("foodForm").addEventListener("submit", function(e){
           e.preventDefault();
           var name=$("fFoodName").value.trim();
@@ -2353,6 +2509,7 @@
             return;
           }
           state.goalWeight = v;
+          applyNeedsGoal(); /* goal weight feeds the daily-needs target */
           toast(v ? "Goal saved: " + parseFloat(v).toFixed(1) + " lb ✓" : "Goal cleared.");
           renderAll();
         });
@@ -2422,6 +2579,9 @@
               state.medDoses = Array.isArray(data.medDoses) ? data.medDoses : [];
               state.foods = Array.isArray(data.foods) ? data.foods : [];
               state.foodGoal = data.foodGoal || state.foodGoal || "2000";
+              state.heightFt = data.heightFt || ""; state.heightIn = data.heightIn || "";
+              state.age = data.age || ""; state.sex = data.sex === "female" ? "female" : "male";
+              state.activity = data.activity || "1.375";
               lastAction = null;
               renderSettings(); renderAll();
               toast("Backup restored ✓");
