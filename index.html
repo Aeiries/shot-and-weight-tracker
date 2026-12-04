@@ -752,10 +752,10 @@
 
         <section class="card" aria-labelledby="foodAddH">
           <h2 id="foodAddH">Add food</h2>
-          <p class="muted small">Search common foods to fill in the calories for you, or type your own below. Pick the meal, check the amount, and add it.</p>
+          <p class="muted small">Search foods to fill in the calories for you, or type your own below. Vita checks its built-in list of common foods instantly, then searches Open Food Facts — a full worldwide food database, so packaged and brand-name foods are in there too. Pick the meal, check the amount, and add it.</p>
           <div class="field" style="margin-top:12px">
             <label for="foodSearch">Search foods</label>
-            <input id="foodSearch" type="search" placeholder="Try: egg, chicken, rice, oatmeal, salad…" autocomplete="off" />
+            <input id="foodSearch" type="search" placeholder="Try: egg, chicken, Nutella, Big Mac, oatmeal…" autocomplete="off" />
           </div>
           <div class="food-results" id="foodResults"></div>
 
@@ -1939,15 +1939,78 @@
           q=(q||"").trim().toLowerCase(); if(!q) return [];
           return FOOD_DB.filter(function(f){ return f.n.toLowerCase().indexOf(q)>-1; }).slice(0,12);
         }
+        /* Live search: Open Food Facts, the free worldwide food database
+           (no key, CORS-open). The built-in list answers instantly; live
+           results for the same query merge in underneath, converted to
+           per-serving values using each product's serving size. */
+        var foodLive={ query:"", results:[], status:"", token:0, timer:null };
+        function offRound1(x){ return Math.round((+x||0)*10)/10; }
+        function scheduleFoodLiveSearch(){
+          var q=(($("foodSearch")?$("foodSearch").value:"")||"").trim();
+          if(foodLive.timer){ clearTimeout(foodLive.timer); foodLive.timer=null; }
+          if(q.toLowerCase()!==foodLive.query){ foodLive.query=q.toLowerCase(); foodLive.results=[]; foodLive.status=""; }
+          if(q.length<3){ foodLive.status=""; return; }
+          foodLive.status="searching";
+          foodLive.timer=setTimeout(function(){ fetchFoodLive(q); }, 400);
+        }
+        function fetchFoodLive(q){
+          var token=++foodLive.token;
+          fetch("https://search.openfoodfacts.org/search?q="+encodeURIComponent(q)+"&page_size=20")
+          .then(function(r){ if(!r.ok) throw new Error("off"); return r.json(); })
+          .then(function(data){
+            if(token!==foodLive.token) return;
+            var hits=(data&&data.hits)||[];
+            var out=[], seen={};
+            hits.forEach(function(h){
+              if(out.length>=10) return;
+              var name=String(h.product_name||"").trim();
+              if(!name||!/[a-z]/i.test(name)) return;
+              var n=h.nutriments||{};
+              var k100=n["energy-kcal_100g"];
+              if(typeof k100!=="number"||!(k100>=0)) return;
+              var brand="";
+              if(h.brands&&h.brands.length){ brand=String(h.brands[0]).replace(/^[a-z]{2}:/,"").trim(); }
+              var disp=name;
+              if(brand&&name.toLowerCase().indexOf(brand.toLowerCase())===-1) disp=brand+" "+name;
+              if(disp.length>80) disp=disp.slice(0,80).trim();
+              var key=disp.toLowerCase();
+              if(seen[key]) return; seen[key]=1;
+              var grams=(typeof h.serving_quantity==="number"&&h.serving_quantity>0)?h.serving_quantity:0;
+              var factor=grams?grams/100:1;
+              var srv=grams?((h.serving_size&&String(h.serving_size).indexOf("|")===-1)?String(h.serving_size):grams+" g"):"per 100 g";
+              out.push({n:disp, c:Math.round(k100*factor), p:offRound1((n.proteins_100g||0)*factor), cb:offRound1((n.carbohydrates_100g||0)*factor), f:offRound1((n.fat_100g||0)*factor), s:srv});
+            });
+            foodLive.results=out; foodLive.status="done"; renderFoodSearch();
+          })
+          .catch(function(){
+            if(token!==foodLive.token) return;
+            foodLive.results=[]; foodLive.status="error"; renderFoodSearch();
+          });
+        }
         function renderFoodSearch(){
           var box=$("foodResults"); if(!box) return;
           var q=($("foodSearch")?$("foodSearch").value:"")||"";
-          if(!q.trim()){ box.innerHTML='<p class="muted small">Start typing to see common foods — tap one to fill the form below.</p>'; box._results=[]; return; }
-          var res=searchFoods(q);
-          if(!res.length){ box.innerHTML='<div class="empty">No common food matches “'+esc(q)+'” — you can still add it manually in the form below.</div>'; box._results=[]; return; }
+          if(!q.trim()){ box.innerHTML='<p class="muted small">Start typing to see foods — tap one to fill the form below.</p>'; box._results=[]; return; }
+          var res=searchFoods(q).slice();
+          var seenF={}; res.forEach(function(f){ seenF[f.n.toLowerCase()]=1; });
+          if(foodLive.query===q.trim().toLowerCase()){
+            foodLive.results.forEach(function(f){ if(!seenF[f.n.toLowerCase()]){ seenF[f.n.toLowerCase()]=1; res.push(f); } });
+          }
+          var statusHtml="";
+          if(q.trim().length>=3){
+            if(foodLive.status==="searching") statusHtml='<p class="muted small">Searching the full food database (Open Food Facts)…</p>';
+            else if(foodLive.status==="error") statusHtml='<p class="muted small">Couldn\'t reach the full food database — showing Vita\'s built-in list. Anything missing can be typed into the form below.</p>';
+            else if(foodLive.status==="done") statusHtml='<p class="muted tiny">Results include Open Food Facts, the free worldwide food database. Values are for the serving shown — check your package if it differs.</p>';
+          }
+          if(!res.length){
+            box.innerHTML=(foodLive.status==="searching"
+              ? '<p class="muted small">Searching…</p>'
+              : '<div class="empty">No match for “'+esc(q)+'” — you can still add it manually in the form below.</div>')+statusHtml;
+            box._results=[]; return;
+          }
           box.innerHTML=res.map(function(f,idx){
             return '<button type="button" class="med-result" data-food-pick="'+idx+'"><span class="mr-body"><span class="mr-generic">'+esc(f.n)+'</span><span class="mr-brand" style="display:block">'+esc(f.s)+' · '+f.c+' cal · P '+f.p+'g · C '+f.cb+'g · F '+f.f+'g</span></span><span class="mr-add">Use</span></button>';
-          }).join("");
+          }).join("")+statusHtml;
           box._results=res;
           box.querySelectorAll("[data-food-pick]").forEach(function(b){
             b.addEventListener("click",function(){
@@ -2220,7 +2283,7 @@
         /* food log wiring */
         if($("fFoodDate")){ $("fFoodDate").value=todayKey(); }
         if($("fFoodMeal")){ $("fFoodMeal").value=defaultMealForNow(); }
-        if($("foodSearch")){ $("foodSearch").addEventListener("input", function(){ renderFoodSearch(); }); }
+        if($("foodSearch")){ $("foodSearch").addEventListener("input", function(){ renderFoodSearch(); scheduleFoodLiveSearch(); }); }
         if($("foodPrevDay")){ $("foodPrevDay").addEventListener("click", function(){ foodViewDate=addDays(foodViewDate,-1); if($("fFoodDate")) $("fFoodDate").value=foodViewDate; renderFood(); }); }
         if($("foodNextDay")){ $("foodNextDay").addEventListener("click", function(){ foodViewDate=addDays(foodViewDate,1); if($("fFoodDate")) $("fFoodDate").value=foodViewDate; renderFood(); }); }
         if($("foodTodayBtn")){ $("foodTodayBtn").addEventListener("click", function(){ foodViewDate=todayKey(); if($("fFoodDate")) $("fFoodDate").value=foodViewDate; renderFood(); }); }
