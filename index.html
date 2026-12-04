@@ -252,6 +252,55 @@
         .card { box-shadow: none; border-color: #bbb; break-inside: avoid; }
       }
 
+      /* ---------- Tabs ---------- */
+      .tabs {
+        display: flex; gap: 6px; background: var(--surface); border: 1px solid var(--line);
+        border-radius: 999px; padding: 5px; margin-bottom: 14px; box-shadow: var(--shadow);
+        position: sticky; top: 10px; z-index: 20;
+      }
+      .tab {
+        flex: 1; appearance: none; border: 0; background: transparent; color: var(--ink-2);
+        font: inherit; font-weight: 700; padding: 10px 6px; border-radius: 999px; cursor: pointer; min-height: 44px;
+      }
+      .tab.on { background: var(--blue); color: #fff; }
+      @media (prefers-color-scheme: dark) { .tab.on { color: #0a1c33; } }
+      .tabpanel[hidden] { display: none; }
+
+      /* ---------- Weight tab stats ---------- */
+      .wstats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+      .wstat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+      .wstat .num { font-family: "Sora", sans-serif; font-size: 1.55rem; font-weight: 800; line-height: 1.1; margin-top: 2px; }
+      .wstat .lbl { font-size: .8rem; color: var(--ink-2); font-weight: 600; }
+      .goalbar { height: 10px; border-radius: 999px; background: var(--surface-2); margin-top: 8px; overflow: hidden; }
+      .goalbar > div { height: 100%; background: var(--blue); border-radius: 999px; }
+
+      /* ---------- Calendar ---------- */
+      .cal-nav { display: flex; gap: 6px; align-items: center; }
+      .cal-title { font-family: "Sora", sans-serif; font-weight: 700; font-size: 1.05rem; margin: 14px 0 8px; }
+      .cal-dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 5px; }
+      .cal-dow span { text-align: center; font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+      .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+      .cal-day {
+        border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink);
+        min-height: 54px; padding: 6px 2px; cursor: pointer; font: inherit;
+        display: flex; flex-direction: column; align-items: center; gap: 4px;
+      }
+      .cal-day.outside { opacity: .35; }
+      .cal-day .dnum { font-family: "Sora", sans-serif; font-weight: 700; font-size: .92rem; line-height: 1; }
+      .cal-day.today { border: 2px solid var(--blue); padding: 5px 1px; }
+      .cal-day.selected { background: var(--blue-soft); border-color: var(--blue); }
+      .cal-day .dot { width: 9px; height: 9px; }
+      .cal-detail { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+      .cal-detail .row { display: flex; gap: 12px; align-items: center; padding: 9px 2px; border-top: 1px solid var(--line); }
+      .cal-detail .row:first-of-type { border-top: 0; }
+      .cal-detail .mark {
+        flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+        font-family: "Sora", sans-serif; font-weight: 800; font-size: .8rem;
+      }
+      .cal-detail .cbody { flex: 1 1 auto; min-width: 0; }
+      .cal-detail .ctitle { font-weight: 700; font-size: .95rem; }
+      .cal-detail .cmeta { font-size: .83rem; color: var(--ink-2); }
+
       /* ---------- Widget ---------- */
       .widget { display: none; }
       html[data-hatch-view="widget"] .app { display: none; }
@@ -281,7 +330,7 @@
   <body>
     <!-- ============ WIDGET VIEW ============ -->
     <section class="widget" aria-label="Today at a glance">
-      <div class="w-label" id="wDate">Today</div>
+      <div class="w-label" id="wDateLbl">Today</div>
       <div class="w-main" id="wMain">Loading…</div>
       <div class="w-sub" id="wNext"></div>
       <div class="w-row" id="wPills"></div>
@@ -301,6 +350,13 @@
         </div>
       </header>
 
+      <nav class="tabs no-print" role="tablist" aria-label="Tracker sections">
+        <button class="tab on" id="tabShots" role="tab" aria-selected="true" aria-controls="panelShots" type="button">Shots</button>
+        <button class="tab" id="tabWeight" role="tab" aria-selected="false" aria-controls="panelWeight" type="button">Weight</button>
+        <button class="tab" id="tabCalendar" role="tab" aria-selected="false" aria-controls="panelCalendar" type="button">Calendar</button>
+      </nav>
+
+      <div class="tabpanel" id="panelShots" role="tabpanel" aria-labelledby="tabShots">
       <!-- TODAY -->
       <section class="card" aria-labelledby="todayH">
         <div class="section-head">
@@ -323,36 +379,6 @@
         </div>
         <div class="stats" id="statsRow"></div>
       </section>
-
-      <div class="grid2">
-        <!-- WEIGHT -->
-        <section class="card" aria-labelledby="weightH">
-          <h2 id="weightH">Weight</h2>
-          <div id="weightNow"></div>
-          <div class="chart-wrap" id="weightChart"></div>
-          <form id="weightForm">
-            <div class="form-row">
-              <div class="field">
-                <label for="wInput">Weight (lb)</label>
-                <input id="wInput" type="number" inputmode="decimal" step="0.1" min="50" max="1000" placeholder="e.g. 212.4" required />
-              </div>
-              <div class="field">
-                <label for="wDate">Date</label>
-                <input id="wDate" type="date" />
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="field grow2">
-                <label for="wNote">Note (optional)</label>
-                <input id="wNote" type="text" placeholder="Morning, before breakfast…" maxlength="120" />
-              </div>
-            </div>
-            <div class="form-row">
-              <button class="btn" type="submit" style="flex:1">Log weight</button>
-            </div>
-          </form>
-          <p class="muted small" style="margin-top:10px">Tip: weigh at the same time of day — first thing in the morning gives the cleanest trend.</p>
-        </section>
 
         <!-- NEXT SITE -->
         <section class="card" aria-labelledby="siteH">
@@ -405,7 +431,6 @@
           </form>
           <div id="feelToday"></div>
         </section>
-      </div>
 
       <!-- LOG A SHOT MANUALLY -->
       <section class="card" aria-labelledby="manualH">
@@ -450,6 +475,99 @@
         </div>
         <div id="historyBox"></div>
       </section>
+      </div><!-- /panelShots -->
+
+      <!-- ============ WEIGHT TAB ============ -->
+      <div class="tabpanel" id="panelWeight" role="tabpanel" aria-labelledby="tabWeight" hidden>
+        <section class="card" aria-labelledby="weightH">
+          <h2 id="weightH">Latest weight</h2>
+          <div id="weightNow"></div>
+        </section>
+
+        <div class="wstats" id="weightStats"></div>
+
+        <section class="card" aria-labelledby="addWeightH">
+          <h2 id="addWeightH">Add a weigh-in</h2>
+          <form id="weightForm">
+            <div class="form-row">
+              <div class="field">
+                <label for="wInput">Weight (lbs)</label>
+                <input id="wInput" type="number" inputmode="decimal" step="0.1" min="50" max="1000" placeholder="e.g. 185.5" required />
+              </div>
+              <div class="field">
+                <label for="wDate">Date</label>
+                <input id="wDate" type="date" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field grow2">
+                <label for="wNote">Note (optional)</label>
+                <input id="wNote" type="text" placeholder="Morning, before breakfast…" maxlength="120" />
+              </div>
+            </div>
+            <div class="form-row">
+              <button class="btn" type="submit" style="flex:1">Save weight</button>
+            </div>
+          </form>
+          <p class="muted small" style="margin-top:10px">Tip: weigh at the same time of day — first thing in the morning gives the cleanest trend.</p>
+        </section>
+
+        <section class="card" aria-labelledby="chartH">
+          <h2 id="chartH">Progress chart</h2>
+          <div class="chart-wrap" id="weightChart"></div>
+          <p class="muted small" style="margin-top:8px">Your recorded weight over time</p>
+        </section>
+
+        <section class="card" aria-labelledby="goalH">
+          <h2 id="goalH">Goal settings</h2>
+          <form id="goalForm">
+            <div class="form-row">
+              <div class="field grow2">
+                <label for="gInput">Target weight (lbs)</label>
+                <input id="gInput" type="number" inputmode="decimal" step="0.1" min="50" max="1000" placeholder="e.g. 180" />
+              </div>
+              <div class="field" style="flex:0 1 auto; justify-content:flex-end">
+                <label aria-hidden="true">&nbsp;</label>
+                <button class="btn" type="submit">Save goal</button>
+              </div>
+            </div>
+          </form>
+          <div id="goalProgress"></div>
+        </section>
+
+        <section class="card" aria-labelledby="weightHistH">
+          <div class="section-head">
+            <h2 id="weightHistH">History</h2>
+            <button class="btn quiet small-btn no-print" id="undoBtnW" type="button" hidden>Undo last entry</button>
+          </div>
+          <div id="weightHistory"></div>
+        </section>
+      </div><!-- /panelWeight -->
+
+      <!-- ============ CALENDAR TAB ============ -->
+      <div class="tabpanel" id="panelCalendar" role="tabpanel" aria-labelledby="tabCalendar" hidden>
+        <section class="card" aria-labelledby="calH">
+          <div class="section-head">
+            <h2 id="calH">Shot calendar</h2>
+            <div class="cal-nav no-print">
+              <button class="btn quiet small-btn" id="calPrev" type="button" aria-label="Previous month">‹</button>
+              <button class="btn quiet small-btn" id="calTodayBtn" type="button">Today</button>
+              <button class="btn quiet small-btn" id="calNext" type="button" aria-label="Next month">›</button>
+            </div>
+          </div>
+          <p class="muted small">Every day a shot is due, at a glance. Tap a day to see what's due — and mark it taken right there.</p>
+          <div class="cal-title" id="calTitle"></div>
+          <div class="cal-dow" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+          <div class="cal-grid" id="calGrid"></div>
+          <div class="legend">
+            <span><span class="dot"></span> KLOW due</span>
+            <span><span class="dot glpdot"></span> GLP-3 RT due</span>
+            <span><span class="dot filled"></span> Taken</span>
+            <span><span class="dot missed"></span> Missed</span>
+          </div>
+          <div id="calDetail"></div>
+        </section>
+      </div><!-- /panelCalendar -->
 
       <!-- SETTINGS -->
       <details class="card no-print">
@@ -458,10 +576,6 @@
           <div class="field">
             <label for="sStart">Regimen start date</label>
             <input id="sStart" type="date" />
-          </div>
-          <div class="field">
-            <label for="sGoal">Goal weight (lb, optional)</label>
-            <input id="sGoal" type="number" inputmode="decimal" step="0.1" min="50" max="1000" placeholder="e.g. 195" />
           </div>
         </div>
         <p style="margin-top:14px"><strong style="font-size:.9rem">GLP-3 RT day of the week</strong><br />
@@ -509,9 +623,15 @@
         var state = {
           startDate: "2026-12-02",   /* Wednesday, Dec 2, 2026 — the day Dusty started */
           glpDay: 3,                 /* Wednesday (JS getDay) — pickable in Settings */
-          goalWeight: "",
+          goalWeight: "180",         /* from Dusty's old weight tracker */
           doses: [],                 /* {id, med:'klow'|'glp', date, time, site, note} */
-          weights: [],               /* {id, date, lbs, note} */
+          weights: [                 /* imported from Dusty's old weight tracker (screenshots, Dec 3 2026) */
+            { id: "seed-w1", date: "2026-10-18", lbs: 224.7, note: "" },
+            { id: "seed-w2", date: "2026-11-19", lbs: 227.8, note: "" },
+            { id: "seed-w3", date: "2026-11-21", lbs: 228.0, note: "" },
+            { id: "seed-w4", date: "2026-11-27", lbs: 226.3, note: "" },
+            { id: "seed-w5", date: "2026-12-03", lbs: 222.2, note: "" }
+          ],
           feels: []                  /* {id, date, appetite, energy, nausea, note} */
         };
         var lastAction = null; /* for undo */
@@ -721,28 +841,49 @@
         function statBox(v, l) { return '<div class="stat"><div class="num">' + v + '</div><div class="lbl">' + l + "</div></div>"; }
 
         function renderWeight() {
-          var box = $("weightNow"), chart = $("weightChart");
-          if (!state.weights.length) {
-            box.innerHTML = '<div class="empty">No weigh-ins yet. Step on the scale and log your first one — that becomes your starting weight.</div>';
-            chart.innerHTML = "";
+          var box = $("weightNow"), chart = $("weightChart"), stats = $("weightStats"),
+              histBox = $("weightHistory"), goalBox = $("goalProgress");
+          var sorted = state.weights.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+          if (!sorted.length) {
+            box.innerHTML = '<div class="empty">No weigh-ins yet. Step on the scale and log your first one below — that becomes your starting weight.</div>';
+            stats.innerHTML = "";
+            chart.innerHTML = '<div class="empty">Log at least two weigh-ins and your progress chart will appear here.</div>';
+            histBox.innerHTML = '<div class="empty">No weigh-ins yet.</div>';
+            goalBox.innerHTML = "";
             return;
           }
-          var sorted = state.weights.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
           var first = sorted[0], last = sorted[sorted.length - 1];
           var diff = Math.round((last.lbs - first.lbs) * 10) / 10;
           var diffTxt = sorted.length > 1
             ? '<span class="delta ' + (diff < 0 ? "down" : diff > 0 ? "up" : "") + '">' + (diff > 0 ? "▲ +" : diff < 0 ? "▼ " : "") + diff.toFixed(1) + " lb since " + esc(fmtShort(first.date)) + "</span>"
             : '<span class="muted small">Starting weight — log another weigh-in to see your trend.</span>';
-          var goalTxt = "";
-          if (state.goalWeight) {
-            var g = parseFloat(state.goalWeight);
-            var toGo = Math.round((last.lbs - g) * 10) / 10;
-            goalTxt = '<p class="muted small" style="margin-top:4px">Goal: ' + g.toFixed(1) + " lb" + (toGo > 0 ? " · " + toGo.toFixed(1) + " lb to go" : toGo <= 0 ? " · reached 🎉" : "") + "</p>";
-          }
-          box.innerHTML = '<div class="weight-now"><span class="big">' + last.lbs.toFixed(1) + '</span><span class="muted" style="font-weight:600">lb · ' + esc(fmtShort(last.date)) + "</span></div>" +
-            '<div style="margin-top:4px">' + diffTxt + "</div>" + goalTxt;
+          box.innerHTML = '<div class="weight-now"><span class="big">' + last.lbs.toFixed(1) + '</span><span class="muted" style="font-weight:600">lbs · ' + esc(fmtLong(last.date)) + "</span></div>" +
+            '<div style="margin-top:4px">' + diffTxt + "</div>";
 
-          if (sorted.length < 2) { chart.innerHTML = ""; return; }
+          var goalVal = state.goalWeight ? parseFloat(state.goalWeight) : null;
+          stats.innerHTML =
+            '<div class="wstat"><div class="lbl">Goal weight</div><div class="num">' + (goalVal ? goalVal.toFixed(1) + " lbs" : "Not set") + "</div></div>" +
+            '<div class="wstat"><div class="lbl">Change since first entry</div><div class="num">' + (sorted.length > 1 ? (diff > 0 ? "+" : "") + diff.toFixed(1) + " lbs" : "—") + "</div></div>";
+
+          if (goalVal) {
+            var total = first.lbs - goalVal, doneAmt = first.lbs - last.lbs;
+            var pct = total > 0 ? Math.max(0, Math.min(100, Math.round((doneAmt / total) * 100))) : 100;
+            var toGo = Math.round((last.lbs - goalVal) * 10) / 10;
+            goalBox.innerHTML = toGo > 0
+              ? '<p class="muted small" style="margin-top:12px"><strong>' + toGo.toFixed(1) + " lb to go</strong> · " + pct + "% of the way from " + first.lbs.toFixed(1) + " lb to " + goalVal.toFixed(1) + ' lb</p><div class="goalbar"><div style="width:' + pct + '%"></div></div>'
+              : '<p class="small" style="margin-top:12px"><strong>Goal reached 🎉</strong> — nice work.</p>';
+          } else goalBox.innerHTML = "";
+
+          var desc = sorted.slice().reverse();
+          histBox.innerHTML = '<ul class="hist">' + desc.map(function (w) {
+            return '<li><span class="mark w">⚖</span><div class="body"><div class="title">' + w.lbs.toFixed(1) + ' lbs</div><div class="meta">' + esc(fmtLong(w.date)) + (w.note ? " · " + esc(w.note) : "") + "</div></div>" +
+              '<button class="del" data-wdel="' + w.id + '" type="button" aria-label="Delete weigh-in">Delete</button></li>';
+          }).join("") + "</ul>";
+          histBox.querySelectorAll("[data-wdel]").forEach(function (b) {
+            b.addEventListener("click", function () { deleteEntry("weight", b.getAttribute("data-wdel")); });
+          });
+
+          if (sorted.length < 2) { chart.innerHTML = '<div class="empty">Log one more weigh-in and your progress chart will appear here.</div>'; return; }
           /* hand-built SVG line chart */
           var W = 640, H = 190, PL = 44, PR = 12, PT = 14, PB = 26;
           var vals = sorted.map(function (w) { return w.lbs; });
@@ -792,12 +933,11 @@
         function renderHistory() {
           var items = [];
           state.doses.forEach(function (d) { items.push({ kind: "dose", date: d.date, data: d }); });
-          state.weights.forEach(function (w) { items.push({ kind: "weight", date: w.date, data: w }); });
           state.feels.forEach(function (f) { items.push({ kind: "feel", date: f.date, data: f }); });
           items.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
           var box = $("historyBox");
           if (!items.length) {
-            box.innerHTML = '<div class="empty">Nothing logged yet. Your shots, weigh-ins, and check-ins will show up here.</div>';
+            box.innerHTML = '<div class="empty">Nothing logged yet. Your shots and check-ins will show up here — weigh-ins live on the Weight tab.</div>';
             return;
           }
           box.innerHTML = '<ul class="hist">' + items.slice(0, 60).map(function (it) {
@@ -827,9 +967,96 @@
           });
         }
 
+        /* ---------------- Calendar ---------------- */
+        var calCursor = todayKey().slice(0, 7); /* YYYY-MM currently displayed */
+        var calSelected = todayKey();
+
+        function renderCalendar() {
+          var parts = calCursor.split("-");
+          var y = +parts[0], m = +parts[1] - 1;
+          var first = new Date(y, m, 1);
+          $("calTitle").textContent = first.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+          var startOffset = (first.getDay() + 6) % 7; /* Monday-first */
+          var daysInMonth = new Date(y, m + 1, 0).getDate();
+          var cells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+          var startKey = addDays(toKey(first), -startOffset);
+          var t = todayKey();
+          var html = "";
+          for (var i = 0; i < cells; i++) {
+            var k = addDays(startKey, i);
+            var d = parseKey(k);
+            var kDue = isKlowDue(k), gDue = isGlpDue(k);
+            var kT = doseOn("klow", k), gT = doseOn("glp", k);
+            var past = k < t;
+            html += '<button type="button" class="cal-day' + (d.getMonth() === m ? "" : " outside") + (k === t ? " today" : "") + (k === calSelected ? " selected" : "") + '" data-calday="' + k + '" aria-label="' + esc(fmtLong(k)) + '">' +
+              '<span class="dnum">' + d.getDate() + '</span>' +
+              '<span class="dots">' +
+                (kDue ? '<span class="dot' + (kT ? " filled" : past ? " missed" : "") + '"></span>' : "") +
+                (gDue ? '<span class="dot glpdot' + (gT ? " filled" : past ? " missed" : "") + '"></span>' : "") +
+              "</span></button>";
+          }
+          $("calGrid").innerHTML = html;
+          $("calGrid").querySelectorAll("[data-calday]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              calSelected = b.getAttribute("data-calday");
+              renderCalendar();
+            });
+          });
+          renderCalDetail();
+        }
+
+        function renderCalDetail() {
+          var k = calSelected, t = todayKey();
+          var rows = "";
+          [["klow", "KLOW Blend"], ["glp", "GLP-3 RT"]].forEach(function (pair) {
+            var med = pair[0];
+            var due = med === "klow" ? isKlowDue(k) : isGlpDue(k);
+            if (!due) return;
+            var taken = doseOn(med, k);
+            var status, action = "";
+            if (taken) {
+              status = "✓ Taken" + (taken.time ? " at " + esc(taken.time) : "") + (taken.site ? " · " + esc(taken.site) : "");
+            } else if (k > t) {
+              status = "Due this day";
+            } else {
+              status = k === t ? "Due today — not taken yet" : "Missed — not logged";
+              action = '<button class="btn small-btn' + (med === "glp" ? " glp-btn" : "") + '" data-calmark="' + med + '" type="button">Mark taken</button>';
+            }
+            rows += '<div class="row"><span class="mark ' + (med === "klow" ? "k" : "g") + '">' + (med === "klow" ? "K" : "G") + '</span>' +
+              '<div class="cbody"><div class="ctitle">' + pair[1] + '</div><div class="cmeta">' + status + "</div></div>" + action + "</div>";
+          });
+          $("calDetail").innerHTML = '<div class="cal-detail"><h3>' + esc(fmtLong(k)) + "</h3>" +
+            (rows || '<p class="muted small" style="margin-top:6px">No shots due this day.</p>') + "</div>";
+          $("calDetail").querySelectorAll("[data-calmark]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var med = b.getAttribute("data-calmark");
+              addDose(med, k, k === todayKey() ? nowTime() : "", suggestedSite(med), "");
+            });
+          });
+        }
+
+        function shiftCal(n) {
+          var p = calCursor.split("-");
+          var d = new Date(+p[0], +p[1] - 1 + n, 1);
+          calCursor = toKey(d).slice(0, 7);
+          renderCalendar();
+        }
+
+        /* ---------------- Tabs ---------------- */
+        function showTab(name) {
+          ["Shots", "Weight", "Calendar"].forEach(function (n) {
+            var on = n === name;
+            $("tab" + n).classList.toggle("on", on);
+            $("tab" + n).setAttribute("aria-selected", on ? "true" : "false");
+            $("panel" + n).hidden = !on;
+          });
+        }
+
         function renderAll() {
-          renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderPrint(); renderWidget();
+          renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderCalendar(); renderPrint(); renderWidget();
           $("undoBtn").hidden = !lastAction;
+          var uw = $("undoBtnW");
+          if (uw) uw.hidden = !lastAction;
         }
 
         function renderPrint() {
@@ -845,7 +1072,7 @@
         function renderWidget() {
           var t = todayKey();
           var sz = document.documentElement.dataset.hatchSize || "";
-          $("wDate").textContent = (sz === "small" || sz === "watch" || sz === "watch_round")
+          $("wDateLbl").textContent = (sz === "small" || sz === "watch" || sz === "watch_round")
             ? DOW_S[parseKey(t).getDay()] + ", " + fmtShort(t)
             : fmtLong(t);
           var kDue = isKlowDue(t), gDue = isGlpDue(t);
@@ -959,11 +1186,40 @@
         });
 
         $("undoBtn").addEventListener("click", undoLast);
+        $("undoBtnW").addEventListener("click", undoLast);
+
+        /* tabs */
+        ["Shots", "Weight", "Calendar"].forEach(function (n) {
+          $("tab" + n).addEventListener("click", function () { showTab(n); });
+        });
+
+        /* calendar nav */
+        $("calPrev").addEventListener("click", function () { shiftCal(-1); });
+        $("calNext").addEventListener("click", function () { shiftCal(1); });
+        $("calTodayBtn").addEventListener("click", function () {
+          calCursor = todayKey().slice(0, 7);
+          calSelected = todayKey();
+          renderCalendar();
+        });
+
+        /* goal settings (Weight tab) */
+        $("goalForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var v = $("gInput").value.trim();
+          if (v !== "" && (isNaN(parseFloat(v)) || parseFloat(v) < 50 || parseFloat(v) > 1000)) {
+            toast("Enter a goal between 50 and 1000 lb, or leave it blank.");
+            return;
+          }
+          state.goalWeight = v;
+          toast(v ? "Goal saved: " + parseFloat(v).toFixed(1) + " lb ✓" : "Goal cleared.");
+          renderAll();
+        });
 
         /* ---------------- Settings ---------------- */
         function renderSettings() {
           $("sStart").value = state.startDate;
-          $("sGoal").value = state.goalWeight;
+          var gi = $("gInput");
+          if (gi) gi.value = state.goalWeight;
           $("glpDayPick").innerHTML = DOW.map(function (d, i) {
             return '<button type="button" data-glpday="' + i + '" class="' + (i === state.glpDay ? "on" : "") + '">' + DOW_S[i] + "</button>";
           }).join("");
@@ -977,7 +1233,6 @@
         $("saveSettings").addEventListener("click", function () {
           var v = $("sStart").value;
           if (v) state.startDate = v;
-          state.goalWeight = $("sGoal").value;
           toast("Settings saved ✓");
           renderAll();
         });
