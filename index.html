@@ -656,7 +656,7 @@
 
         <section class="card" aria-labelledby="medSearchH">
           <h2 id="medSearchH">Add a medicine</h2>
-          <p class="muted small">Search by real (generic) name or brand name — both are shown so you can match what's on your bottle.</p>
+          <p class="muted small">Search by real (generic) name or brand name — both are shown so you can match what's on your bottle. Vita checks its built-in list instantly, then searches the full RxNorm medicines database.</p>
           <div class="med-search-wrap" style="margin-top:12px">
             <div class="field">
               <label for="medSearch">Search medicines</label>
@@ -674,7 +674,7 @@
               <div class="form-row"><button class="btn quiet" type="submit" style="flex:1">Add custom medicine</button></div>
             </form>
           </div>
-          <p class="muted tiny" style="margin-top:10px">List covers common prescription and over-the-counter medicines. Always check the name and dose against your bottle and your prescriber.</p>
+          <p class="muted tiny" style="margin-top:10px">Full-database search uses RxNorm (U.S. National Library of Medicine) and needs an internet connection; the built-in list and the add-it-yourself form work without one. Always check the name and dose against your bottle and your prescriber.</p>
         </section>
 
         <section class="card" aria-labelledby="medListH">
@@ -1239,16 +1239,88 @@
           q=(q||"").trim().toLowerCase(); if(!q) return [];
           return MED_DB.filter(function(m){ if(m.g.toLowerCase().indexOf(q)>-1) return true; return m.b.some(function(b){return b.toLowerCase().indexOf(q)>-1;}); }).slice(0,14);
         }
+        /* Live search: RxNorm, the U.S. National Library of Medicine's full medicines
+           database (free, no key, CORS-open). The built-in list answers instantly;
+           live results for the same query merge in underneath. */
+        var medLive={ query:"", results:[], status:"", token:0, timer:null };
+        function capName(s){ s=String(s||""); return s ? s.charAt(0).toUpperCase()+s.slice(1) : s; }
+        function scheduleMedLiveSearch(){
+          var q=(($("medSearch")?$("medSearch").value:"")||"").trim();
+          if(medLive.timer){ clearTimeout(medLive.timer); medLive.timer=null; }
+          if(q.toLowerCase()!==medLive.query){ medLive.query=q.toLowerCase(); medLive.results=[]; medLive.status=""; }
+          if(q.length<3){ medLive.status=""; return; }
+          medLive.status="searching";
+          medLive.timer=setTimeout(function(){ fetchMedLive(q); }, 400);
+        }
+        function fetchMedLive(q){
+          var token=++medLive.token;
+          fetch("https://rxnav.nlm.nih.gov/REST/approximateTerm.json?term="+encodeURIComponent(q)+"&maxEntries=24")
+          .then(function(r){ if(!r.ok) throw new Error("rxnav"); return r.json(); })
+          .then(function(data){
+            if(token!==medLive.token) return;
+            var cands=(data&&data.approximateGroup&&data.approximateGroup.candidate)||[];
+            var seen={}, ids=[];
+            cands.forEach(function(c){ if(c.rxcui&&!seen[c.rxcui]){ seen[c.rxcui]=1; ids.push(c.rxcui); } });
+            ids=ids.slice(0,6);
+            if(!ids.length){ medLive.results=[]; medLive.status="done"; renderMedSearch(); return; }
+            return Promise.all(ids.map(function(id){
+              return fetch("https://rxnav.nlm.nih.gov/REST/rxcui/"+id+"/related.json?tty=IN+BN")
+                .then(function(r){ return r.ok?r.json():null; })
+                .catch(function(){ return null; });
+            })).then(function(list){
+              if(token!==medLive.token) return;
+              var out=[], gseen={};
+              list.forEach(function(d){
+                if(!d||!d.relatedGroup) return;
+                var ins=[], bns=[];
+                (d.relatedGroup.conceptGroup||[]).forEach(function(g){
+                  (g.conceptProperties||[]).forEach(function(p){
+                    if(g.tty==="IN") ins.push(p.name);
+                    else if(g.tty==="BN") bns.push(p.name);
+                  });
+                });
+                if(!ins.length) return;
+                var generic=ins.map(capName).join(" / ");
+                var key=generic.toLowerCase();
+                if(gseen[key]) return; gseen[key]=1;
+                var bseen={}, brands=[];
+                bns.forEach(function(b){ var k=b.toLowerCase(); if(!bseen[k]){ bseen[k]=1; brands.push(b); } });
+                out.push({g:generic, b:brands.slice(0,6)});
+              });
+              medLive.results=out; medLive.status="done"; renderMedSearch();
+            });
+          })
+          .catch(function(){
+            if(token!==medLive.token) return;
+            medLive.results=[]; medLive.status="error"; renderMedSearch();
+          });
+        }
         function renderMedSearch(){
           var q=($("medSearch")?$("medSearch").value:"")||"";
           var box=$("medResults"); if(!box) return;
-          if(!q.trim()){ box.innerHTML='<p class="muted small">Start typing to see matches — generic name on top, brand names underneath.</p>'; return; }
-          var res=searchMeds(q);
-          if(!res.length){ box.innerHTML='<div class="empty">No match for “'+esc(q)+'” in the list. Use “Add custom medicine” below to add it yourself.</div>'; return; }
+          if(!q.trim()){ box.innerHTML='<p class="muted small">Start typing to see matches — generic name on top, brand names underneath.</p>'; box._results=[]; return; }
+          var res=searchMeds(q).slice();
+          var seen={}; res.forEach(function(m){ seen[m.g.toLowerCase()]=1; });
+          if(medLive.query===q.trim().toLowerCase()){
+            medLive.results.forEach(function(m){ if(!seen[m.g.toLowerCase()]){ seen[m.g.toLowerCase()]=1; res.push(m); } });
+          }
+          var statusHtml="";
+          if(q.trim().length>=3){
+            if(medLive.status==="searching") statusHtml='<p class="muted small">Searching the full medicines database (RxNorm)…</p>';
+            else if(medLive.status==="error") statusHtml='<p class="muted small">Couldn\'t reach the full medicines database — showing Vita\'s built-in list. Anything missing can be added with the form below.</p>';
+            else if(medLive.status==="done") statusHtml='<p class="muted tiny">Results include the full RxNorm medicines database (U.S. National Library of Medicine).</p>';
+          }
+          if(!res.length){
+            box.innerHTML=(medLive.status==="searching"
+              ? '<p class="muted small">Searching…</p>'
+              : '<div class="empty">No match for “'+esc(q)+'”. Use “Add custom medicine” below to add it yourself.</div>')+statusHtml;
+            box._results=[];
+            return;
+          }
           box.innerHTML=res.map(function(m,idx){
             var already=state.medicines.some(function(x){return x.generic.toLowerCase()===m.g.toLowerCase();});
-            return '<button type="button" class="med-result" data-addmed="'+idx+'" '+(already?'disabled style="opacity:.65"':'')+'><span class="mr-body"><span class="mr-generic">'+esc(m.g)+'</span><span class="mr-brand" style="display:block">Brand: '+esc(m.b.join(", "))+'</span></span><span class="mr-add">'+(already?"Added":"＋ Add")+'</span></button>';
-          }).join("");
+            return '<button type="button" class="med-result" data-addmed="'+idx+'" '+(already?'disabled style="opacity:.65"':'')+'><span class="mr-body"><span class="mr-generic">'+esc(m.g)+'</span>'+(m.b.length?'<span class="mr-brand" style="display:block">Brand: '+esc(m.b.join(", "))+'</span>':'')+'</span><span class="mr-add">'+(already?"Added":"＋ Add")+'</span></button>';
+          }).join("")+statusHtml;
           // store last results for handler
           box._results=res;
           box.querySelectorAll("[data-addmed]").forEach(function(b){ b.addEventListener("click",function(){ var m=box._results[+b.getAttribute("data-addmed")]; if(m) addMedicine(m.g,m.b.join(", ")); }); });
@@ -1256,7 +1328,7 @@
         function addMedicine(generic,brands){
           if(state.medicines.some(function(x){return x.generic.toLowerCase()===generic.toLowerCase();})){ toast(generic+" is already in your medicines."); return; }
           var med={id:uid(),generic:generic,brands:brands||"",dosage:"",freq:"Once daily",times:["08:00"],note:""};
-          state.medicines.push(med); lastAction={type:"med-add",id:med.id}; if($("medSearch")) $("medSearch").value=""; toast(generic+" added ✓ — set dose & time in Your medicines",true); renderAll();
+          state.medicines.push(med); lastAction={type:"med-add",id:med.id}; if($("medSearch")) $("medSearch").value=""; medLive.query=""; medLive.results=[]; medLive.status=""; medLive.token++; if(medLive.timer){ clearTimeout(medLive.timer); medLive.timer=null; } toast(generic+" added ✓ — set dose & time in Your medicines",true); renderAll();
           // jump to list
           var el=document.getElementById("medList"); if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
         }
@@ -1458,7 +1530,7 @@
           $("tab" + n).addEventListener("click", function () { showTab(n); });
         });
         /* medicines search + custom */
-        if($("medSearch")){ $("medSearch").addEventListener("input", renderMedSearch); }
+        if($("medSearch")){ $("medSearch").addEventListener("input", function(){ renderMedSearch(); scheduleMedLiveSearch(); }); }
         if($("customMedForm")){ $("customMedForm").addEventListener("submit", function(e){ e.preventDefault(); var g=$("cMedGeneric").value.trim(); if(!g){ toast("Enter the medicine name first."); return; } var b=$("cMedBrand").value.trim(); $("cMedGeneric").value=""; $("cMedBrand").value=""; if($("medSearch")) $("medSearch").value=""; addMedicine(g,b); }); }
 
         /* settings gear */
