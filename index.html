@@ -374,6 +374,8 @@
       .time-inputs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
       .time-inputs input{padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit}
       .copyright{margin-top:10px;font-weight:600;letter-spacing:.01em}
+      .backup-panel{margin-top:14px;border:1.5px dashed var(--line);border-radius:14px;padding:13px 14px;background:var(--surface-2)}
+      .backup-panel textarea{width:100%;margin-top:10px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.72rem;line-height:1.4;resize:vertical}
       .med-info{background:var(--blue-soft);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:.88rem}
       .med-info p{margin:0 0 5px}
       .med-info p:last-child{margin-bottom:0}
@@ -970,7 +972,19 @@
             <button class="btn quiet" id="exportJson" type="button">Download backup (.json)</button>
             <button class="btn quiet" id="exportCsv" type="button">Export spreadsheet (.csv)</button>
             <label class="btn quiet" for="importFile" style="cursor:pointer">Import backup</label>
-            <input id="importFile" type="file" accept=".json,application/json" hidden />
+            <input id="importFile" type="file" accept=".json,.txt,application/json,text/plain" hidden />
+          </div>
+          <div class="backup-panel" id="backupPanel" hidden>
+            <p class="small" id="backupStatus"><strong>Your backup is ready.</strong></p>
+            <p class="muted small" style="margin-top:6px">The file should land in your phone's <strong>Downloads</strong> folder (open My Files → Downloads, newest first) with the name shown above. If it isn't there, don't worry — your backup isn't lost. Use one of these instead:</p>
+            <div class="form-row">
+              <button class="btn" id="shareBackup" type="button">Share backup file</button>
+              <button class="btn quiet" id="copyBackup" type="button">Copy backup text</button>
+              <button class="btn quiet" id="exportJsonTxt" type="button">Download as .txt</button>
+            </div>
+            <p class="muted small" style="margin-top:8px"><strong>Share</strong> opens your phone's share sheet — send the file to yourself or save it to Files/Drive from there. <strong>Copy</strong> puts the whole backup on your clipboard so you can paste it anywhere. The .txt version holds the exact same backup — some phones show .txt files in the file picker when .json files don't appear, and Import accepts it too.</p>
+            <label class="small" for="backupText" style="font-weight:700;color:var(--ink-2)">Your backup, as text (tap and hold to select all):</label>
+            <textarea id="backupText" rows="6" readonly></textarea>
           </div>
           <h3 style="margin-top:18px">Put it on your phone like an app</h3>
           <p class="muted small">On your Samsung (Chrome): open this page, tap the <strong>⋮ menu</strong>, then <strong>“Add to Home screen”</strong> (or “Install app”). It'll sit on your home screen next to your other apps and open full-screen. On iPhone (Safari): tap <strong>Share</strong>, then <strong>“Add to Home Screen.”</strong></p>
@@ -2963,13 +2977,61 @@
           var blob = new Blob([text], { type: type });
           var url = URL.createObjectURL(blob);
           var a = document.createElement("a");
-          a.href = url; a.download = name;
-          document.body.appendChild(a); a.click(); a.remove();
-          setTimeout(function () { URL.revokeObjectURL(url); }, 800);
+          a.href = url; a.download = name; a.rel = "noopener";
+          document.body.appendChild(a); a.click();
+          /* Keep the blob URL alive well past the click: on Android the browser /
+             webview can take several seconds to start pulling the file, and
+             revoking the URL early silently cancels the download — the old
+             800 ms revoke is why backups could "download" yet never appear. */
+          setTimeout(function () { a.remove(); }, 4000);
+          setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+        }
+        var lastBackup = null; /* {name, text} — most recent backup, for Share / Copy / .txt */
+        function showBackupPanel(name) {
+          var panel = $("backupPanel");
+          if (!panel || !lastBackup) return;
+          $("backupStatus").innerHTML = "<strong>Your backup is ready:</strong> " + esc(name);
+          $("backupText").value = lastBackup.text;
+          panel.hidden = false;
         }
         $("exportJson").addEventListener("click", function () {
-          download("shot-weight-backup-" + todayKey() + ".json", JSON.stringify(state, null, 2), "application/json");
-          toast("Backup downloaded ✓");
+          var name = "shot-weight-backup-" + todayKey() + ".json";
+          lastBackup = { name: name, text: JSON.stringify(state, null, 2) };
+          download(name, lastBackup.text, "application/json");
+          showBackupPanel(name);
+          toast("Backup ready — check Downloads. Not there? Use Share or Copy in Backup below.");
+        });
+        $("exportJsonTxt").addEventListener("click", function () {
+          if (!lastBackup) return;
+          var name = lastBackup.name.replace(/\.json$/, ".txt");
+          download(name, lastBackup.text, "text/plain");
+          showBackupPanel(name);
+          toast("Backup (.txt) ready — check Downloads.");
+        });
+        $("shareBackup").addEventListener("click", function () {
+          if (!lastBackup) return;
+          var file = null;
+          try { file = new File([lastBackup.text], lastBackup.name, { type: "application/json" }); } catch (e) { file = null; }
+          if (file && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+            navigator.share({ files: [file], title: "Vita backup" }).catch(function () {});
+          } else if (navigator.share) {
+            navigator.share({ title: "Vita backup", text: lastBackup.text }).catch(function () {});
+          } else {
+            toast("Sharing isn't available here — use Copy backup text instead.");
+          }
+        });
+        $("copyBackup").addEventListener("click", function () {
+          if (!lastBackup) return;
+          function done() { toast("Backup copied ✓ — paste it anywhere to keep it."); }
+          function fallback() {
+            var ta = $("backupText");
+            ta.focus(); ta.select();
+            try { document.execCommand("copy"); done(); }
+            catch (e) { toast("Tap and hold the backup text below to copy it."); }
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(lastBackup.text).then(done, fallback);
+          } else { fallback(); }
         });
         $("exportCsv").addEventListener("click", function () {
           var rows = [["type", "date", "item", "value", "site", "note"]];
