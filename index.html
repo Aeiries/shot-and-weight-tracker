@@ -679,7 +679,7 @@
 
         <section class="card" aria-labelledby="medListH">
           <div class="section-head"><h2 id="medListH">Your medicines</h2><span class="muted small" id="medCount"></span></div>
-          <p class="muted small">Use ↑ ↓ to reorder — put the ones you take first at the top. Set your dose, how often, and the time(s) you take it. That drives today's reminders above.</p>
+          <p class="muted small">Use ↑ ↓ to reorder — put the ones you take first at the top. Set the strength, pick how many tablets from the drop-down, choose how often, and set the time(s) you take it. That drives today's reminders above.</p>
           <div id="medList"></div>
         </section>
       </div><!-- /panelMedicines -->
@@ -761,7 +761,7 @@
             { id: "seed-w5", date: "2026-12-03", lbs: 222.2, note: "" }
           ],
           feels: [],                 /* {id, date, appetite, energy, nausea, note} */
-          medicines: [],             /* {id, generic, brands, dosage, freq, times:[], note} — order is display order */
+          medicines: [],             /* {id, generic, brands, dosage (strength), tablets, freq, times:[], note} — order is display order */
           medDoses: []               /* {id, medId, date, time} — medicine taken log */
         };
 
@@ -1325,10 +1325,31 @@
           box._results=res;
           box.querySelectorAll("[data-addmed]").forEach(function(b){ b.addEventListener("click",function(){ var m=box._results[+b.getAttribute("data-addmed")]; if(m) addMedicine(m.g,m.b.join(", ")); }); });
         }
+        var TABLET_OPTIONS=[["0.5","½ tablet"],["1","1 tablet"],["1.5","1½ tablets"],["2","2 tablets"],["2.5","2½ tablets"],["3","3 tablets"],["4","4 tablets"],["5","5 tablets"]];
+        function tabletLabel(v){
+          for(var i=0;i<TABLET_OPTIONS.length;i++){ if(TABLET_OPTIONS[i][0]===String(v)) return TABLET_OPTIONS[i][1]; }
+          if(String(v)==="1") return "1 tablet";
+          return String(v)+" tablets";
+        }
+        function normalizeMed(med){
+          if(med.tablets!==undefined&&med.tablets!==null&&med.tablets!=="") return;
+          var d=(med.dosage||"").trim();
+          var m=d.match(/(\d+(?:\.\d+)?)\s*tablets?/i);
+          if(m){ med.tablets=m[1]; med.dosage=d.replace(/,?\s*\d+(?:\.\d+)?\s*tablets?/i,"").trim().replace(/^,|,$/g,"").trim(); }
+          else if(/^\d+(?:\.\d+)?$/.test(d)){ med.tablets=d; med.dosage=""; }
+          else { med.tablets="1"; }
+        }
+        function medDoseText(med){
+          normalizeMed(med);
+          var parts=[];
+          if(med.dosage) parts.push(med.dosage);
+          if(med.tablets) parts.push(tabletLabel(med.tablets));
+          return parts.join(", ");
+        }
         function addMedicine(generic,brands){
           if(state.medicines.some(function(x){return x.generic.toLowerCase()===generic.toLowerCase();})){ toast(generic+" is already in your medicines."); return; }
-          var med={id:uid(),generic:generic,brands:brands||"",dosage:"",freq:"Once daily",times:["08:00"],note:""};
-          state.medicines.push(med); lastAction={type:"med-add",id:med.id}; if($("medSearch")) $("medSearch").value=""; medLive.query=""; medLive.results=[]; medLive.status=""; medLive.token++; if(medLive.timer){ clearTimeout(medLive.timer); medLive.timer=null; } toast(generic+" added ✓ — set dose & time in Your medicines",true); renderAll();
+          var med={id:uid(),generic:generic,brands:brands||"",dosage:"",tablets:"1",freq:"Once daily",times:["08:00"],note:""};
+          state.medicines.push(med); lastAction={type:"med-add",id:med.id}; if($("medSearch")) $("medSearch").value=""; medLive.query=""; medLive.results=[]; medLive.status=""; medLive.token++; if(medLive.timer){ clearTimeout(medLive.timer); medLive.timer=null; } toast(generic+" added ✓ — set strength, tablets & time in Your medicines",true); renderAll();
           // jump to list
           var el=document.getElementById("medList"); if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
         }
@@ -1343,7 +1364,8 @@
             var timesHtml=(med.freq==="As needed")?'<p class="muted small">As needed — no set reminder time.</p>':'<div class="time-inputs">'+med.times.map(function(t,ti){return '<label class="small muted">Time '+(ti+1)+'<br><input type="time" data-med-time="'+med.id+':'+ti+'" value="'+esc(t)+'" /></label>';}).join("")+'</div>';
             var takenToday=medTaken(med.id,todayKey());
             return '<div class="med-card"><div class="med-card-head"><span class="med-order">'+(i+1)+'</span><div style="flex:1;min-width:0"><div class="med-title">'+esc(med.generic)+'</div>'+(med.brands?'<div class="med-brands">Brand: '+esc(med.brands)+'</div>':"")+(takenToday?'<div class="taken-note" style="margin-top:4px">✓ Taken today</div>':"")+'</div></div>'
-            +'<div class="form-row"><div class="field"><label>Dose (as on bottle)</label><input type="text" data-med-dosage="'+med.id+'" value="'+esc(med.dosage)+'" placeholder="e.g. 10 mg, 1 tablet" maxlength="60" /></div>'
+            +'<div class="form-row"><div class="field"><label>Strength (as on bottle)</label><input type="text" data-med-dosage="'+med.id+'" value="'+esc(med.dosage)+'" placeholder="e.g. 10 mg, 500 mg" maxlength="60" /></div>'
+            +'<div class="field" style="flex:0 1 150px"><label for="med-tablets-'+med.id+'">Tablets per dose</label><select id="med-tablets-'+med.id+'" data-med-tablets="'+med.id+'" aria-label="How many tablets per dose">'+(function(){ normalizeMed(med); var opts=TABLET_OPTIONS.slice(); if(med.tablets&&!opts.some(function(o){return o[0]===String(med.tablets);})){ opts.push([String(med.tablets),tabletLabel(med.tablets)]); } return opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(med.tablets)===o[0]?" selected":"")+'>'+esc(o[1])+'</option>';}).join(""); })()+'</select></div>'
             +'<div class="field"><label>How often</label><select data-med-freq="'+med.id+'">'+freqs.map(function(f){return '<option'+(f===med.freq?" selected":"")+'>'+f+'</option>';}).join("")+'</select></div></div>'
             +timesHtml
             +'<div class="form-row"><div class="field grow2"><label>Note (optional)</label><input type="text" data-med-note="'+med.id+'" value="'+esc(med.note)+'" placeholder="With food, morning, etc." maxlength="100" /></div></div>'
@@ -1352,7 +1374,8 @@
             +'<button class="icon-btn" data-med-del="'+med.id+'" type="button" style="color:var(--danger)">Remove</button></div></div>';
           }).join("");
           // wire controls
-          list.querySelectorAll("[data-med-dosage]").forEach(function(inp){ inp.addEventListener("change",function(){ var med=state.medicines.find(function(x){return x.id===inp.getAttribute("data-med-dosage");}); if(med){med.dosage=inp.value.trim(); toast("Dose saved");}});});
+          list.querySelectorAll("[data-med-dosage]").forEach(function(inp){ inp.addEventListener("change",function(){ var med=state.medicines.find(function(x){return x.id===inp.getAttribute("data-med-dosage");}); if(med){med.dosage=inp.value.trim(); toast("Strength saved"); renderMedReminders();}});});
+          list.querySelectorAll("[data-med-tablets]").forEach(function(sel){ sel.addEventListener("change",function(){ var med=state.medicines.find(function(x){return x.id===sel.getAttribute("data-med-tablets");}); if(med){med.tablets=sel.value; toast("Tablets saved: "+tabletLabel(sel.value)); renderMedReminders();}});});
           list.querySelectorAll("[data-med-note]").forEach(function(inp){ inp.addEventListener("change",function(){ var med=state.medicines.find(function(x){return x.id===inp.getAttribute("data-med-note");}); if(med){med.note=inp.value.trim();}});});
           list.querySelectorAll("[data-med-freq]").forEach(function(sel){ sel.addEventListener("change",function(){ var med=state.medicines.find(function(x){return x.id===sel.getAttribute("data-med-freq");}); if(!med) return; med.freq=sel.value; var need=med.freq==="Twice daily"?2:med.freq==="Three times daily"?3:med.freq==="As needed"?0:1; var def=["08:00","20:00","14:00"]; while(med.times.length<need) med.times.push(def[med.times.length]||"08:00"); med.times=med.times.slice(0,need); if(need===0) med.times=[]; renderAll(); });});
           list.querySelectorAll("[data-med-time]").forEach(function(inp){ inp.addEventListener("change",function(){ var parts=inp.getAttribute("data-med-time").split(":"); var id=parts[0], idx=+parts[1]; var med=state.medicines.find(function(x){return x.id===id;}); if(med&&inp.value){med.times[idx]=inp.value; med.times.sort(); renderAll(); toast("Reminder time saved: "+fmtTime12(inp.value));}});});
@@ -1370,7 +1393,7 @@
           state.medicines.forEach(function(med,order){ if(med.freq==="As needed"){ rows.push({time:"99:99",label:"As needed",med:med,order:order,asNeeded:true}); return; } (med.times&&med.times.length?med.times:["08:00"]).forEach(function(tm){ rows.push({time:tm,med:med,order:order}); }); });
           rows.sort(function(a,b){ return a.time<b.time?-1:a.time>b.time?1:a.order-b.order; });
           if(!rows.length){ box.innerHTML='<div class="empty">No timed reminders today.</div>'; return; }
-          box.innerHTML=rows.map(function(r){ var taken=r.asNeeded?medTaken(r.med.id,t):medTaken(r.med.id,t,r.time); return '<div class="reminder-row"><span class="time-badge">'+(r.asNeeded?"As needed":esc(fmtTime12(r.time)))+'</span><div style="flex:1;min-width:0"><div style="font-weight:700">'+esc(r.med.generic)+(r.med.dosage?' — '+esc(r.med.dosage):"")+'</div><div class="muted small">'+(r.med.brands?esc(r.med.brands)+" · ":"")+esc(r.med.freq)+(r.med.note?" · "+esc(r.med.note):"")+'</div></div>'+(taken?'<span class="badge done">✓ Taken</span>':'<button class="btn small-btn" data-rem-taken="'+r.med.id+':'+(r.asNeeded?"":r.time)+'" type="button">Taken</button>')+'</div>'; }).join("");
+          box.innerHTML=rows.map(function(r){ var taken=r.asNeeded?medTaken(r.med.id,t):medTaken(r.med.id,t,r.time); var doseTxt=medDoseText(r.med); return '<div class="reminder-row"><span class="time-badge">'+(r.asNeeded?"As needed":esc(fmtTime12(r.time)))+'</span><div style="flex:1;min-width:0"><div style="font-weight:700">'+esc(r.med.generic)+(doseTxt?' — '+esc(doseTxt):"")+'</div><div class="muted small">'+(r.med.brands?esc(r.med.brands)+" · ":"")+esc(r.med.freq)+(r.med.note?" · "+esc(r.med.note):"")+'</div></div>'+(taken?'<span class="badge done">✓ Taken</span>':'<button class="btn small-btn" data-rem-taken="'+r.med.id+':'+(r.asNeeded?"":r.time)+'" type="button">Taken</button>')+'</div>'; }).join("");
           box.querySelectorAll("[data-rem-taken]").forEach(function(b){ b.addEventListener("click",function(){ var v=b.getAttribute("data-rem-taken"); var idx=v.lastIndexOf(":"); markMedTaken(v.slice(0,idx), v.slice(idx+1)); });});
         }
 
@@ -1609,7 +1632,7 @@
           state.doses.forEach(function (d) { rows.push(["shot", d.date, d.med === "klow" ? "KLOW Blend" : "GLP-3 RT", "", d.site || "", (d.note || "").replace(/"/g, '""')]); });
           state.weights.forEach(function (w) { rows.push(["weight", w.date, "Weight", w.lbs.toFixed(1) + " lb", "", (w.note || "").replace(/"/g, '""')]); });
           state.feels.forEach(function (f) { rows.push(["check-in", f.date, "Appetite " + (f.appetite || "-") + " / Energy " + (f.energy || "-") + " / Nausea " + (f.nausea || "-"), "", "", (f.note || "").replace(/"/g, '""')]); });
-          state.medicines.forEach(function (m) { rows.push(["medicine", "", m.generic + (m.brands ? " (" + m.brands + ")" : ""), (m.dosage || "") + " · " + m.freq + " · " + (m.times || []).join(", "), "", (m.note || "").replace(/"/g, '""')]); });
+          state.medicines.forEach(function (m) { rows.push(["medicine", "", m.generic + (m.brands ? " (" + m.brands + ")" : ""), medDoseText(m) + " · " + m.freq + " · " + (m.times || []).join(", "), "", (m.note || "").replace(/"/g, '""')]); });
           state.medDoses.forEach(function (d) { var mm = state.medicines.find(function(x){return x.id===d.medId;}); rows.push(["medicine-taken", d.date, mm ? mm.generic : "Medicine", d.time || "", "", ""]); });
           var csv = rows.map(function (r) { return r.map(function (c) { return '"' + String(c) + '"'; }).join(","); }).join("\n");
           download("shot-weight-log-" + todayKey() + ".csv", csv, "text/csv");
