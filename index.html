@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script id="hatch-space-target">
+    (() => {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const root = document.documentElement;
+      if (params.get("hatch_target") === "tv") root.dataset.hatchTarget = "tv";
+      const widget = params.get("hatch_view") === "widget";
+      root.dataset.hatchView = widget ? "widget" : "app";
+      if (widget) {
+        root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+        root.dataset.hatchInstance = params.get("hatch_instance") || "";
+        const sizes = ["small", "medium", "large", "watch", "watch_round"];
+        root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+        const style = document.createElement("style");
+        style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+        document.head.prepend(style);
+      }
+    })();
+  </script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#0e7a63" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Shot Tracker" />
+    <title>Shot and Weight Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eef3f0;
+        --surface: #ffffff;
+        --surface-2: #e3ece7;
+        --ink: #14201b;
+        --ink-2: #43554d;
+        --line: #cfddd5;
+        --teal: #0e7a63;
+        --teal-dark: #0a5c4b;
+        --teal-soft: #d9efe7;
+        --amber: #b35c00;
+        --amber-soft: #fdeeda;
+        --amber-dot: #e07f13;
+        --danger: #b3261e;
+        --ok: #0e7a63;
+        --radius: 18px;
+        --shadow: 0 1px 2px rgba(20,32,27,.06), 0 8px 24px rgba(20,32,27,.06);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1411;
+          --surface: #16211c;
+          --surface-2: #1d2c25;
+          --ink: #e8f1ec;
+          --ink-2: #a7bcb1;
+          --line: #2c4036;
+          --teal: #3ec9a7;
+          --teal-dark: #7fe0c6;
+          --teal-soft: #14332a;
+          --amber: #f0a04b;
+          --amber-soft: #3a2a14;
+          --amber-dot: #f0a04b;
+          --danger: #ff8a80;
+          --ok: #3ec9a7;
+          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.3);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 16px;
+        line-height: 1.45;
+      }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      h1, h2, h3, .num { font-family: "Sora", "Public Sans", system-ui, sans-serif; }
+      h1 { font-size: 1.65rem; line-height: 1.15; margin: 0; letter-spacing: -.01em; }
+      h2 { font-size: 1.15rem; margin: 0 0 .35rem; letter-spacing: -.01em; }
+      h3 { font-size: .98rem; margin: 0 0 .25rem; }
+      p { margin: 0; }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 64px; }
+      .muted { color: var(--ink-2); }
+      .small { font-size: .86rem; }
+      .tiny { font-size: .78rem; }
+
+      /* ---------- Hero ---------- */
+      .hero { padding: 10px 2px 18px; }
+      .hero .date-line { font-weight: 600; color: var(--teal); font-size: .92rem; }
+      .hero h1 { margin-top: 4px; }
+      .hero .sub { margin-top: 6px; color: var(--ink-2); max-width: 34rem; }
+      .hero-stats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+      .chip {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+        padding: 7px 13px; font-size: .86rem; font-weight: 600; box-shadow: var(--shadow);
+      }
+      .chip b { font-family: "Sora", sans-serif; }
+
+      /* ---------- Cards & layout ---------- */
+      .card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 18px; box-shadow: var(--shadow); margin-bottom: 14px;
+      }
+      .grid2 { display: grid; grid-template-columns: 1fr; gap: 0; }
+      @media (min-width: 720px) { .grid2 { grid-template-columns: 1fr 1fr; gap: 14px; } .grid2 .card { margin-bottom: 14px; } }
+      .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+      /* ---------- Dose cards ---------- */
+      .dose {
+        border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 10px;
+        display: flex; flex-direction: column; gap: 10px;
+      }
+      .dose.klow { background: var(--teal-soft); border-color: transparent; }
+      .dose.glp { background: var(--amber-soft); border-color: transparent; }
+      .dose-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+      .dose-name { font-family: "Sora", sans-serif; font-weight: 700; font-size: 1.05rem; }
+      .dose-desc { font-size: .86rem; color: var(--ink-2); }
+      .badge {
+        font-size: .74rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+        padding: 4px 9px; border-radius: 999px; white-space: nowrap;
+      }
+      .badge.due { background: var(--teal); color: #fff; }
+      .badge.done { background: var(--surface); color: var(--ok); border: 1.5px solid var(--ok); }
+      .badge.later { background: var(--surface-2); color: var(--ink-2); }
+      @media (prefers-color-scheme: dark) { .badge.due { color: #06231b; } }
+      .dose-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .dose-controls select, .dose-controls input[type="text"] {
+        flex: 1 1 150px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line);
+        background: var(--surface); color: var(--ink); font: inherit; font-size: .92rem;
+      }
+      .btn {
+        appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 700;
+        border-radius: 12px; padding: 10px 18px; min-height: 44px;
+        background: var(--teal); color: #fff; display: inline-flex; align-items: center; gap: 8px; justify-content: center;
+      }
+      .btn:active { transform: scale(.98); }
+      .btn.glp-btn { background: var(--amber-dot); color: #1d1200; }
+      @media (prefers-color-scheme: dark) { .btn { color: #06231b; } .btn.glp-btn { color: #241300; } }
+      .btn.ghost { background: transparent; color: var(--teal); border: 1.5px solid var(--teal); }
+      .btn.quiet { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); font-weight: 600; }
+      .btn.small-btn { padding: 7px 13px; min-height: 38px; font-size: .9rem; border-radius: 10px; }
+      .btn.danger-quiet { background: transparent; color: var(--danger); border: 1px solid var(--line); font-weight: 600; }
+      .taken-note { font-size: .9rem; font-weight: 600; color: var(--ok); }
+
+      /* ---------- Week strip ---------- */
+      .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 12px; }
+      .day {
+        border: 1px solid var(--line); border-radius: 12px; padding: 8px 4px 9px; text-align: center;
+        background: var(--surface); min-width: 0;
+      }
+      .day.today { border: 2px solid var(--teal); padding: 7px 3px 8px; }
+      .day .dow { font-size: .68rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+      .day .dnum { font-family: "Sora", sans-serif; font-weight: 700; font-size: 1rem; margin: 1px 0 5px; }
+      .dots { display: flex; justify-content: center; gap: 4px; min-height: 12px; align-items: center; }
+      .dot { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--teal); }
+      .dot.glpdot { border-color: var(--amber-dot); border-radius: 3px; }
+      .dot.filled { background: var(--teal); }
+      .dot.glpdot.filled { background: var(--amber-dot); }
+      .dot.missed { border-style: dashed; opacity: .55; }
+      .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: .8rem; color: var(--ink-2); }
+      .legend span { display: inline-flex; align-items: center; gap: 6px; }
+      .legend .dot { width: 10px; height: 10px; }
+
+      /* ---------- Stats ---------- */
+      .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
+      @media (min-width: 560px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+      .stat { background: var(--surface-2); border-radius: 14px; padding: 12px 14px; }
+      .stat .num { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+      .stat .lbl { font-size: .78rem; color: var(--ink-2); font-weight: 600; margin-top: 2px; }
+
+      /* ---------- Forms ---------- */
+      .form-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+      .field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 130px; }
+      .field label { font-size: .8rem; font-weight: 700; color: var(--ink-2); }
+      .field input, .field select {
+        padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line);
+        background: var(--surface); color: var(--ink); font: inherit; font-size: .95rem; width: 100%;
+      }
+      .field.grow2 { flex: 2 1 200px; }
+
+      /* ---------- Weight chart ---------- */
+      .chart-wrap { margin-top: 12px; }
+      .chart-wrap svg { width: 100%; height: auto; display: block; }
+      .weight-now { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+      .weight-now .big { font-family: "Sora", sans-serif; font-size: 2.1rem; font-weight: 800; line-height: 1; }
+      .delta { font-weight: 700; font-size: .92rem; }
+      .delta.down { color: var(--ok); }
+      .delta.up { color: var(--danger); }
+
+      /* ---------- History ---------- */
+      .hist { list-style: none; margin: 10px 0 0; padding: 0; }
+      .hist li {
+        display: flex; gap: 12px; align-items: flex-start; padding: 11px 2px;
+        border-top: 1px solid var(--line);
+      }
+      .hist li:first-child { border-top: 0; }
+      .hist .mark {
+        flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+        font-family: "Sora", sans-serif; font-weight: 800; font-size: .8rem;
+      }
+      .mark.k { background: var(--teal-soft); color: var(--teal-dark); }
+      .mark.g { background: var(--amber-soft); color: var(--amber); }
+      .mark.w { background: var(--surface-2); color: var(--ink); }
+      .hist .body { flex: 1 1 auto; min-width: 0; }
+      .hist .title { font-weight: 700; font-size: .95rem; }
+      .hist .meta { font-size: .83rem; color: var(--ink-2); }
+      .hist .del {
+        flex: 0 0 auto; background: none; border: 0; color: var(--ink-2); cursor: pointer;
+        font: inherit; font-size: .83rem; font-weight: 600; padding: 8px 6px; min-height: 36px;
+      }
+      .hist .del:hover { color: var(--danger); }
+      .empty { border: 1.5px dashed var(--line); border-radius: 14px; padding: 16px; text-align: center; color: var(--ink-2); margin-top: 12px; font-size: .92rem; }
+
+      /* ---------- Settings / misc ---------- */
+      details.card summary { cursor: pointer; font-family: "Sora", sans-serif; font-weight: 700; font-size: 1.05rem; list-style: none; display: flex; align-items: center; min-height: 36px; }
+      details.card summary::-webkit-details-marker { display: none; }
+      details.card summary::after { content: "▾"; margin-left: auto; color: var(--ink-2); }
+      details.card[open ] summary::after { content: "▴"; }
+      .daypick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+      .daypick button {
+        border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+        border-radius: 999px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; min-height: 40px;
+      }
+      .daypick button.on { background: var(--amber-dot); border-color: var(--amber-dot); color: #1d1200; font-weight: 700; }
+      .site-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .site-pill { font-size: .8rem; background: var(--surface-2); border-radius: 999px; padding: 5px 11px; font-weight: 600; }
+      .site-pill.next { background: var(--teal); color: #fff; }
+      @media (prefers-color-scheme: dark) { .site-pill.next { color: #06231b; } }
+      .toast {
+        position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px);
+        background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px;
+        font-weight: 600; font-size: .92rem; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+        max-width: calc(100vw - 32px); text-align: center; z-index: 50; box-shadow: var(--shadow);
+      }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      .toast button { background: none; border: 0; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; margin-left: 10px; padding: 4px; }
+      footer { color: var(--ink-2); font-size: .82rem; text-align: center; margin-top: 26px; line-height: 1.6; }
+      .print-summary { display: none; }
+      @media print {
+        body { background: #fff; color: #000; }
+        .no-print { display: none !important; }
+        .print-summary { display: block; }
+        .card { box-shadow: none; border-color: #bbb; break-inside: avoid; }
+      }
+
+      /* ---------- Widget ---------- */
+      .widget { display: none; }
+      html[data-hatch-view="widget"] .app { display: none; }
+      html[data-hatch-view="widget"] .widget {
+        display: flex; flex-direction: column; justify-content: center; gap: 6px;
+        height: 100vh; height: 100dvh; padding: 14px; overflow: hidden;
+        font-family: "Public Sans", system-ui, sans-serif; color: var(--ink);
+      }
+      html[data-hatch-view="widget"] body { background: transparent; }
+      .widget .w-label { font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-2); }
+      .widget .w-main { font-family: "Sora", sans-serif; font-weight: 800; font-size: 1.35rem; line-height: 1.15; }
+      .widget .w-sub { font-size: .85rem; color: var(--ink-2); }
+      .widget .w-row { display: flex; gap: 6px; flex-wrap: wrap; }
+      .widget .w-pill { font-size: .75rem; font-weight: 700; border-radius: 999px; padding: 4px 10px; background: var(--teal-soft); color: var(--teal-dark); }
+      .widget .w-pill.glp { background: var(--amber-soft); color: var(--amber); }
+      html[data-hatch-size="small"] .widget { padding: 10px; gap: 4px; }
+      html[data-hatch-size="small"] .widget .w-main { font-size: 1.05rem; }
+      html[data-hatch-size="small"] .widget .w-sub { font-size: .78rem; }
+      html[data-hatch-size="small"] .widget .w-sub2 { display: none; }
+      html[data-hatch-size="small"] .widget .w-pill.glp { display: none; }
+      html[data-hatch-size="small"] .widget .w-label { font-size: .66rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      html[data-hatch-size="watch"] .widget, html[data-hatch-size="watch_round"] .widget { align-items: center; text-align: center; padding: 20px; }
+      html[data-hatch-size="watch"] .widget .w-row, html[data-hatch-size="watch_round"] .widget .w-row { justify-content: center; }
+      html[data-hatch-size="watch"] .widget .w-sub, html[data-hatch-size="watch_round"] .widget .w-sub { display: none; }
+    </style>
+  </head>
+  <body>
+    <!-- ============ WIDGET VIEW ============ -->
+    <section class="widget" aria-label="Today at a glance">
+      <div class="w-label" id="wDate">Today</div>
+      <div class="w-main" id="wMain">Loading…</div>
+      <div class="w-sub" id="wNext"></div>
+      <div class="w-row" id="wPills"></div>
+      <div class="w-sub w-sub2" id="wWeight"></div>
+    </section>
+
+    <!-- ============ APP VIEW ============ -->
+    <div class="app wrap">
+      <header class="hero">
+        <div class="date-line" id="todayLine">Today</div>
+        <h1>Shot &amp; Weight Tracker</h1>
+        <p class="sub">KLOW Blend every other day · GLP-3 RT once a week. Tap a shot to mark it taken, log your weight, and watch the streak build.</p>
+        <div class="hero-stats">
+          <span class="chip" id="chipDay">Day —</span>
+          <span class="chip" id="chipWeek">Week —</span>
+          <span class="chip" id="chipStreak">🔥 — day streak</span>
+        </div>
+      </header>
+
+      <!-- TODAY -->
+      <section class="card" aria-labelledby="todayH">
+        <div class="section-head">
+          <h2 id="todayH">Today's shots</h2>
+          <span class="muted small" id="todayDateLabel"></span>
+        </div>
+        <div id="todayDoses"></div>
+        <div id="backfillBox"></div>
+      </section>
+
+      <!-- WEEK -->
+      <section class="card" aria-labelledby="weekH">
+        <h2 id="weekH">Your week</h2>
+        <p class="muted small">KLOW lands every other day from your start date. GLP-3 RT lands on your chosen day.</p>
+        <div class="week" id="weekStrip"></div>
+        <div class="legend">
+          <span><span class="dot"></span> KLOW due</span>
+          <span><span class="dot glpdot"></span> GLP-3 RT due</span>
+          <span><span class="dot filled"></span> Taken</span>
+        </div>
+        <div class="stats" id="statsRow"></div>
+      </section>
+
+      <div class="grid2">
+        <!-- WEIGHT -->
+        <section class="card" aria-labelledby="weightH">
+          <h2 id="weightH">Weight</h2>
+          <div id="weightNow"></div>
+          <div class="chart-wrap" id="weightChart"></div>
+          <form id="weightForm">
+            <div class="form-row">
+              <div class="field">
+                <label for="wInput">Weight (lb)</label>
+                <input id="wInput" type="number" inputmode="decimal" step="0.1" min="50" max="1000" placeholder="e.g. 212.4" required />
+              </div>
+              <div class="field">
+                <label for="wDate">Date</label>
+                <input id="wDate" type="date" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field grow2">
+                <label for="wNote">Note (optional)</label>
+                <input id="wNote" type="text" placeholder="Morning, before breakfast…" maxlength="120" />
+              </div>
+            </div>
+            <div class="form-row">
+              <button class="btn" type="submit" style="flex:1">Log weight</button>
+            </div>
+          </form>
+          <p class="muted small" style="margin-top:10px">Tip: weigh at the same time of day — first thing in the morning gives the cleanest trend.</p>
+        </section>
+
+        <!-- NEXT SITE -->
+        <section class="card" aria-labelledby="siteH">
+          <h2 id="siteH">Injection site rotation</h2>
+          <p class="muted small">Rotating sites helps avoid sore, overused spots. Your suggested next site is highlighted.</p>
+          <div class="site-grid" id="siteGrid"></div>
+          <h3 style="margin-top:16px">How you're feeling</h3>
+          <p class="muted small">A quick daily check-in — handy to spot patterns next to shot days.</p>
+          <form id="feelForm">
+            <div class="form-row">
+              <div class="field">
+                <label for="fAppetite">Appetite</label>
+                <select id="fAppetite">
+                  <option value="">—</option>
+                  <option>Low</option>
+                  <option>Normal</option>
+                  <option>High</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="fEnergy">Energy</label>
+                <select id="fEnergy">
+                  <option value="">—</option>
+                  <option>Low</option>
+                  <option>Okay</option>
+                  <option>Good</option>
+                  <option>Great</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="fNausea">Nausea</label>
+                <select id="fNausea">
+                  <option value="">—</option>
+                  <option>None</option>
+                  <option>Mild</option>
+                  <option>Moderate</option>
+                  <option>Bad</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field grow2">
+                <label for="fNote">Note (optional)</label>
+                <input id="fNote" type="text" placeholder="Anything else worth remembering…" maxlength="140" />
+              </div>
+            </div>
+            <div class="form-row">
+              <button class="btn ghost" type="submit" style="flex:1">Save today's check-in</button>
+            </div>
+          </form>
+          <div id="feelToday"></div>
+        </section>
+      </div>
+
+      <!-- LOG A SHOT MANUALLY -->
+      <section class="card" aria-labelledby="manualH">
+        <h2 id="manualH">Log a shot for another day</h2>
+        <p class="muted small">Forgot to tap on the day? Backfill it here — pick the shot, the date, and where it went.</p>
+        <form id="manualForm">
+          <div class="form-row">
+            <div class="field">
+              <label for="mMed">Shot</label>
+              <select id="mMed">
+                <option value="klow">KLOW Blend</option>
+                <option value="glp">GLP-3 RT</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="mDate">Date</label>
+              <input id="mDate" type="date" />
+            </div>
+            <div class="field">
+              <label for="mSite">Site</label>
+              <select id="mSite"></select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field grow2">
+              <label for="mNote">Note (optional)</label>
+              <input id="mNote" type="text" placeholder="Dose, how it felt…" maxlength="120" />
+            </div>
+            <div class="field" style="flex:0 1 auto; justify-content:flex-end">
+              <label aria-hidden="true">&nbsp;</label>
+              <button class="btn quiet" type="submit">Add shot</button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- HISTORY -->
+      <section class="card" aria-labelledby="histH">
+        <div class="section-head">
+          <h2 id="histH">History</h2>
+          <button class="btn quiet small-btn no-print" id="undoBtn" type="button" hidden>Undo last entry</button>
+        </div>
+        <div id="historyBox"></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <details class="card no-print">
+        <summary>Settings</summary>
+        <div class="form-row">
+          <div class="field">
+            <label for="sStart">Regimen start date</label>
+            <input id="sStart" type="date" />
+          </div>
+          <div class="field">
+            <label for="sGoal">Goal weight (lb, optional)</label>
+            <input id="sGoal" type="number" inputmode="decimal" step="0.1" min="50" max="1000" placeholder="e.g. 195" />
+          </div>
+        </div>
+        <p style="margin-top:14px"><strong style="font-size:.9rem">GLP-3 RT day of the week</strong><br />
+        <span class="muted small">One shot a week — pick the day that suits you. KLOW stays every other day, counted from your start date.</span></p>
+        <div class="daypick" id="glpDayPick" role="group" aria-label="GLP-3 RT day of week"></div>
+        <div class="form-row" style="margin-top:16px">
+          <button class="btn" id="saveSettings" type="button">Save settings</button>
+        </div>
+        <p class="muted small" style="margin-top:12px">Your schedule as you described it: KLOW every other day (about 3× a week) and GLP-3 RT once a week. If your provider gave you different days or doses, match the app to them here — and it's worth a quick confirm with them since you weren't 100% sure.</p>
+      </details>
+
+      <!-- BACKUP -->
+      <details class="card no-print">
+        <summary>Backup &amp; phone install</summary>
+        <p class="muted small" style="margin-top:8px">Download a backup file to keep your log safe, and bring it back anytime with Import. The spreadsheet export is handy to show your provider. Printing this page from your browser gives a clean summary too.</p>
+        <div class="form-row">
+          <button class="btn quiet" id="exportJson" type="button">Download backup (.json)</button>
+          <button class="btn quiet" id="exportCsv" type="button">Export spreadsheet (.csv)</button>
+          <label class="btn quiet" for="importFile" style="cursor:pointer">Import backup</label>
+          <input id="importFile" type="file" accept=".json,application/json" hidden />
+        </div>
+        <h3 style="margin-top:18px">Put it on your phone like an app</h3>
+        <p class="muted small">On your Samsung (Chrome): open this page, tap the <strong>⋮ menu</strong>, then <strong>“Add to Home screen”</strong> (or “Install app”). It'll sit on your home screen next to your other apps and open full-screen. On iPhone (Safari): tap <strong>Share</strong>, then <strong>“Add to Home Screen.”</strong></p>
+      </details>
+
+      <div class="print-summary" id="printSummary"></div>
+
+      <footer>
+        Personal log only — not medical advice. Follow the dosing your provider prescribed;<br />
+        if a dose is missed or you're unsure, check with them rather than doubling up.
+      </footer>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ---------------- State (in-memory for this session; use Backup to keep it) ---------------- */
+        var SITES = ["Abdomen — left", "Abdomen — right", "Thigh — left", "Thigh — right", "Upper arm — left", "Upper arm — right", "Glute — left", "Glute — right"];
+        var DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        var DOW_S = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+        var state = {
+          startDate: "2026-12-02",   /* Wednesday, Dec 2, 2026 — the day Dusty started */
+          glpDay: 3,                 /* Wednesday (JS getDay) — pickable in Settings */
+          goalWeight: "",
+          doses: [],                 /* {id, med:'klow'|'glp', date, time, site, note} */
+          weights: [],               /* {id, date, lbs, note} */
+          feels: []                  /* {id, date, appetite, energy, nausea, note} */
+        };
+        var lastAction = null; /* for undo */
+
+        /* ---------------- Date helpers (local, YYYY-MM-DD) ---------------- */
+        function pad(n) { return (n < 10 ? "0" : "") + n; }
+        function toKey(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+        function todayKey() { return toKey(new Date()); }
+        function parseKey(k) { var p = k.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+        function addDays(k, n) { var d = parseKey(k); d.setDate(d.getDate() + n); return toKey(d); }
+        function diffDays(a, b) { /* b - a in whole days */
+          var ms = parseKey(b).getTime() - parseKey(a).getTime();
+          return Math.round(ms / 86400000);
+        }
+        function fmtLong(k) {
+          var d = parseKey(k);
+          return DOW[d.getDay()] + ", " + d.toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" });
+        }
+        function fmtShort(k) {
+          var d = parseKey(k);
+          return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        }
+        function nowTime() {
+          var d = new Date();
+          var h = d.getHours(), m = d.getMinutes(), ap = h >= 12 ? "PM" : "AM";
+          h = h % 12 || 12;
+          return h + ":" + pad(m) + " " + ap;
+        }
+        function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+        function esc(s) {
+          return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+
+        /* ---------------- Schedule logic ---------------- */
+        function isKlowDue(k) {
+          if (k < state.startDate) return false;
+          return diffDays(state.startDate, k) % 2 === 0;
+        }
+        function isGlpDue(k) {
+          if (k < state.startDate) return false;
+          return parseKey(k).getDay() === state.glpDay;
+        }
+        function doseOn(med, k) {
+          for (var i = 0; i < state.doses.length; i++) {
+            if (state.doses[i].med === med && state.doses[i].date === k) return state.doses[i];
+          }
+          return null;
+        }
+        function nextDue(med, fromKey) {
+          for (var i = 0; i < 370; i++) {
+            var k = addDays(fromKey, i);
+            var due = med === "klow" ? isKlowDue(k) : isGlpDue(k);
+            if (due && !doseOn(med, k)) return k;
+          }
+          return null;
+        }
+        function suggestedSite(med) {
+          var mine = state.doses.filter(function (d) { return d.med === med && d.site; });
+          if (!mine.length) return SITES[0];
+          var last = mine[mine.length - 1].site;
+          var idx = SITES.indexOf(last);
+          return SITES[(idx + 1) % SITES.length];
+        }
+
+        /* ---------------- Stats ---------------- */
+        function computeStats() {
+          var t = todayKey();
+          var daysOn = Math.max(0, diffDays(state.startDate, t)) + (t >= state.startDate ? 1 : 0);
+          var due = 0, taken = 0;
+          if (t >= state.startDate) {
+            var k = state.startDate;
+            while (k <= t) {
+              if (isKlowDue(k)) { due++; if (doseOn("klow", k)) taken++; }
+              if (isGlpDue(k)) { due++; if (doseOn("glp", k)) taken++; }
+              k = addDays(k, 1);
+            }
+          }
+          /* streak: consecutive scheduled doses taken, walking back from today */
+          var streak = 0;
+          if (t >= state.startDate) {
+            var slots = [];
+            var kk = state.startDate;
+            while (kk <= t) {
+              if (isKlowDue(kk)) slots.push({ med: "klow", date: kk });
+              if (isGlpDue(kk)) slots.push({ med: "glp", date: kk });
+              kk = addDays(kk, 1);
+            }
+            for (var i = slots.length - 1; i >= 0; i--) {
+              if (doseOn(slots[i].med, slots[i].date)) streak++;
+              else if (slots[i].date === t) continue; /* today not over yet */
+              else break;
+            }
+          }
+          return { daysOn: daysOn, due: due, taken: taken, streak: streak, total: state.doses.length };
+        }
+
+        /* ---------------- Rendering ---------------- */
+        var $ = function (id) { return document.getElementById(id); };
+
+        function doseCardHTML(med, k) {
+          var isKlow = med === "klow";
+          var name = isKlow ? "KLOW Blend" : "GLP-3 RT";
+          var desc = isKlow ? "Every other day" : "Once a week · " + DOW[state.glpDay] + "s";
+          var taken = doseOn(med, k);
+          var dueToday = k === todayKey() && (isKlow ? isKlowDue(k) : isGlpDue(k));
+          var next = nextDue(med, todayKey());
+          var badge, body = "";
+          if (taken) {
+            badge = '<span class="badge done">✓ Taken</span>';
+            body = '<p class="taken-note">Taken ' + esc(fmtShort(taken.date)) + (taken.time ? " at " + esc(taken.time) : "") +
+              (taken.site ? " · " + esc(taken.site) : "") + '</p>' +
+              (taken.note ? '<p class="muted small">' + esc(taken.note) + '</p>' : "") +
+              '<div class="dose-controls"><button class="btn quiet small-btn" data-undo-dose="' + taken.id + '" type="button">Undo</button></div>';
+          } else {
+            badge = dueToday ? '<span class="badge due">Due today</span>' : '<span class="badge later">Next: ' + esc(next ? fmtShort(next) : "—") + '</span>';
+            var sugg = suggestedSite(med);
+            var opts = SITES.map(function (s) {
+              return '<option' + (s === sugg ? " selected" : "") + '>' + esc(s) + "</option>";
+            }).join("");
+            body =
+              '<div class="dose-controls">' +
+                '<select id="site-' + med + '" aria-label="Injection site for ' + name + '">' + opts + "</select>" +
+                '<input type="text" id="note-' + med + '" placeholder="Note (optional)" maxlength="120" aria-label="Note for ' + name + '" />' +
+              "</div>" +
+              '<div class="dose-controls">' +
+                '<button class="btn' + (isKlow ? "" : " glp-btn") + '" data-mark="' + med + '" type="button" style="flex:1">✓ Mark ' + name + ' as taken</button>' +
+              "</div>" +
+              '<p class="muted tiny">Suggested site: ' + esc(sugg) + ' (rotates each time). Marks it for today' + (dueToday ? "" : " — it's not scheduled today, but you can still log it") + ".</p>";
+          }
+          return '<div class="dose ' + (isKlow ? "klow" : "glp") + '">' +
+            '<div class="dose-top"><div><div class="dose-name">' + name + '</div><div class="dose-desc">' + desc + "</div></div>" + badge + "</div>" +
+            body + "</div>";
+        }
+
+        function renderToday() {
+          var t = todayKey();
+          $("todayLine").textContent = fmtLong(t);
+          $("todayDateLabel").textContent = fmtShort(t);
+          var html = "";
+          if (t < state.startDate) {
+            html = '<div class="empty">Your regimen starts ' + esc(fmtLong(state.startDate)) + " — nothing due yet. You can still log a shot below if you start early.</div>";
+          }
+          html += doseCardHTML("klow", t);
+          html += doseCardHTML("glp", t);
+          $("todayDoses").innerHTML = html;
+
+          /* Backfill nudge for the start date if it passed unlogged */
+          var bf = "";
+          if (state.startDate < t && isKlowDue(state.startDate) && !doseOn("klow", state.startDate)) {
+            bf = '<div class="empty" style="text-align:left">You started on <strong>' + esc(fmtShort(state.startDate)) + '</strong>. If you took your first KLOW that day, log it so your streak and every-other-day count stay right:' +
+              '<div class="dose-controls" style="margin-top:10px"><button class="btn quiet small-btn" id="bfKlow" type="button">Log KLOW on ' + esc(fmtShort(state.startDate)) + "</button></div></div>";
+          }
+          $("backfillBox").innerHTML = bf;
+          var bfBtn = $("bfKlow");
+          if (bfBtn) bfBtn.addEventListener("click", function () {
+            addDose("klow", state.startDate, "", suggestedSite("klow"), "");
+          });
+
+          document.querySelectorAll("[data-mark]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var med = b.getAttribute("data-mark");
+              var site = ($("site-" + med) || {}).value || "";
+              var note = (($("note-" + med) || {}).value || "").trim();
+              addDose(med, todayKey(), nowTime(), site, note);
+            });
+          });
+          document.querySelectorAll("[data-undo-dose]").forEach(function (b) {
+            b.addEventListener("click", function () { removeDose(b.getAttribute("data-undo-dose")); });
+          });
+        }
+
+        function renderWeek() {
+          var t = todayKey();
+          /* week containing today, Monday-first */
+          var dow = parseKey(t).getDay(); /* 0 Sun */
+          var mondayOffset = -((dow + 6) % 7);
+          var html = "";
+          for (var i = 0; i < 7; i++) {
+            var k = addDays(t, mondayOffset + i);
+            var d = parseKey(k);
+            var kDue = isKlowDue(k), gDue = isGlpDue(k);
+            var kTaken = doseOn("klow", k), gTaken = doseOn("glp", k);
+            var past = k < t;
+            html += '<div class="day' + (k === t ? " today" : "") + '">' +
+              '<div class="dow">' + DOW_S[d.getDay()] + '</div>' +
+              '<div class="dnum">' + d.getDate() + '</div>' +
+              '<div class="dots">' +
+                (kDue ? '<span class="dot' + (kTaken ? " filled" : past ? " missed" : "") + '"></span>' : "") +
+                (gDue ? '<span class="dot glpdot' + (gTaken ? " filled" : past ? " missed" : "") + '"></span>' : "") +
+              "</div></div>";
+          }
+          $("weekStrip").innerHTML = html;
+
+          var s = computeStats();
+          var pct = s.due ? Math.round((s.taken / s.due) * 100) : 100;
+          $("statsRow").innerHTML =
+            statBox(s.daysOn, "Days on regimen") +
+            statBox(s.total, "Shots logged") +
+            statBox(pct + "%", "On-schedule (" + s.taken + "/" + s.due + ")") +
+            statBox(s.streak, "Dose streak");
+          $("chipDay").innerHTML = "Day <b>" + s.daysOn + "</b> of your regimen";
+          $("chipWeek").innerHTML = "Week <b>" + (s.daysOn ? Math.floor((s.daysOn - 1) / 7) + 1 : 0) + "</b>";
+          $("chipStreak").textContent = "🔥 " + s.streak + (s.streak === 1 ? " dose" : " doses") + " in a row";
+        }
+        function statBox(v, l) { return '<div class="stat"><div class="num">' + v + '</div><div class="lbl">' + l + "</div></div>"; }
+
+        function renderWeight() {
+          var box = $("weightNow"), chart = $("weightChart");
+          if (!state.weights.length) {
+            box.innerHTML = '<div class="empty">No weigh-ins yet. Step on the scale and log your first one — that becomes your starting weight.</div>';
+            chart.innerHTML = "";
+            return;
+          }
+          var sorted = state.weights.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+          var first = sorted[0], last = sorted[sorted.length - 1];
+          var diff = Math.round((last.lbs - first.lbs) * 10) / 10;
+          var diffTxt = sorted.length > 1
+            ? '<span class="delta ' + (diff < 0 ? "down" : diff > 0 ? "up" : "") + '">' + (diff > 0 ? "▲ +" : diff < 0 ? "▼ " : "") + diff.toFixed(1) + " lb since " + esc(fmtShort(first.date)) + "</span>"
+            : '<span class="muted small">Starting weight — log another weigh-in to see your trend.</span>';
+          var goalTxt = "";
+          if (state.goalWeight) {
+            var g = parseFloat(state.goalWeight);
+            var toGo = Math.round((last.lbs - g) * 10) / 10;
+            goalTxt = '<p class="muted small" style="margin-top:4px">Goal: ' + g.toFixed(1) + " lb" + (toGo > 0 ? " · " + toGo.toFixed(1) + " lb to go" : toGo <= 0 ? " · reached 🎉" : "") + "</p>";
+          }
+          box.innerHTML = '<div class="weight-now"><span class="big">' + last.lbs.toFixed(1) + '</span><span class="muted" style="font-weight:600">lb · ' + esc(fmtShort(last.date)) + "</span></div>" +
+            '<div style="margin-top:4px">' + diffTxt + "</div>" + goalTxt;
+
+          if (sorted.length < 2) { chart.innerHTML = ""; return; }
+          /* hand-built SVG line chart */
+          var W = 640, H = 190, PL = 44, PR = 12, PT = 14, PB = 26;
+          var vals = sorted.map(function (w) { return w.lbs; });
+          var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+          if (max - min < 4) { var mid = (max + min) / 2; min = mid - 2; max = mid + 2; }
+          var padV = (max - min) * 0.15; min -= padV; max += padV;
+          var t0 = parseKey(sorted[0].date).getTime(), t1 = parseKey(sorted[sorted.length - 1].date).getTime();
+          if (t1 === t0) t1 = t0 + 86400000;
+          function X(w) { return PL + ((parseKey(w.date).getTime() - t0) / (t1 - t0)) * (W - PL - PR); }
+          function Y(v) { return PT + (1 - (v - min) / (max - min)) * (H - PT - PB); }
+          var pts = sorted.map(function (w) { return X(w).toFixed(1) + "," + Y(w.lbs).toFixed(1); }).join(" ");
+          var grid = "";
+          for (var gi = 0; gi <= 3; gi++) {
+            var gv = min + ((max - min) * gi) / 3, gy = Y(gv);
+            grid += '<line x1="' + PL + '" y1="' + gy + '" x2="' + (W - PR) + '" y2="' + gy + '" stroke="var(--line)" stroke-width="1"/>' +
+              '<text x="' + (PL - 6) + '" y="' + (gy + 4) + '" text-anchor="end" font-size="11" fill="var(--ink-2)">' + gv.toFixed(0) + "</text>";
+          }
+          var dots = sorted.map(function (w) {
+            return '<circle cx="' + X(w).toFixed(1) + '" cy="' + Y(w.lbs).toFixed(1) + '" r="4" fill="var(--teal)"><title>' + esc(fmtShort(w.date)) + ": " + w.lbs.toFixed(1) + " lb</title></circle>";
+          }).join("");
+          var goalLine = "";
+          if (state.goalWeight) {
+            var gy2 = Y(parseFloat(state.goalWeight));
+            if (gy2 > PT && gy2 < H - PB) {
+              goalLine = '<line x1="' + PL + '" y1="' + gy2 + '" x2="' + (W - PR) + '" y2="' + gy2 + '" stroke="var(--amber-dot)" stroke-width="1.5" stroke-dasharray="5 4"/>' +
+                '<text x="' + (W - PR) + '" y="' + (gy2 - 5) + '" text-anchor="end" font-size="11" fill="var(--amber)" font-weight="700">goal</text>';
+            }
+          }
+          chart.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Weight trend chart">' + grid + goalLine +
+            '<polyline points="' + pts + '" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>' + dots +
+            '<text x="' + PL + '" y="' + (H - 6) + '" font-size="11" fill="var(--ink-2)">' + esc(fmtShort(sorted[0].date)) + "</text>" +
+            '<text x="' + (W - PR) + '" y="' + (H - 6) + '" text-anchor="end" font-size="11" fill="var(--ink-2)">' + esc(fmtShort(sorted[sorted.length - 1].date)) + "</text></svg>";
+        }
+
+        function renderSites() {
+          var nextK = suggestedSite("klow");
+          $("siteGrid").innerHTML = SITES.map(function (s) {
+            var used = state.doses.some(function (d) { return d.site === s; });
+            return '<span class="site-pill' + (s === nextK ? " next" : "") + '">' + esc(s) + (s === nextK ? " · next up" : used ? " · used" : "") + "</span>";
+          }).join("");
+          var f = state.feels.filter(function (x) { return x.date === todayKey(); })[0];
+          $("feelToday").innerHTML = f
+            ? '<p class="small" style="margin-top:10px"><strong>Today:</strong> Appetite ' + esc(f.appetite || "—") + " · Energy " + esc(f.energy || "—") + " · Nausea " + esc(f.nausea || "—") + (f.note ? " · " + esc(f.note) : "") + "</p>"
+            : "";
+        }
+
+        function renderHistory() {
+          var items = [];
+          state.doses.forEach(function (d) { items.push({ kind: "dose", date: d.date, data: d }); });
+          state.weights.forEach(function (w) { items.push({ kind: "weight", date: w.date, data: w }); });
+          state.feels.forEach(function (f) { items.push({ kind: "feel", date: f.date, data: f }); });
+          items.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+          var box = $("historyBox");
+          if (!items.length) {
+            box.innerHTML = '<div class="empty">Nothing logged yet. Your shots, weigh-ins, and check-ins will show up here.</div>';
+            return;
+          }
+          box.innerHTML = '<ul class="hist">' + items.slice(0, 60).map(function (it) {
+            var d = it.data, mark, title, meta;
+            if (it.kind === "dose") {
+              var isK = d.med === "klow";
+              mark = '<span class="mark ' + (isK ? "k" : "g") + '">' + (isK ? "K" : "G") + "</span>";
+              title = (isK ? "KLOW Blend" : "GLP-3 RT") + " — taken";
+              meta = fmtLong(d.date) + (d.time ? " · " + d.time : "") + (d.site ? " · " + d.site : "") + (d.note ? " · " + d.note : "");
+            } else if (it.kind === "weight") {
+              mark = '<span class="mark w">⚖</span>';
+              title = d.lbs.toFixed(1) + " lb";
+              meta = fmtLong(d.date) + (d.note ? " · " + d.note : "");
+            } else {
+              mark = '<span class="mark w">✎</span>';
+              title = "Daily check-in";
+              meta = fmtLong(d.date) + " · Appetite " + (d.appetite || "—") + " · Energy " + (d.energy || "—") + " · Nausea " + (d.nausea || "—") + (d.note ? " · " + d.note : "");
+            }
+            return "<li>" + mark + '<div class="body"><div class="title">' + esc(title) + '</div><div class="meta">' + esc(meta) + '</div></div>' +
+              '<button class="del" data-del="' + it.kind + ":" + d.id + '" type="button" aria-label="Delete entry">Delete</button></li>';
+          }).join("") + "</ul>";
+          box.querySelectorAll("[data-del]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var parts = b.getAttribute("data-del").split(":");
+              deleteEntry(parts[0], parts[1]);
+            });
+          });
+        }
+
+        function renderAll() {
+          renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderPrint(); renderWidget();
+          $("undoBtn").hidden = !lastAction;
+        }
+
+        function renderPrint() {
+          var s = computeStats();
+          var sorted = state.weights.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+          var wTxt = sorted.length
+            ? "Weight: " + sorted[0].lbs.toFixed(1) + " lb on " + fmtShort(sorted[0].date) + (sorted.length > 1 ? " → " + sorted[sorted.length - 1].lbs.toFixed(1) + " lb on " + fmtShort(sorted[sorted.length - 1].date) : "")
+            : "No weigh-ins logged yet.";
+          $("printSummary").innerHTML = "<h2>Shot &amp; Weight Tracker — summary</h2><p>Started " + esc(fmtLong(state.startDate)) +
+            " · Day " + s.daysOn + " · " + s.total + " shots logged · On-schedule " + s.taken + "/" + s.due + "</p><p>" + esc(wTxt) + "</p>";
+        }
+
+        function renderWidget() {
+          var t = todayKey();
+          var sz = document.documentElement.dataset.hatchSize || "";
+          $("wDate").textContent = (sz === "small" || sz === "watch" || sz === "watch_round")
+            ? DOW_S[parseKey(t).getDay()] + ", " + fmtShort(t)
+            : fmtLong(t);
+          var kDue = isKlowDue(t), gDue = isGlpDue(t);
+          var kT = doseOn("klow", t), gT = doseOn("glp", t);
+          var main;
+          if (t < state.startDate) main = "Starts " + fmtShort(state.startDate);
+          else if ((kDue && !kT) || (gDue && !gT)) {
+            var dueList = [];
+            if (kDue && !kT) dueList.push("KLOW");
+            if (gDue && !gT) dueList.push("GLP-3 RT");
+            main = dueList.join(" + ") + " due today";
+          } else if (kDue || gDue) main = "All shots done today ✓";
+          else main = "No shots due today";
+          $("wMain").textContent = main;
+          var nk = nextDue("klow", t), ng = nextDue("glp", t);
+          $("wNext").textContent = "Next KLOW: " + (nk ? (nk === t ? "today" : fmtShort(nk)) : "—") + " · Next GLP-3 RT: " + (ng ? (ng === t ? "today" : fmtShort(ng)) : "—");
+          var s = computeStats();
+          $("wPills").innerHTML = '<span class="w-pill">Day ' + s.daysOn + "</span>" +
+            '<span class="w-pill">🔥 ' + s.streak + " streak</span>" +
+            '<span class="w-pill glp">' + s.total + " shots logged</span>";
+          var sorted = state.weights.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+          $("wWeight").textContent = sorted.length ? "Latest weight: " + sorted[sorted.length - 1].lbs.toFixed(1) + " lb (" + fmtShort(sorted[sorted.length - 1].date) + ")" : "No weigh-ins yet";
+        }
+
+        /* ---------------- Actions ---------------- */
+        var toastTimer = null;
+        function toast(msg, withUndo) {
+          var el = $("toast");
+          el.innerHTML = esc(msg) + (withUndo ? '<button type="button" id="toastUndo">Undo</button>' : "");
+          el.classList.add("show");
+          if (withUndo) $("toastUndo").addEventListener("click", function () { undoLast(); hideToast(); });
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(hideToast, 4200);
+        }
+        function hideToast() { $("toast").classList.remove("show"); }
+
+        function addDose(med, date, time, site, note) {
+          if (doseOn(med, date)) { toast((med === "klow" ? "KLOW" : "GLP-3 RT") + " is already logged for " + fmtShort(date) + "."); return; }
+          var d = { id: uid(), med: med, date: date, time: time || "", site: site || "", note: note || "" };
+          state.doses.push(d);
+          lastAction = { type: "dose-add", id: d.id };
+          toast((med === "klow" ? "KLOW Blend" : "GLP-3 RT") + " marked taken ✓", true);
+          renderAll();
+        }
+        function removeDose(id) {
+          var idx = state.doses.findIndex(function (d) { return d.id === id; });
+          if (idx < 0) return;
+          var removed = state.doses.splice(idx, 1)[0];
+          lastAction = { type: "dose-remove", item: removed };
+          toast("Shot un-marked.", true);
+          renderAll();
+        }
+        function deleteEntry(kind, id) {
+          var arr = kind === "dose" ? state.doses : kind === "weight" ? state.weights : state.feels;
+          var idx = arr.findIndex(function (x) { return x.id === id; });
+          if (idx < 0) return;
+          var removed = arr.splice(idx, 1)[0];
+          lastAction = { type: kind + "-remove", item: removed };
+          toast("Entry deleted.", true);
+          renderAll();
+        }
+        function undoLast() {
+          if (!lastAction) return;
+          var a = lastAction; lastAction = null;
+          if (a.type === "dose-add") state.doses = state.doses.filter(function (d) { return d.id !== a.id; });
+          else if (a.type === "dose-remove") state.doses.push(a.item);
+          else if (a.type === "weight-add") state.weights = state.weights.filter(function (w) { return w.id !== a.id; });
+          else if (a.type === "weight-remove") state.weights.push(a.item);
+          else if (a.type === "feel-add") state.feels = state.feels.filter(function (f) { return f.id !== a.id; });
+          else if (a.type === "feel-remove") state.feels.push(a.item);
+          toast("Undone.");
+          renderAll();
+        }
+
+        /* ---------------- Wire up forms ---------------- */
+        /* site selects */
+        $("mSite").innerHTML = SITES.map(function (s) { return "<option>" + esc(s) + "</option>"; }).join("");
+        $("wDate").value = todayKey();
+        $("mDate").value = todayKey();
+        $("mDate").max = todayKey();
+        $("wDate").max = todayKey();
+
+        $("weightForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var v = parseFloat($("wInput").value);
+          if (!v || v < 50 || v > 1000) { toast("Enter a weight between 50 and 1000 lb."); return; }
+          var w = { id: uid(), date: $("wDate").value || todayKey(), lbs: Math.round(v * 10) / 10, note: $("wNote").value.trim() };
+          state.weights.push(w);
+          lastAction = { type: "weight-add", id: w.id };
+          $("wInput").value = ""; $("wNote").value = "";
+          toast("Weight logged: " + w.lbs.toFixed(1) + " lb ✓", true);
+          renderAll();
+        });
+
+        $("manualForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          addDose($("mMed").value, $("mDate").value || todayKey(), "", $("mSite").value, $("mNote").value.trim());
+          $("mNote").value = "";
+        });
+
+        $("feelForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var t = todayKey();
+          state.feels = state.feels.filter(function (f) { return f.date !== t; });
+          var f = { id: uid(), date: t, appetite: $("fAppetite").value, energy: $("fEnergy").value, nausea: $("fNausea").value, note: $("fNote").value.trim() };
+          state.feels.push(f);
+          lastAction = { type: "feel-add", id: f.id };
+          $("fNote").value = "";
+          toast("Check-in saved ✓", true);
+          renderAll();
+        });
+
+        $("undoBtn").addEventListener("click", undoLast);
+
+        /* ---------------- Settings ---------------- */
+        function renderSettings() {
+          $("sStart").value = state.startDate;
+          $("sGoal").value = state.goalWeight;
+          $("glpDayPick").innerHTML = DOW.map(function (d, i) {
+            return '<button type="button" data-glpday="' + i + '" class="' + (i === state.glpDay ? "on" : "") + '">' + DOW_S[i] + "</button>";
+          }).join("");
+          $("glpDayPick").querySelectorAll("[data-glpday]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              state.glpDay = +b.getAttribute("data-glpday");
+              renderSettings(); renderAll();
+            });
+          });
+        }
+        $("saveSettings").addEventListener("click", function () {
+          var v = $("sStart").value;
+          if (v) state.startDate = v;
+          state.goalWeight = $("sGoal").value;
+          toast("Settings saved ✓");
+          renderAll();
+        });
+
+        /* ---------------- Backup / export / import ---------------- */
+        function download(name, text, type) {
+          var blob = new Blob([text], { type: type });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url; a.download = name;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 800);
+        }
+        $("exportJson").addEventListener("click", function () {
+          download("shot-weight-backup-" + todayKey() + ".json", JSON.stringify(state, null, 2), "application/json");
+          toast("Backup downloaded ✓");
+        });
+        $("exportCsv").addEventListener("click", function () {
+          var rows = [["type", "date", "item", "value", "site", "note"]];
+          state.doses.forEach(function (d) { rows.push(["shot", d.date, d.med === "klow" ? "KLOW Blend" : "GLP-3 RT", "", d.site || "", (d.note || "").replace(/"/g, '""')]); });
+          state.weights.forEach(function (w) { rows.push(["weight", w.date, "Weight", w.lbs.toFixed(1) + " lb", "", (w.note || "").replace(/"/g, '""')]); });
+          state.feels.forEach(function (f) { rows.push(["check-in", f.date, "Appetite " + (f.appetite || "-") + " / Energy " + (f.energy || "-") + " / Nausea " + (f.nausea || "-"), "", "", (f.note || "").replace(/"/g, '""')]); });
+          var csv = rows.map(function (r) { return r.map(function (c) { return '"' + String(c) + '"'; }).join(","); }).join("\n");
+          download("shot-weight-log-" + todayKey() + ".csv", csv, "text/csv");
+          toast("Spreadsheet downloaded ✓");
+        });
+        $("importFile").addEventListener("change", function (e) {
+          var file = e.target.files[0];
+          if (!file) return;
+          var reader = new FileReader();
+          reader.onload = function () {
+            try {
+              var data = JSON.parse(reader.result);
+              if (!data || typeof data !== "object" || !Array.isArray(data.doses) || !Array.isArray(data.weights)) throw new Error("bad file");
+              state.startDate = data.startDate || state.startDate;
+              state.glpDay = typeof data.glpDay === "number" ? data.glpDay : state.glpDay;
+              state.goalWeight = data.goalWeight || "";
+              state.doses = data.doses; state.weights = data.weights; state.feels = Array.isArray(data.feels) ? data.feels : [];
+              lastAction = null;
+              renderSettings(); renderAll();
+              toast("Backup restored ✓");
+            } catch (err) { toast("That file doesn't look like a tracker backup."); }
+          };
+          reader.readAsText(file);
+          e.target.value = "";
+        });
+        renderSettings();
+        renderAll();
+      })();
+    </script>
+  
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

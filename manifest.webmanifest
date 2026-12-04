@@ -1,0 +1,28 @@
+{
+  "name": "Shot & Weight Tracker",
+  "short_name": "Shot Tracker",
+  "description": "Track your weight and your shot schedule \u2014 KLOW every other day, GLP-3 RT weekly \u2014 and mark shots as taken.",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0e7a63",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
