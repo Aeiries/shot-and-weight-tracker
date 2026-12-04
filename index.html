@@ -159,6 +159,11 @@
       }
       .dose.klow { background: var(--blue-soft); border-color: transparent; }
       .dose.glp { background: var(--amber-soft); border-color: transparent; }
+      .dose.custom { background: color-mix(in srgb, var(--shotc, #1d6fd1) 9%, var(--surface)); border-color: transparent; }
+      .shot-row { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-top: 10px; }
+      .shot-row .sr-top { display: flex; gap: 10px; align-items: flex-start; }
+      .shot-row .sr-name { font-family: "Sora", sans-serif; font-weight: 700; font-size: 1rem; }
+      .shot-row .sr-dot { flex: 0 0 auto; margin-top: 5px; }
       .dose-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
       .dose-name { font-family: "Sora", sans-serif; font-weight: 700; font-size: 1.05rem; }
       .dose-desc { font-size: .86rem; color: var(--ink-2); }
@@ -493,13 +498,9 @@
       <!-- WEEK -->
       <section class="card" aria-labelledby="weekH">
         <h2 id="weekH">Your week</h2>
-        <p class="muted small">KLOW lands every other day from your start date. GLP-3 RT lands on your chosen day.</p>
+        <p class="muted small">Each shot follows its own schedule — every other day, weekly, monthly, or one-time. Add or change shots under <strong>Your shots</strong> below.</p>
         <div class="week" id="weekStrip"></div>
-        <div class="legend">
-          <span><span class="dot"></span> KLOW due</span>
-          <span><span class="dot glpdot"></span> GLP-3 RT due</span>
-          <span><span class="dot filled"></span> Taken</span>
-        </div>
+        <div class="legend" id="weekLegend"></div>
         <div class="stats" id="statsRow"></div>
       </section>
 
@@ -555,6 +556,59 @@
           <div id="feelToday"></div>
         </section>
 
+      <!-- YOUR SHOTS -->
+      <section class="card" aria-labelledby="shotsManageH">
+        <h2 id="shotsManageH">Your shots</h2>
+        <p class="muted small">Tracking a shot that isn't listed? Add it here — any injection or vaccine can be tracked: another weekly shot, a monthly B12, a one-time flu shot. Give it a name, pick how often it happens, and it gets its own card above, its own dots on the week strip and calendar, and a place in your history.</p>
+        <p class="small" style="margin-top:12px"><strong>Quick add</strong> — tap one to fill the form, adjust anything, then Add:</p>
+        <div class="daypick" id="shotPresets"></div>
+        <form id="shotForm" style="margin-top:14px">
+          <div class="form-row">
+            <div class="field grow2">
+              <label for="aShotName">Shot name</label>
+              <input id="aShotName" type="text" placeholder="e.g. Vitamin B12, Flu shot…" maxlength="60" />
+            </div>
+            <div class="field">
+              <label for="aShotDose">Dose (optional)</label>
+              <input id="aShotDose" type="text" placeholder="e.g. 1000 mcg, 0.5 mL" maxlength="40" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="aShotKind">How often</label>
+              <select id="aShotKind">
+                <option value="interval">Every N days</option>
+                <option value="weekly">Once a week</option>
+                <option value="monthly">Once a month</option>
+                <option value="once">One-time (vaccines, single shots)</option>
+              </select>
+            </div>
+            <div class="field" id="aEveryWrap">
+              <label for="aShotEvery">Days between shots</label>
+              <input id="aShotEvery" type="number" inputmode="numeric" min="1" max="90" step="1" value="7" />
+            </div>
+            <div class="field" id="aDomWrap" hidden>
+              <label for="aShotDom">Day of the month</label>
+              <input id="aShotDom" type="number" inputmode="numeric" min="1" max="31" step="1" value="1" />
+            </div>
+            <div class="field">
+              <label for="aShotStart" id="aShotStartLbl">First shot date</label>
+              <input id="aShotStart" type="date" />
+            </div>
+          </div>
+          <div id="aDowWrap" hidden>
+            <p class="small muted" style="margin-top:4px">Which day of the week?</p>
+            <div class="daypick" id="aShotDow"></div>
+          </div>
+          <div class="form-row">
+            <button class="btn" type="submit" id="aShotSubmit" style="flex:1">Add shot</button>
+            <button class="btn quiet" type="button" id="aShotCancel" hidden>Cancel edit</button>
+          </div>
+          <p class="muted tiny">For a one-time shot, the date is the day you plan to get it — clear the date to just log it whenever it happens. Schedules here are starting points: match them to what your provider prescribed.</p>
+        </form>
+        <div id="shotList"></div>
+      </section>
+
       <!-- LOG A SHOT MANUALLY -->
       <section class="card" aria-labelledby="manualH">
         <h2 id="manualH">Log a shot for another day</h2>
@@ -563,10 +617,7 @@
           <div class="form-row">
             <div class="field">
               <label for="mMed">Shot</label>
-              <select id="mMed">
-                <option value="klow">KLOW Blend</option>
-                <option value="glp">GLP-3 RT</option>
-              </select>
+              <select id="mMed"></select>
             </div>
             <div class="field">
               <label for="mDate">Date</label>
@@ -682,12 +733,7 @@
           <div class="cal-title" id="calTitle"></div>
           <div class="cal-dow" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
           <div class="cal-grid" id="calGrid"></div>
-          <div class="legend">
-            <span><span class="dot"></span> KLOW due</span>
-            <span><span class="dot glpdot"></span> GLP-3 RT due</span>
-            <span><span class="dot filled"></span> Taken</span>
-            <span><span class="dot missed"></span> Missed</span>
-          </div>
+          <div class="legend" id="calLegend"></div>
           <div id="calDetail"></div>
         </section>
       </div><!-- /panelCalendar -->
@@ -914,7 +960,7 @@
           <div class="form-row" style="margin-top:16px">
             <button class="btn" id="saveSettings" type="button">Save settings</button>
           </div>
-          <p class="muted small" style="margin-top:12px">Your schedule as you described it: KLOW every other day (about 3× a week) and GLP-3 RT once a week. If your provider gave you different days or doses, match the app to them here — and it's worth a quick confirm with them since you weren't 100% sure.</p>
+          <p class="muted small" style="margin-top:12px">The start date and the day above drive your two original shots: KLOW every other day (about 3× a week) and GLP-3 RT once a week. Any other shots you track — their names and schedules — are managed under <strong>Your shots</strong> on the Shots tab. If your provider gave you different days or doses, match the app to them — and it's worth a quick confirm with them since you weren't 100% sure.</p>
         </section>
 
         <section class="card">
@@ -1002,7 +1048,11 @@
           startDate: "2026-12-02",   /* Wednesday, Dec 2, 2026 — the day Dusty started */
           glpDay: 3,                 /* Wednesday (JS getDay) — pickable in Settings */
           goalWeight: "180",         /* from Dusty's old weight tracker */
-          doses: [],                 /* {id, med:'klow'|'glp', date, time, site, note} */
+          doses: [],                 /* {id, med (shot id), date, time, site, note, shotName} */
+          shots: [                   /* every shot being tracked — add your own under "Your shots" on the Shots tab */
+            { id: "klow", name: "KLOW Blend", kind: "interval", every: 2, startDate: "2026-12-02", dose: "", color: "#1d6fd1" },
+            { id: "glp", name: "GLP-3 RT", kind: "weekly", dow: 3, startDate: "2026-12-02", dose: "", color: "#e07f13" }
+          ],
           weights: [                 /* imported from Dusty's old weight tracker (screenshots, Dec 3 2026) */
             { id: "seed-w1", date: "2026-10-18", lbs: 224.7, note: "" },
             { id: "seed-w2", date: "2026-11-19", lbs: 227.8, note: "" },
@@ -1320,26 +1370,75 @@
           });
         }
 
-        /* ---------------- Schedule logic ---------------- */
-        function isKlowDue(k) {
-          if (k < state.startDate) return false;
-          return diffDays(state.startDate, k) % 2 === 0;
+        /* ---------------- Schedule logic ----------------
+           Shots are data, not hard-coded: state.shots holds every shot being
+           tracked — the original KLOW Blend and GLP-3 RT, plus anything added
+           under "Your shots" (other injections, vitamin shots, vaccines).
+           Each shot carries its own schedule:
+             kind "interval" — every `every` days from its startDate (1 = daily, 2 = every other day)
+             kind "weekly"   — on weekday `dow`
+             kind "monthly"  — on day-of-month `dom` (months without that day are skipped)
+             kind "once"     — a one-time shot (vaccines); startDate is the planned
+                               date, or "" to just log it whenever it happens */
+        var SHOT_COLORS = ["#1d6fd1", "#e07f13", "#2f9e44", "#d6336c", "#0e9594", "#7048c9", "#c4501b", "#5b7a99"];
+        function shotById(id) {
+          for (var i = 0; i < state.shots.length; i++) if (state.shots[i].id === id) return state.shots[i];
+          return null;
         }
-        function isGlpDue(k) {
-          if (k < state.startDate) return false;
-          return parseKey(k).getDay() === state.glpDay;
+        function shotName(id) {
+          var s = shotById(id);
+          if (s) return s.name;
+          return id === "klow" ? "KLOW Blend" : id === "glp" ? "GLP-3 RT" : "Shot";
         }
+        function shotColor(sh) { return sh && sh.color ? sh.color : "#1d6fd1"; }
+        function ordinalSuffix(n) {
+          if (n % 100 >= 11 && n % 100 <= 13) return "th";
+          switch (n % 10) { case 1: return "st"; case 2: return "nd"; case 3: return "rd"; default: return "th"; }
+        }
+        function scheduleDesc(sh) {
+          if (!sh) return "";
+          if (sh.kind === "weekly") return "Once a week · " + DOW[sh.dow || 0] + "s";
+          if (sh.kind === "monthly") return "Once a month · on the " + (sh.dom || 1) + ordinalSuffix(sh.dom || 1);
+          if (sh.kind === "once") return sh.startDate ? "One-time · planned " + fmtShort(sh.startDate) : "One-time · log it when it happens";
+          var e = sh.every || 1;
+          if (e === 1) return "Every day";
+          if (e === 2) return "Every other day";
+          return "Every " + e + " days";
+        }
+        function isDueShot(sh, k) {
+          if (!sh) return false;
+          if (sh.kind === "once") return !!sh.startDate && k === sh.startDate;
+          if (!sh.startDate || k < sh.startDate) return false;
+          if (sh.kind === "weekly") return parseKey(k).getDay() === (sh.dow || 0);
+          if (sh.kind === "monthly") return parseKey(k).getDate() === (sh.dom || 1);
+          return diffDays(sh.startDate, k) % (sh.every || 1) === 0;
+        }
+        function isKlowDue(k) { return isDueShot(shotById("klow"), k); }
+        function isGlpDue(k) { return isDueShot(shotById("glp"), k); }
         function doseOn(med, k) {
           for (var i = 0; i < state.doses.length; i++) {
             if (state.doses[i].med === med && state.doses[i].date === k) return state.doses[i];
           }
           return null;
         }
-        function nextDue(med, fromKey) {
+        function nextDueShot(sh, fromKey) {
+          if (!sh) return null;
+          if (sh.kind === "once") {
+            return sh.startDate && sh.startDate >= fromKey && !doseOn(sh.id, sh.startDate) ? sh.startDate : null;
+          }
           for (var i = 0; i < 370; i++) {
             var k = addDays(fromKey, i);
-            var due = med === "klow" ? isKlowDue(k) : isGlpDue(k);
-            if (due && !doseOn(med, k)) return k;
+            if (isDueShot(sh, k) && !doseOn(sh.id, k)) return k;
+          }
+          return null;
+        }
+        function firstDueShot(sh, fromKey) {
+          if (!sh) return null;
+          if (sh.kind === "once") return sh.startDate || null;
+          if (!sh.startDate) return null;
+          for (var i = 0; i < 370; i++) {
+            var k = addDays(fromKey, i);
+            if (isDueShot(sh, k)) return k;
           }
           return null;
         }
@@ -1359,8 +1458,9 @@
           if (t >= state.startDate) {
             var k = state.startDate;
             while (k <= t) {
-              if (isKlowDue(k)) { due++; if (doseOn("klow", k)) taken++; }
-              if (isGlpDue(k)) { due++; if (doseOn("glp", k)) taken++; }
+              state.shots.forEach(function (sh) {
+                if (isDueShot(sh, k)) { due++; if (doseOn(sh.id, k)) taken++; }
+              });
               k = addDays(k, 1);
             }
           }
@@ -1370,8 +1470,7 @@
             var slots = [];
             var kk = state.startDate;
             while (kk <= t) {
-              if (isKlowDue(kk)) slots.push({ med: "klow", date: kk });
-              if (isGlpDue(kk)) slots.push({ med: "glp", date: kk });
+              state.shots.forEach(function (sh) { if (isDueShot(sh, kk)) slots.push({ med: sh.id, date: kk }); });
               kk = addDays(kk, 1);
             }
             for (var i = slots.length - 1; i >= 0; i--) {
@@ -1386,13 +1485,15 @@
         /* ---------------- Rendering ---------------- */
         var $ = function (id) { return document.getElementById(id); };
 
-        function doseCardHTML(med, k) {
-          var isKlow = med === "klow";
-          var name = isKlow ? "KLOW Blend" : "GLP-3 RT";
-          var desc = isKlow ? "Every other day" : "Once a week · " + DOW[state.glpDay] + "s";
+        function doseCardHTML(sh, k) {
+          var med = sh.id;
+          var name = sh.name;
+          var desc = scheduleDesc(sh) + (sh.dose ? " · " + esc(sh.dose) : "");
           var taken = doseOn(med, k);
-          var dueToday = k === todayKey() && (isKlow ? isKlowDue(k) : isGlpDue(k));
-          var next = nextDue(med, todayKey());
+          var dueToday = k === todayKey() && isDueShot(sh, k);
+          var next = nextDueShot(sh, todayKey());
+          var cls = med === "klow" ? "klow" : med === "glp" ? "glp" : "custom";
+          var styleAttr = cls === "custom" ? ' style="--shotc:' + esc(shotColor(sh)) + '"' : "";
           var badge, body = "";
           if (taken) {
             badge = '<span class="badge done">✓ Taken</span>';
@@ -1401,24 +1502,47 @@
               (taken.note ? '<p class="muted small">' + esc(taken.note) + '</p>' : "") +
               '<div class="dose-controls"><button class="btn quiet small-btn" data-undo-dose="' + taken.id + '" type="button">Undo</button></div>';
           } else {
-            badge = dueToday ? '<span class="badge due">Due today</span>' : '<span class="badge later">Next: ' + esc(next ? fmtShort(next) : "—") + '</span>';
+            if (dueToday) badge = '<span class="badge due">Due today</span>';
+            else if (sh.kind === "once" && !sh.startDate) badge = '<span class="badge later">Log anytime</span>';
+            else if (sh.kind === "once" && sh.startDate && sh.startDate < todayKey()) badge = '<span class="badge due">Planned ' + esc(fmtShort(sh.startDate)) + '</span>';
+            else badge = '<span class="badge later">Next: ' + esc(next ? fmtShort(next) : "—") + '</span>';
             var sugg = suggestedSite(med);
             var opts = SITES.map(function (s) {
               return '<option' + (s === sugg ? " selected" : "") + '>' + esc(s) + "</option>";
             }).join("");
             body =
               '<div class="dose-controls">' +
-                '<select id="site-' + med + '" aria-label="Injection site for ' + name + '">' + opts + "</select>" +
-                '<input type="text" id="note-' + med + '" placeholder="Note (optional)" maxlength="120" aria-label="Note for ' + name + '" />' +
+                '<select id="site-' + med + '" aria-label="Injection site for ' + esc(name) + '">' + opts + "</select>" +
+                '<input type="text" id="note-' + med + '" placeholder="Note (optional)" maxlength="120" aria-label="Note for ' + esc(name) + '" />' +
               "</div>" +
               '<div class="dose-controls">' +
-                '<button class="btn' + (isKlow ? "" : " glp-btn") + '" data-mark="' + med + '" type="button" style="flex:1">✓ Mark ' + name + ' as taken</button>' +
+                '<button class="btn' + (med === "glp" ? " glp-btn" : "") + '" data-mark="' + med + '" type="button" style="flex:1">✓ Mark ' + esc(name) + ' as taken</button>' +
               "</div>" +
-              '<p class="muted tiny">Suggested site: ' + esc(sugg) + ' (rotates each time). Marks it for today' + (dueToday ? "" : " — it's not scheduled today, but you can still log it") + ".</p>";
+              '<p class="muted tiny">Suggested site: ' + esc(sugg) + ' (rotates each time). Marks it for today' + (dueToday ? "" : sh.kind === "once" ? " — log it whenever you get it; use “Log a shot for another day” below to record one you already had" : " — it's not scheduled today, but you can still log it") + ".</p>";
           }
-          return '<div class="dose ' + (isKlow ? "klow" : "glp") + '">' +
-            '<div class="dose-top"><div><div class="dose-name">' + name + '</div><div class="dose-desc">' + desc + "</div></div>" + badge + "</div>" +
+          return '<div class="dose ' + cls + '"' + styleAttr + '>' +
+            '<div class="dose-top"><div><div class="dose-name">' + esc(name) + '</div><div class="dose-desc">' + desc + "</div></div>" + badge + "</div>" +
             body + "</div>";
+        }
+
+        /* One dot per shot for the week strip / calendar. KLOW keeps the blue
+           circle and GLP-3 RT the amber square; added shots get their color. */
+        function dotHTML(sh, k, past) {
+          var taken = doseOn(sh.id, k);
+          var cls = "dot" + (sh.id === "glp" ? " glpdot" : "") + (taken ? " filled" : past ? " missed" : "");
+          if (sh.id === "klow" || sh.id === "glp") return '<span class="' + cls + '"></span>';
+          var c = esc(shotColor(sh));
+          return '<span class="' + cls + '" style="border-color:' + c + (taken ? ";background:" + c : "") + '"></span>';
+        }
+        function legendHTML(withMissed) {
+          var h = state.shots.map(function (sh) {
+            if (sh.id === "klow") return '<span><span class="dot"></span> ' + esc(sh.name) + " due</span>";
+            if (sh.id === "glp") return '<span><span class="dot glpdot"></span> ' + esc(sh.name) + " due</span>";
+            return '<span><span class="dot" style="border-color:' + esc(shotColor(sh)) + '"></span> ' + esc(sh.name) + " due</span>";
+          }).join("");
+          h += '<span><span class="dot filled"></span> Taken</span>';
+          if (withMissed) h += '<span><span class="dot missed"></span> Missed</span>';
+          return h;
         }
 
         function renderToday() {
@@ -1430,32 +1554,42 @@
           if (t < state.startDate) {
             html = '<div class="empty">Your regimen starts ' + esc(fmtLong(state.startDate)) + " — nothing due yet. You can still log a shot below if you start early.</div>";
           }
-          html += doseCardHTML("klow", t);
-          html += doseCardHTML("glp", t);
+          if (!state.shots.length) {
+            html += '<div class="empty">No shots being tracked yet. Add the shots you take under <strong>Your shots</strong> below — any injection or vaccine can be tracked here.</div>';
+          }
+          state.shots.forEach(function (sh) {
+            if (sh.kind === "once") {
+              /* a one-time shot that's already logged (and not today) is done —
+                 it lives in History; no need to keep its card on Today */
+              var anyDose = state.doses.some(function (d) { return d.med === sh.id; });
+              if (anyDose && !doseOn(sh.id, t)) return;
+            }
+            html += doseCardHTML(sh, t);
+          });
           $("todayDoses").innerHTML = html;
 
-          /* Backfill nudge for the start date: every shot due that day that passed unlogged
-             (KLOW is always due on day 1; GLP-3 RT is too when the start day is its weekly day) */
+          /* Backfill nudge: any shot whose first due date has passed unlogged
+             (each shot counted from its own start date) */
           var bf = "";
-          if (state.startDate < t) {
-            var startMeds = [];
-            if (isKlowDue(state.startDate) && !doseOn("klow", state.startDate)) startMeds.push({ med: "klow", name: "KLOW" });
-            if (isGlpDue(state.startDate) && !doseOn("glp", state.startDate)) startMeds.push({ med: "glp", name: "GLP-3 RT" });
-            if (startMeds.length) {
-              var bfBtns = startMeds.map(function (m) {
-                return '<button class="btn quiet small-btn" data-bf="' + m.med + '" type="button">Log ' + m.name + " on " + esc(fmtShort(state.startDate)) + "</button>";
-              }).join("");
-              bf = '<div class="empty" style="text-align:left">You started on <strong>' + esc(fmtShort(state.startDate)) + '</strong>. If you took ' +
-                (startMeds.length > 1 ? "those shots" : "that shot") + " that day, log " + (startMeds.length > 1 ? "them" : "it") +
-                ' so your streak and schedule counts stay right:' +
-                '<div class="dose-controls" style="margin-top:10px">' + bfBtns + "</div></div>";
-            }
+          var missedFirst = [];
+          state.shots.forEach(function (sh) {
+            var fd = firstDueShot(sh, sh.startDate || state.startDate);
+            if (fd && fd < t && !doseOn(sh.id, fd)) missedFirst.push({ med: sh.id, name: sh.name, date: fd });
+          });
+          if (missedFirst.length) {
+            var bfBtns = missedFirst.map(function (m) {
+              return '<button class="btn quiet small-btn" data-bf="' + m.med + '" data-bfdate="' + m.date + '" type="button">Log ' + esc(m.name) + " on " + esc(fmtShort(m.date)) + "</button>";
+            }).join("");
+            bf = '<div class="empty" style="text-align:left">A first shot came due and isn\'t logged yet. If you took ' +
+              (missedFirst.length > 1 ? "them" : "it") + ', log ' + (missedFirst.length > 1 ? "them" : "it") +
+              ' so your streak and schedule counts stay right:' +
+              '<div class="dose-controls" style="margin-top:10px">' + bfBtns + "</div></div>";
           }
           $("backfillBox").innerHTML = bf;
           document.querySelectorAll("[data-bf]").forEach(function (b) {
             b.addEventListener("click", function () {
               var med = b.getAttribute("data-bf");
-              addDose(med, state.startDate, "", suggestedSite(med), "");
+              addDose(med, b.getAttribute("data-bfdate") || state.startDate, "", suggestedSite(med), "");
             });
           });
 
@@ -1481,18 +1615,17 @@
           for (var i = 0; i < 7; i++) {
             var k = addDays(t, mondayOffset + i);
             var d = parseKey(k);
-            var kDue = isKlowDue(k), gDue = isGlpDue(k);
-            var kTaken = doseOn("klow", k), gTaken = doseOn("glp", k);
             var past = k < t;
+            var dots = state.shots.map(function (sh) {
+              return isDueShot(sh, k) ? dotHTML(sh, k, past) : "";
+            }).join("");
             html += '<div class="day' + (k === t ? " today" : "") + '">' +
               '<div class="dow">' + DOW_S[d.getDay()] + '</div>' +
               '<div class="dnum">' + d.getDate() + '</div>' +
-              '<div class="dots">' +
-                (kDue ? '<span class="dot' + (kTaken ? " filled" : past ? " missed" : "") + '"></span>' : "") +
-                (gDue ? '<span class="dot glpdot' + (gTaken ? " filled" : past ? " missed" : "") + '"></span>' : "") +
-              "</div></div>";
+              '<div class="dots">' + dots + "</div></div>";
           }
           $("weekStrip").innerHTML = html;
+          $("weekLegend").innerHTML = legendHTML(false);
 
           var s = computeStats();
           var pct = s.due ? Math.round((s.taken / s.due) * 100) : 100;
@@ -1586,7 +1719,8 @@
         }
 
         function renderSites() {
-          var nextK = suggestedSite("klow");
+          var lastDose = state.doses.length ? state.doses[state.doses.length - 1] : null;
+          var nextK = lastDose ? suggestedSite(lastDose.med) : SITES[0];
           $("siteGrid").innerHTML = SITES.map(function (s) {
             var used = state.doses.some(function (d) { return d.site === s; });
             return '<span class="site-pill' + (s === nextK ? " next" : "") + '">' + esc(s) + (s === nextK ? " · next up" : used ? " · used" : "") + "</span>";
@@ -1610,9 +1744,14 @@
           box.innerHTML = '<ul class="hist">' + items.slice(0, 60).map(function (it) {
             var d = it.data, mark, title, meta;
             if (it.kind === "dose") {
-              var isK = d.med === "klow";
-              mark = '<span class="mark ' + (isK ? "k" : "g") + '">' + (isK ? "K" : "G") + "</span>";
-              title = (isK ? "KLOW Blend" : "GLP-3 RT") + " — taken";
+              var nm = d.shotName || shotName(d.med);
+              if (d.med === "klow") mark = '<span class="mark k">K</span>';
+              else if (d.med === "glp") mark = '<span class="mark g">G</span>';
+              else {
+                var shc = shotColor(shotById(d.med));
+                mark = '<span class="mark" style="background:color-mix(in srgb, ' + shc + ' 16%, var(--surface));color:' + shc + '">' + esc(nm.charAt(0).toUpperCase()) + "</span>";
+              }
+              title = nm + " — taken";
               meta = fmtLong(d.date) + (d.time ? " · " + d.time : "") + (d.site ? " · " + d.site : "") + (d.note ? " · " + d.note : "");
             } else if (it.kind === "weight") {
               mark = '<span class="mark w">⚖</span>';
@@ -1652,17 +1791,16 @@
           for (var i = 0; i < cells; i++) {
             var k = addDays(startKey, i);
             var d = parseKey(k);
-            var kDue = isKlowDue(k), gDue = isGlpDue(k);
-            var kT = doseOn("klow", k), gT = doseOn("glp", k);
             var past = k < t;
+            var dots = state.shots.map(function (sh) {
+              return isDueShot(sh, k) ? dotHTML(sh, k, past) : "";
+            }).join("");
             html += '<button type="button" class="cal-day' + (d.getMonth() === m ? "" : " outside") + (k === t ? " today" : "") + (k === calSelected ? " selected" : "") + '" data-calday="' + k + '" aria-label="' + esc(fmtLong(k)) + '">' +
               '<span class="dnum">' + d.getDate() + '</span>' +
-              '<span class="dots">' +
-                (kDue ? '<span class="dot' + (kT ? " filled" : past ? " missed" : "") + '"></span>' : "") +
-                (gDue ? '<span class="dot glpdot' + (gT ? " filled" : past ? " missed" : "") + '"></span>' : "") +
-              "</span></button>";
+              '<span class="dots">' + dots + "</span></button>";
           }
           $("calGrid").innerHTML = html;
+          $("calLegend").innerHTML = legendHTML(true);
           $("calGrid").querySelectorAll("[data-calday]").forEach(function (b) {
             b.addEventListener("click", function () {
               calSelected = b.getAttribute("data-calday");
@@ -1675,11 +1813,9 @@
         function renderCalDetail() {
           var k = calSelected, t = todayKey();
           var rows = "";
-          [["klow", "KLOW Blend"], ["glp", "GLP-3 RT"]].forEach(function (pair) {
-            var med = pair[0];
-            var due = med === "klow" ? isKlowDue(k) : isGlpDue(k);
-            if (!due) return;
-            var taken = doseOn(med, k);
+          state.shots.forEach(function (sh) {
+            if (!isDueShot(sh, k)) return;
+            var taken = doseOn(sh.id, k);
             var status, action = "";
             if (taken) {
               status = "✓ Taken" + (taken.time ? " at " + esc(taken.time) : "") + (taken.site ? " · " + esc(taken.site) : "");
@@ -1687,10 +1823,17 @@
               status = "Due this day";
             } else {
               status = k === t ? "Due today — not taken yet" : "Missed — not logged";
-              action = '<button class="btn small-btn' + (med === "glp" ? " glp-btn" : "") + '" data-calmark="' + med + '" type="button">Mark taken</button>';
+              action = '<button class="btn small-btn' + (sh.id === "glp" ? " glp-btn" : "") + '" data-calmark="' + sh.id + '" type="button">Mark taken</button>';
             }
-            rows += '<div class="row"><span class="mark ' + (med === "klow" ? "k" : "g") + '">' + (med === "klow" ? "K" : "G") + '</span>' +
-              '<div class="cbody"><div class="ctitle">' + pair[1] + '</div><div class="cmeta">' + status + "</div></div>" + action + "</div>";
+            var mark;
+            if (sh.id === "klow") mark = '<span class="mark k">K</span>';
+            else if (sh.id === "glp") mark = '<span class="mark g">G</span>';
+            else {
+              var shc2 = shotColor(sh);
+              mark = '<span class="mark" style="background:color-mix(in srgb, ' + shc2 + ' 16%, var(--surface));color:' + shc2 + '">' + esc(sh.name.charAt(0).toUpperCase()) + '</span>';
+            }
+            rows += '<div class="row">' + mark +
+              '<div class="cbody"><div class="ctitle">' + esc(sh.name) + '</div><div class="cmeta">' + status + "</div></div>" + action + "</div>";
           });
           $("calDetail").innerHTML = '<div class="cal-detail"><h3>' + esc(fmtLong(k)) + "</h3>" +
             (rows || '<p class="muted small" style="margin-top:6px">No shots due this day.</p>') + "</div>";
@@ -2333,7 +2476,7 @@
 
         function renderAll() {
           try { localStorage.setItem("swt-state-v1", JSON.stringify(state)); } catch (e) {}
-          renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderCalendar(); renderPrint(); renderWidget(); renderMedicines(); renderFood();
+          renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderCalendar(); renderPrint(); renderWidget(); renderMedicines(); renderFood(); renderShotOptions(); renderShotsManager();
           $("undoBtn").hidden = !lastAction;
           var uw = $("undoBtnW");
           if (uw) uw.hidden = !lastAction;
@@ -2357,20 +2500,28 @@
           $("wDateLbl").textContent = (sz === "small" || sz === "watch" || sz === "watch_round")
             ? DOW_S[parseKey(t).getDay()] + ", " + fmtShort(t)
             : fmtLong(t);
-          var kDue = isKlowDue(t), gDue = isGlpDue(t);
-          var kT = doseOn("klow", t), gT = doseOn("glp", t);
+          var anyDue = false, dueNames = [];
+          state.shots.forEach(function (sh) {
+            if (isDueShot(sh, t)) {
+              anyDue = true;
+              if (!doseOn(sh.id, t)) dueNames.push(sh.name);
+            }
+          });
           var main;
-          if (t < state.startDate) main = "Starts " + fmtShort(state.startDate);
-          else if ((kDue && !kT) || (gDue && !gT)) {
-            var dueList = [];
-            if (kDue && !kT) dueList.push("KLOW");
-            if (gDue && !gT) dueList.push("GLP-3 RT");
-            main = dueList.join(" + ") + " due today";
-          } else if (kDue || gDue) main = "All shots done today ✓";
+          if (t < state.startDate && !anyDue) main = "Starts " + fmtShort(state.startDate);
+          else if (dueNames.length) main = dueNames.join(" + ") + " due today";
+          else if (anyDue) main = "All shots done today ✓";
           else main = "No shots due today";
           $("wMain").textContent = main;
-          var nk = nextDue("klow", t), ng = nextDue("glp", t);
-          $("wNext").textContent = "Next KLOW: " + (nk ? (nk === t ? "today" : fmtShort(nk)) : "—") + " · Next GLP-3 RT: " + (ng ? (ng === t ? "today" : fmtShort(ng)) : "—");
+          var nexts = [];
+          state.shots.forEach(function (sh) {
+            var n = nextDueShot(sh, t);
+            if (n) nexts.push({ name: sh.name, date: n });
+          });
+          nexts.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+          $("wNext").textContent = nexts.length
+            ? "Next: " + nexts.slice(0, 2).map(function (x) { return x.name + " " + (x.date === t ? "today" : fmtShort(x.date)); }).join(" · ")
+            : "";
           var s = computeStats();
           $("wPills").innerHTML = '<span class="w-pill">Day ' + s.daysOn + "</span>" +
             '<span class="w-pill">🔥 ' + s.streak + " streak</span>" +
@@ -2392,11 +2543,11 @@
         function hideToast() { $("toast").classList.remove("show"); }
 
         function addDose(med, date, time, site, note) {
-          if (doseOn(med, date)) { toast((med === "klow" ? "KLOW" : "GLP-3 RT") + " is already logged for " + fmtShort(date) + "."); return; }
-          var d = { id: uid(), med: med, date: date, time: time || "", site: site || "", note: note || "" };
+          if (doseOn(med, date)) { toast(shotName(med) + " is already logged for " + fmtShort(date) + "."); return; }
+          var d = { id: uid(), med: med, date: date, time: time || "", site: site || "", note: note || "", shotName: shotName(med) };
           state.doses.push(d);
           lastAction = { type: "dose-add", id: d.id };
-          toast((med === "klow" ? "KLOW Blend" : "GLP-3 RT") + " marked taken ✓", true);
+          toast(shotName(med) + " marked taken ✓", true);
           renderAll();
         }
         function removeDose(id) {
@@ -2430,6 +2581,8 @@
           else if (a.type === "meddose-add") state.medDoses = state.medDoses.filter(function (d) { return d.id !== a.id; });
           else if (a.type === "food-add") state.foods = state.foods.filter(function (f) { return f.id !== a.id; });
           else if (a.type === "food-remove") state.foods.push(a.item);
+          else if (a.type === "shot-add") state.shots = state.shots.filter(function (s) { return s.id !== a.id; });
+          else if (a.type === "shot-remove") state.shots.push(a.item);
           toast("Undone.");
           renderAll();
         }
@@ -2574,20 +2727,234 @@
           $("sStart").value = state.startDate;
           var gi = $("gInput");
           if (gi) gi.value = state.goalWeight;
+          var glpShot = shotById("glp");
+          var glpDow = glpShot && typeof glpShot.dow === "number" ? glpShot.dow : state.glpDay;
           $("glpDayPick").innerHTML = DOW.map(function (d, i) {
-            return '<button type="button" data-glpday="' + i + '" class="' + (i === state.glpDay ? "on" : "") + '">' + DOW_S[i] + "</button>";
+            return '<button type="button" data-glpday="' + i + '" class="' + (i === glpDow ? "on" : "") + '">' + DOW_S[i] + "</button>";
           }).join("");
           $("glpDayPick").querySelectorAll("[data-glpday]").forEach(function (b) {
             b.addEventListener("click", function () {
               state.glpDay = +b.getAttribute("data-glpday");
+              var gs = shotById("glp");
+              if (gs) gs.dow = state.glpDay;
               renderSettings(); renderAll();
             });
           });
         }
         $("saveSettings").addEventListener("click", function () {
           var v = $("sStart").value;
-          if (v) state.startDate = v;
+          if (v) {
+            state.startDate = v;
+            /* the two original shots count from the regimen start date */
+            ["klow", "glp"].forEach(function (id) {
+              var s = shotById(id);
+              if (s && s.kind !== "once") s.startDate = v;
+            });
+          }
           toast("Settings saved ✓");
+          renderAll();
+        });
+
+        /* ---------------- Your shots: add / edit / remove ---------------- */
+        var SHOT_PRESETS = [
+          { name: "Vitamin B12", kind: "monthly", dose: "1000 mcg" },
+          { name: "Testosterone", kind: "weekly", dow: 1, dose: "" },
+          { name: "Semaglutide (Ozempic / Wegovy)", kind: "weekly", dow: 3, dose: "" },
+          { name: "Flu shot", kind: "once", dose: "" },
+          { name: "COVID-19 vaccine", kind: "once", dose: "" },
+          { name: "Shingles vaccine (Shingrix)", kind: "once", dose: "" }
+        ];
+        var editingShotId = null;
+        var shotFormDow = 3;
+        var removeArmId = null;
+
+        function renderShotOptions() {
+          var sel = $("mMed");
+          if (!sel) return;
+          var cur = sel.value;
+          sel.innerHTML = state.shots.map(function (sh) {
+            return '<option value="' + esc(sh.id) + '">' + esc(sh.name) + "</option>";
+          }).join("");
+          if (cur && shotById(cur)) sel.value = cur;
+        }
+        function renderShotPresets() {
+          var box = $("shotPresets");
+          if (!box || box._done) return;
+          box._done = true;
+          box.innerHTML = SHOT_PRESETS.map(function (p, i) {
+            return '<button type="button" data-preset="' + i + '">' + esc(p.name) + "</button>";
+          }).join("");
+          box.querySelectorAll("[data-preset]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var p = SHOT_PRESETS[+b.getAttribute("data-preset")];
+              if (!p) return;
+              editingShotId = null;
+              $("aShotName").value = p.name;
+              $("aShotDose").value = p.dose || "";
+              $("aShotKind").value = p.kind;
+              if (p.kind === "weekly" && typeof p.dow === "number") shotFormDow = p.dow;
+              if (p.kind === "monthly") $("aShotDom").value = parseKey(todayKey()).getDate();
+              $("aShotStart").value = todayKey();
+              updateShotFormChrome();
+              toast(p.name + " filled in — check the schedule, then tap Add shot");
+              $("aShotName").focus();
+            });
+          });
+        }
+        function renderShotDowPick() {
+          var box = $("aShotDow");
+          if (!box) return;
+          box.innerHTML = DOW.map(function (d, i) {
+            return '<button type="button" data-shotdow="' + i + '" class="' + (i === shotFormDow ? "on" : "") + '">' + DOW_S[i] + "</button>";
+          }).join("");
+          box.querySelectorAll("[data-shotdow]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              shotFormDow = +b.getAttribute("data-shotdow");
+              renderShotDowPick();
+            });
+          });
+        }
+        function updateShotFormChrome() {
+          if (!$("aShotKind")) return;
+          var kind = $("aShotKind").value;
+          if ($("aEveryWrap")) $("aEveryWrap").hidden = kind !== "interval";
+          if ($("aDomWrap")) $("aDomWrap").hidden = kind !== "monthly";
+          if ($("aDowWrap")) $("aDowWrap").hidden = kind !== "weekly";
+          if ($("aShotStartLbl")) $("aShotStartLbl").textContent = kind === "once" ? "Planned date (optional)" : "First shot date";
+          if ($("aShotSubmit")) $("aShotSubmit").textContent = editingShotId ? "Save changes" : "Add shot";
+          if ($("aShotCancel")) $("aShotCancel").hidden = !editingShotId;
+          renderShotDowPick();
+        }
+        function resetShotForm() {
+          editingShotId = null;
+          if ($("aShotName")) $("aShotName").value = "";
+          if ($("aShotDose")) $("aShotDose").value = "";
+          if ($("aShotKind")) $("aShotKind").value = "interval";
+          if ($("aShotEvery")) $("aShotEvery").value = "7";
+          if ($("aShotStart")) $("aShotStart").value = todayKey();
+          updateShotFormChrome();
+        }
+        function nextShotColor() {
+          var used = {};
+          state.shots.forEach(function (s) { used[s.color] = 1; });
+          for (var i = 0; i < SHOT_COLORS.length; i++) if (!used[SHOT_COLORS[i]]) return SHOT_COLORS[i];
+          return SHOT_COLORS[state.shots.length % SHOT_COLORS.length];
+        }
+        function renderShotsManager() {
+          renderShotPresets();
+          var box = $("shotList");
+          if (!box) return;
+          if (!state.shots.length) {
+            box.innerHTML = '<div class="empty">No shots yet — add your first one with the form above.</div>';
+            return;
+          }
+          var t = todayKey();
+          box.innerHTML = state.shots.map(function (sh) {
+            var c = esc(shotColor(sh));
+            var meta = esc(scheduleDesc(sh) + (sh.dose ? " · " + sh.dose : ""));
+            var nextTxt;
+            if (sh.kind === "once") {
+              var doneDose = null;
+              for (var di = 0; di < state.doses.length; di++) if (state.doses[di].med === sh.id) { doneDose = state.doses[di]; break; }
+              nextTxt = doneDose ? "Done — logged " + fmtShort(doneDose.date)
+                : sh.startDate ? (sh.startDate <= t ? "Planned " + fmtShort(sh.startDate) + " — not logged yet" : "Planned " + fmtShort(sh.startDate))
+                : "Not logged yet — log it whenever you get it";
+            } else {
+              var n = nextDueShot(sh, t);
+              nextTxt = "Next due: " + (n ? (n === t ? "today" : fmtLong(n)) : "—");
+            }
+            var armed = removeArmId === sh.id;
+            return '<div class="shot-row"><div class="sr-top">' +
+              '<span class="dot sr-dot" style="border-color:' + c + ';width:12px;height:12px"></span>' +
+              '<div style="flex:1;min-width:0"><div class="sr-name">' + esc(sh.name) + '</div>' +
+              '<div class="muted small">' + meta + '</div>' +
+              '<div class="muted small">' + esc(nextTxt) + '</div></div></div>' +
+              '<div class="med-actions">' +
+              '<button class="icon-btn" data-shot-edit="' + sh.id + '" type="button">Edit</button>' +
+              '<button class="icon-btn" data-shot-del="' + sh.id + '" type="button" style="color:var(--danger)">' + (armed ? "Tap again to remove" : "Remove") + "</button>" +
+              "</div></div>";
+          }).join("");
+          box.querySelectorAll("[data-shot-edit]").forEach(function (b) {
+            b.addEventListener("click", function () { startEditShot(b.getAttribute("data-shot-edit")); });
+          });
+          box.querySelectorAll("[data-shot-del]").forEach(function (b) {
+            b.addEventListener("click", function () {
+              var id = b.getAttribute("data-shot-del");
+              if (removeArmId !== id) { removeArmId = id; renderShotsManager(); return; }
+              removeArmId = null;
+              removeShot(id);
+            });
+          });
+        }
+        function startEditShot(id) {
+          var sh = shotById(id);
+          if (!sh) return;
+          editingShotId = id;
+          removeArmId = null;
+          $("aShotName").value = sh.name;
+          $("aShotDose").value = sh.dose || "";
+          $("aShotKind").value = sh.kind;
+          if (sh.kind === "interval") $("aShotEvery").value = sh.every || 7;
+          if (sh.kind === "monthly") $("aShotDom").value = sh.dom || 1;
+          if (sh.kind === "weekly") shotFormDow = typeof sh.dow === "number" ? sh.dow : 0;
+          $("aShotStart").value = sh.startDate || "";
+          updateShotFormChrome();
+          renderShotsManager();
+          var f = $("shotForm");
+          if (f) f.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        function removeShot(id) {
+          var idx = state.shots.findIndex(function (s) { return s.id === id; });
+          if (idx < 0) return;
+          var removed = state.shots.splice(idx, 1)[0];
+          /* past doses stay in History, stamped with the shot's name */
+          state.doses.forEach(function (d) { if (d.med === id && !d.shotName) d.shotName = removed.name; });
+          if (editingShotId === id) resetShotForm();
+          lastAction = { type: "shot-remove", item: removed };
+          toast(removed.name + " removed — its past doses stay in History.", true);
+          renderAll();
+        }
+        if ($("aShotKind")) $("aShotKind").addEventListener("change", updateShotFormChrome);
+        if ($("aShotCancel")) $("aShotCancel").addEventListener("click", function () { resetShotForm(); renderShotsManager(); });
+        if ($("shotForm")) $("shotForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var name = $("aShotName").value.trim();
+          if (!name) { toast("Give the shot a name first."); return; }
+          var kind = $("aShotKind").value;
+          var start = $("aShotStart").value || "";
+          if (kind !== "once" && !start) start = todayKey();
+          var data = { name: name, kind: kind, dose: $("aShotDose").value.trim(), startDate: start, every: undefined, dow: undefined, dom: undefined };
+          if (kind === "interval") {
+            var ev = parseInt($("aShotEvery").value, 10);
+            if (!ev || ev < 1 || ev > 90) { toast("Days between shots must be between 1 and 90."); return; }
+            data.every = ev;
+          }
+          if (kind === "weekly") data.dow = shotFormDow;
+          if (kind === "monthly") {
+            var dm = parseInt($("aShotDom").value, 10);
+            if (!dm || dm < 1 || dm > 31) { toast("Day of the month must be between 1 and 31."); return; }
+            data.dom = dm;
+          }
+          if (editingShotId) {
+            var sh = shotById(editingShotId);
+            if (sh) {
+              sh.name = data.name; sh.kind = data.kind; sh.dose = data.dose; sh.startDate = data.startDate;
+              if (data.every !== undefined) sh.every = data.every;
+              if (data.dow !== undefined) sh.dow = data.dow;
+              if (data.dom !== undefined) sh.dom = data.dom;
+              if (sh.id === "glp" && typeof sh.dow === "number") state.glpDay = sh.dow;
+            }
+            toast(name + " updated ✓");
+          } else {
+            var nsh = { id: uid(), name: data.name, kind: data.kind, dose: data.dose, startDate: data.startDate, color: nextShotColor() };
+            if (data.every !== undefined) nsh.every = data.every;
+            if (data.dow !== undefined) nsh.dow = data.dow;
+            if (data.dom !== undefined) nsh.dom = data.dom;
+            state.shots.push(nsh);
+            lastAction = { type: "shot-add", id: nsh.id };
+            toast(name + " added ✓ — it now has its own card in Today's shots", true);
+          }
+          resetShotForm();
           renderAll();
         });
 
@@ -2606,7 +2973,7 @@
         });
         $("exportCsv").addEventListener("click", function () {
           var rows = [["type", "date", "item", "value", "site", "note"]];
-          state.doses.forEach(function (d) { rows.push(["shot", d.date, d.med === "klow" ? "KLOW Blend" : "GLP-3 RT", "", d.site || "", (d.note || "").replace(/"/g, '""')]); });
+          state.doses.forEach(function (d) { rows.push(["shot", d.date, d.shotName || shotName(d.med), "", d.site || "", (d.note || "").replace(/"/g, '""')]); });
           state.weights.forEach(function (w) { rows.push(["weight", w.date, "Weight", w.lbs.toFixed(1) + " lb", "", (w.note || "").replace(/"/g, '""')]); });
           state.feels.forEach(function (f) { rows.push(["check-in", f.date, "Appetite " + (f.appetite || "-") + " / Energy " + (f.energy || "-") + " / Nausea " + (f.nausea || "-"), "", "", (f.note || "").replace(/"/g, '""')]); });
           state.medicines.forEach(function (m) { rows.push(["medicine", "", m.generic + (m.brands ? " (" + m.brands + ")" : ""), medDoseText(m) + " · " + m.freq + " · " + (m.times || []).join(", "), "", (m.note || "").replace(/"/g, '""')]); });
@@ -2630,6 +2997,12 @@
               state.glpDay = typeof data.glpDay === "number" ? data.glpDay : state.glpDay;
               state.goalWeight = data.goalWeight || "";
               state.doses = data.doses; state.weights = data.weights; state.feels = Array.isArray(data.feels) ? data.feels : [];
+              /* older backups have no shots list — rebuild the two originals from the saved settings */
+              state.shots = Array.isArray(data.shots) && data.shots.length ? data.shots : [
+                { id: "klow", name: "KLOW Blend", kind: "interval", every: 2, startDate: state.startDate, dose: "", color: "#1d6fd1" },
+                { id: "glp", name: "GLP-3 RT", kind: "weekly", dow: state.glpDay, startDate: state.startDate, dose: "", color: "#e07f13" }
+              ];
+              editingShotId = null; removeArmId = null;
               state.medicines = Array.isArray(data.medicines) ? data.medicines : [];
               state.medDoses = Array.isArray(data.medDoses) ? data.medDoses : [];
               state.foods = Array.isArray(data.foods) ? data.foods : [];
@@ -2646,6 +3019,8 @@
           e.target.value = "";
         });
         applyTheme();
+        if ($("aShotStart") && !$("aShotStart").value) $("aShotStart").value = todayKey();
+        updateShotFormChrome();
         renderSettings();
         renderAll();
       })();
