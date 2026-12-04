@@ -1065,7 +1065,19 @@
           });
         }
 
+        /* Standalone build: restore entries saved on this device */
+        try {
+          var __swtSaved = localStorage.getItem("swt-state-v1");
+          if (__swtSaved) {
+            var __swtParsed = JSON.parse(__swtSaved);
+            for (var __swtKey in __swtParsed) {
+              if (Object.prototype.hasOwnProperty.call(__swtParsed, __swtKey)) state[__swtKey] = __swtParsed[__swtKey];
+            }
+          }
+        } catch (e) {}
+
         function renderAll() {
+          try { localStorage.setItem("swt-state-v1", JSON.stringify(state)); } catch (e) {}
           renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderCalendar(); renderPrint(); renderWidget();
           $("undoBtn").hidden = !lastAction;
           var uw = $("undoBtnW");
