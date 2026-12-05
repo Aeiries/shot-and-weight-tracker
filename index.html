@@ -373,6 +373,11 @@
       .med-order{width:28px;height:28px;border-radius:50%;background:var(--blue-soft);color:var(--blue-dark);display:grid;place-items:center;font-weight:800;font-size:.82rem;flex:0 0 auto;margin-top:2px}
       .med-title{font-family:"Sora",sans-serif;font-weight:800;font-size:1.02rem;line-height:1.2}
       .med-brands{font-size:.84rem;color:var(--ink-2);margin-top:2px}
+      .med-summary{font-size:.9rem;color:var(--ink);margin-top:5px;font-weight:600}
+      .med-summary-sub{font-size:.84rem;color:var(--ink-2);margin-top:2px}
+      .med-toggle{appearance:none;border:1px solid var(--line);background:var(--surface-2);color:var(--blue-dark);border-radius:999px;width:36px;height:36px;flex:0 0 auto;cursor:pointer;font-size:1rem;line-height:1;display:grid;place-items:center;padding:0}
+      .med-toggle:active{transform:scale(.94)}
+      .med-collapsed-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
       .med-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
       .icon-btn{appearance:none;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:10px;padding:7px 10px;font:inherit;font-weight:700;font-size:.84rem;cursor:pointer;min-height:36px}
       .reminder-row{display:flex;gap:10px;align-items:center;padding:10px 2px;border-top:1px solid var(--line)}
@@ -2170,6 +2175,7 @@
           return out;
         })();
         var strengthCustomOpen={}; /* medId -> true while the "Other" strength box is open */
+        var medExpanded={}; /* medId -> true while a medicine card is expanded (UI only, session-only — never saved to state/backups) */
         function strengthIsPreset(v){ return STRENGTH_OPTIONS.indexOf(String(v))>-1; }
         function strengthOptionsHtml(med){
           var cur=String(med.dosage||"");
@@ -2203,6 +2209,7 @@
         function addMedicine(generic,brands){
           if(state.medicines.some(function(x){return x.generic.toLowerCase()===generic.toLowerCase();})){ toast(generic+" is already in your medicines."); return; }
           var med={id:uid(),generic:generic,brands:brands||"",dosage:"",tablets:"1",freq:"Once daily",times:["08:00"],food:medFoodFor(generic),note:""};
+          medExpanded[med.id]=true; /* new medicine opens expanded so strength/tablets/time can be set right away */
           state.medicines.push(med); lastAction={type:"med-add",id:med.id}; if($("medSearch")) $("medSearch").value=""; medLive.query=""; medLive.results=[]; medLive.status=""; medLive.token++; if(medLive.timer){ clearTimeout(medLive.timer); medLive.timer=null; } toast(generic+" added ✓ — set strength, tablets & time in Your medicines",true); renderAll();
           // jump to list
           var el=document.getElementById("medList"); if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
@@ -2310,7 +2317,19 @@
           list.innerHTML=state.medicines.map(function(med,i){
             var timesHtml=(med.freq==="As needed")?'<p class="muted small">As needed — no set reminder time.</p>':'<div class="time-inputs">'+med.times.map(function(t,ti){return '<label class="small muted">Time '+(ti+1)+'<br><input type="time" data-med-time="'+med.id+':'+ti+'" value="'+esc(t)+'" /></label>';}).join("")+'</div>';
             var takenToday=medTaken(med.id,todayKey());
-            return '<div class="med-card"><div class="med-card-head"><span class="med-order">'+(i+1)+'</span><div style="flex:1;min-width:0"><div class="med-title">'+esc(med.generic)+'</div>'+(med.brands?'<div class="med-brands">Brand: '+esc(med.brands)+'</div>':"")+(takenToday?'<div class="taken-note" style="margin-top:4px">✓ Taken today</div>':"")+'</div></div>' + medInfoHTML(med) + medFoodHTML(med)
+            var expanded=!!medExpanded[med.id];
+            var headHtml='<div class="med-card"><div class="med-card-head"><span class="med-order">'+(i+1)+'</span><div style="flex:1;min-width:0"><div class="med-title">'+esc(med.generic)+'</div>'+(med.brands?'<div class="med-brands">Brand: '+esc(med.brands)+'</div>':"")+(takenToday?'<div class="taken-note" style="margin-top:4px">✓ Taken today</div>':"")+'</div>'
+            +'<button class="med-toggle" data-med-toggle="'+med.id+'" type="button" aria-expanded="'+(expanded?"true":"false")+'" aria-label="'+(expanded?"Hide":"Show")+' details for '+esc(med.generic)+'">'+(expanded?"▲":"▼")+'</button></div>';
+            if(!expanded){
+              var doseTxt=medDoseText(med);
+              var freqTxt=esc(med.freq)+((med.freq!=="As needed"&&med.times&&med.times.length)?' · '+med.times.map(function(t){return esc(fmtTime12(t));}).join(", "):"");
+              return headHtml
+              +(doseTxt?'<div class="med-summary">'+esc(doseTxt)+'</div>':"")
+              +'<div class="med-summary-sub">'+freqTxt+'</div>'
+              +(takenToday?'':'<div class="med-collapsed-actions"><button class="btn small-btn" data-med-taken="'+med.id+'" type="button">✓ Mark taken today</button></div>')
+              +'</div>';
+            }
+            return headHtml + medInfoHTML(med) + medFoodHTML(med)
             +'<div class="form-row"><div class="field"><label for="med-strength-'+med.id+'">Strength (as on bottle)</label><select id="med-strength-'+med.id+'" data-med-strength="'+med.id+'" aria-label="Strength as on the bottle">'+strengthOptionsHtml(med)+'</select><input type="text" data-med-strength-custom="'+med.id+'" value="'+(strengthCustomVisible(med)?esc(med.dosage):"")+'" placeholder="Type the strength, e.g. 0.1% cream" maxlength="60" aria-label="Custom strength" '+(strengthCustomVisible(med)?"":"hidden")+' /></div>'
             +'<div class="field" style="flex:0 1 150px"><label for="med-tablets-'+med.id+'">Tablets per dose</label><select id="med-tablets-'+med.id+'" data-med-tablets="'+med.id+'" aria-label="How many tablets per dose">'+(function(){ normalizeMed(med); var opts=TABLET_OPTIONS.slice(); if(med.tablets&&!opts.some(function(o){return o[0]===String(med.tablets);})){ opts.push([String(med.tablets),tabletLabel(med.tablets)]); } return opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(med.tablets)===o[0]?" selected":"")+'>'+esc(o[1])+'</option>';}).join(""); })()+'</select></div>'
             +'<div class="field"><label>How often</label><select data-med-freq="'+med.id+'">'+freqs.map(function(f){return '<option'+(f===med.freq?" selected":"")+'>'+f+'</option>';}).join("")+'</select></div></div>'
@@ -2330,9 +2349,10 @@
           list.querySelectorAll("[data-med-time]").forEach(function(inp){ inp.addEventListener("change",function(){ var parts=inp.getAttribute("data-med-time").split(":"); var id=parts[0], idx=+parts[1]; var med=state.medicines.find(function(x){return x.id===id;}); if(med&&inp.value){med.times[idx]=inp.value; med.times.sort(); renderAll(); toast("Reminder time saved: "+fmtTime12(inp.value));}});});
           list.querySelectorAll("[data-med-up]").forEach(function(b){ b.addEventListener("click",function(){ moveMed(b.getAttribute("data-med-up"),-1); });});
           list.querySelectorAll("[data-med-down]").forEach(function(b){ b.addEventListener("click",function(){ moveMed(b.getAttribute("data-med-down"),1); });});
-          list.querySelectorAll("[data-med-del]").forEach(function(b){ b.addEventListener("click",function(){ var id=b.getAttribute("data-med-del"); var idx=state.medicines.findIndex(function(x){return x.id===id;}); if(idx<0) return; var removed=state.medicines.splice(idx,1)[0]; state.medDoses=state.medDoses.filter(function(d){return d.medId!==id;}); lastAction={type:"med-remove",item:removed}; toast(removed.generic+" removed.",true); renderAll(); });});
+          list.querySelectorAll("[data-med-del]").forEach(function(b){ b.addEventListener("click",function(){ var id=b.getAttribute("data-med-del"); var idx=state.medicines.findIndex(function(x){return x.id===id;}); if(idx<0) return; var removed=state.medicines.splice(idx,1)[0]; delete medExpanded[id]; state.medDoses=state.medDoses.filter(function(d){return d.medId!==id;}); lastAction={type:"med-remove",item:removed}; toast(removed.generic+" removed.",true); renderAll(); });});
           list.querySelectorAll("[data-med-taken]").forEach(function(b){ b.addEventListener("click",function(){ markMedTaken(b.getAttribute("data-med-taken"),""); });});
           list.querySelectorAll("[data-med-info]").forEach(function(b){ b.addEventListener("click",function(){ var med=state.medicines.find(function(x){return x.id===b.getAttribute("data-med-info");}); if(med){ fetchMedInfo(med); renderMedicines(); } });});
+          list.querySelectorAll("[data-med-toggle]").forEach(function(b){ b.addEventListener("click",function(){ var id=b.getAttribute("data-med-toggle"); if(medExpanded[id]) delete medExpanded[id]; else medExpanded[id]=true; renderMedicines(); });});
         }
         function moveMed(id,dir){ var idx=state.medicines.findIndex(function(x){return x.id===id;}); var j=idx+dir; if(idx<0||j<0||j>=state.medicines.length) return; var tmp=state.medicines[idx]; state.medicines[idx]=state.medicines[j]; state.medicines[j]=tmp; renderAll(); }
         function markMedTaken(medId,time){ var med=state.medicines.find(function(x){return x.id===medId;}); if(!med) return; var t=todayKey(); var tm=time|| (med.times&&med.times[0]) || nowTime(); if(medTaken(medId,t,tm)&&time){ toast(med.generic+" already marked for "+fmtTime12(tm)); return; } var d={id:uid(),medId:medId,date:t,time:tm}; state.medDoses.push(d); lastAction={type:"meddose-add",id:d.id}; toast(med.generic+" marked taken ✓",true); renderAll(); }
