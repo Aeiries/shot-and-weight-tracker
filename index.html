@@ -586,15 +586,15 @@
             <div class="field">
               <label for="aShotKind">How often</label>
               <select id="aShotKind">
-                <option value="interval">Every N days</option>
+                <option value="interval">Every other day / every few days</option>
                 <option value="weekly">Once a week</option>
                 <option value="monthly">Once a month</option>
                 <option value="once">One-time (vaccines, single shots)</option>
               </select>
             </div>
             <div class="field" id="aEveryWrap">
-              <label for="aShotEvery">Days between shots</label>
-              <input id="aShotEvery" type="number" inputmode="numeric" min="1" max="90" step="1" value="7" />
+              <label for="aShotEvery">Days between shots (2 = every other day)</label>
+              <input id="aShotEvery" type="number" inputmode="numeric" min="1" max="90" step="1" value="2" />
             </div>
             <div class="field" id="aDomWrap" hidden>
               <label for="aShotDom">Day of the month</label>
@@ -3085,7 +3085,7 @@
           if ($("aShotName")) $("aShotName").value = "";
           if ($("aShotDose")) $("aShotDose").value = "";
           if ($("aShotKind")) $("aShotKind").value = "interval";
-          if ($("aShotEvery")) $("aShotEvery").value = "7";
+          if ($("aShotEvery")) $("aShotEvery").value = "2";
           if ($("aShotStart")) $("aShotStart").value = todayKey();
           updateShotFormChrome();
         }
@@ -3149,7 +3149,7 @@
           $("aShotName").value = sh.name;
           $("aShotDose").value = sh.dose || "";
           $("aShotKind").value = sh.kind;
-          if (sh.kind === "interval") $("aShotEvery").value = sh.every || 7;
+          if (sh.kind === "interval") $("aShotEvery").value = sh.every || 2;
           if (sh.kind === "monthly") $("aShotDom").value = sh.dom || 1;
           if (sh.kind === "weekly") shotFormDow = typeof sh.dow === "number" ? sh.dow : 0;
           $("aShotStart").value = sh.startDate || "";
