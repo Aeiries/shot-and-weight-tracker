@@ -2336,15 +2336,50 @@
         }
         function moveMed(id,dir){ var idx=state.medicines.findIndex(function(x){return x.id===id;}); var j=idx+dir; if(idx<0||j<0||j>=state.medicines.length) return; var tmp=state.medicines[idx]; state.medicines[idx]=state.medicines[j]; state.medicines[j]=tmp; renderAll(); }
         function markMedTaken(medId,time){ var med=state.medicines.find(function(x){return x.id===medId;}); if(!med) return; var t=todayKey(); var tm=time|| (med.times&&med.times[0]) || nowTime(); if(medTaken(medId,t,tm)&&time){ toast(med.generic+" already marked for "+fmtTime12(tm)); return; } var d={id:uid(),medId:medId,date:t,time:tm}; state.medDoses.push(d); lastAction={type:"meddose-add",id:d.id}; toast(med.generic+" marked taken ✓",true); renderAll(); }
-        function renderMedReminders(){
-          var box=$("medReminders"); if(!box) return; var t=todayKey();
-          if(!state.medicines.length){ box.innerHTML='<div class="empty">No medicines added yet — add them below and today\'s reminders will show here.</div>'; return; }
+        function medReminderRows(){
           var rows=[];
           state.medicines.forEach(function(med,order){ if(med.freq==="As needed"){ rows.push({time:"99:99",label:"As needed",med:med,order:order,asNeeded:true}); return; } (med.times&&med.times.length?med.times:["08:00"]).forEach(function(tm){ rows.push({time:tm,med:med,order:order}); }); });
           rows.sort(function(a,b){ return a.time<b.time?-1:a.time>b.time?1:a.order-b.order; });
+          return rows;
+        }
+        function timeToMin(t){ var p=String(t||"").split(":"); return (+p[0]||0)*60+(+p[1]||0); }
+        function nowMin(){ var d=new Date(); return d.getHours()*60+d.getMinutes(); }
+        function markAllMedTaken(){
+          var t=todayKey(); var nm=nowMin(); var ids=[]; var future=0; var already=0;
+          medReminderRows().forEach(function(r){
+            if(r.asNeeded) return;
+            if(medTaken(r.med.id,t,r.time)){ already++; return; }
+            if(timeToMin(r.time)>nm){ future++; return; }
+            var d={id:uid(),medId:r.med.id,date:t,time:r.time}; state.medDoses.push(d); ids.push(d.id);
+          });
+          if(ids.length){
+            lastAction={type:"meddose-bulk",ids:ids};
+            toast("Marked "+ids.length+(ids.length===1?" medicine":" medicines")+" taken ✓",true);
+            renderAll();
+          } else if(future && !already){
+            toast("Nothing due yet — the rest are scheduled later today.");
+          } else if(future){
+            toast("All caught up — today's due medicines are already marked. The rest are scheduled later today.");
+          } else {
+            toast("All caught up — today's due medicines are already marked.");
+          }
+        }
+        function renderMedReminders(){
+          var box=$("medReminders"); if(!box) return; var t=todayKey();
+          if(!state.medicines.length){ box.innerHTML='<div class="empty">No medicines added yet — add them below and today\'s reminders will show here.</div>'; return; }
+          var rows=medReminderRows();
           if(!rows.length){ box.innerHTML='<div class="empty">No timed reminders today.</div>'; return; }
-          box.innerHTML=rows.map(function(r){ var taken=r.asNeeded?medTaken(r.med.id,t):medTaken(r.med.id,t,r.time); var doseTxt=medDoseText(r.med); return '<div class="reminder-row"><span class="time-badge">'+(r.asNeeded?"As needed":esc(fmtTime12(r.time)))+'</span><div style="flex:1;min-width:0"><div style="font-weight:700">'+esc(r.med.generic)+(doseTxt?' — '+esc(doseTxt):"")+'</div><div class="muted small">'+(r.med.brands?esc(r.med.brands)+" · ":"")+esc(r.med.freq)+(r.med.food&&r.med.food.length<=90?" · "+esc(r.med.food):"")+(r.med.note?" · "+esc(r.med.note):"")+'</div></div>'+(taken?'<span class="badge done">✓ Taken</span>':'<button class="btn small-btn" data-rem-taken="'+r.med.id+'|'+(r.asNeeded?"":r.time)+'" type="button">Taken</button>')+'</div>'; }).join("");
+          var nm=nowMin(); var eligible=0; var futureUntaken=0; var timedRows=0;
+          rows.forEach(function(r){ if(r.asNeeded) return; timedRows++; if(medTaken(r.med.id,t,r.time)) return; if(timeToMin(r.time)>nm) futureUntaken++; else eligible++; });
+          var btnHtml="";
+          if(timedRows){
+            if(eligible>0) btnHtml='<div style="margin:2px 0 12px"><button class="btn" data-mark-all-taken type="button" style="width:100%">Mark all taken ('+eligible+' due)</button></div>';
+            else if(futureUntaken>0) btnHtml='<div style="margin:2px 0 12px"><button class="btn quiet" data-mark-all-taken type="button" style="width:100%">Mark all taken — nothing due yet</button></div>';
+            else btnHtml='<div style="margin:2px 0 12px"><button class="btn quiet" data-mark-all-taken type="button" style="width:100%">✓ All due medicines taken</button></div>';
+          }
+          box.innerHTML=btnHtml+rows.map(function(r){ var taken=r.asNeeded?medTaken(r.med.id,t):medTaken(r.med.id,t,r.time); var doseTxt=medDoseText(r.med); return '<div class="reminder-row"><span class="time-badge">'+(r.asNeeded?"As needed":esc(fmtTime12(r.time)))+'</span><div style="flex:1;min-width:0"><div style="font-weight:700">'+esc(r.med.generic)+(doseTxt?' — '+esc(doseTxt):"")+'</div><div class="muted small">'+(r.med.brands?esc(r.med.brands)+" · ":"")+esc(r.med.freq)+(r.med.food&&r.med.food.length<=90?" · "+esc(r.med.food):"")+(r.med.note?" · "+esc(r.med.note):"")+'</div></div>'+(taken?'<span class="badge done">✓ Taken</span>':'<button class="btn small-btn" data-rem-taken="'+r.med.id+'|'+(r.asNeeded?"":r.time)+'" type="button">Taken</button>')+'</div>'; }).join("");
           box.querySelectorAll("[data-rem-taken]").forEach(function(b){ b.addEventListener("click",function(){ var v=b.getAttribute("data-rem-taken"); var idx=v.indexOf("|"); markMedTaken(v.slice(0,idx), v.slice(idx+1)); });});
+          box.querySelectorAll("[data-mark-all-taken]").forEach(function(b){ b.addEventListener("click",function(){ markAllMedTaken(); });});
         }
 
         /* ---------------- Food log ---------------- */
@@ -2762,6 +2797,7 @@
           else if (a.type === "med-add") state.medicines = state.medicines.filter(function (m) { return m.id !== a.id; });
           else if (a.type === "med-remove") state.medicines.push(a.item);
           else if (a.type === "meddose-add") state.medDoses = state.medDoses.filter(function (d) { return d.id !== a.id; });
+          else if (a.type === "meddose-bulk") { var bulkIds = {}; (a.ids || []).forEach(function (x) { bulkIds[x] = 1; }); state.medDoses = state.medDoses.filter(function (d) { return !bulkIds[d.id]; }); }
           else if (a.type === "food-add") state.foods = state.foods.filter(function (f) { return f.id !== a.id; });
           else if (a.type === "food-remove") state.foods.push(a.item);
           else if (a.type === "shot-add") state.shots = state.shots.filter(function (s) { return s.id !== a.id; });
