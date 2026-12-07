@@ -377,6 +377,9 @@
       .med-summary-sub{font-size:.84rem;color:var(--ink-2);margin-top:2px}
       .med-toggle{appearance:none;border:1px solid var(--line);background:var(--surface-2);color:var(--blue-dark);border-radius:999px;width:36px;height:36px;flex:0 0 auto;cursor:pointer;font-size:1rem;line-height:1;display:grid;place-items:center;padding:0}
       .med-toggle:active{transform:scale(.94)}
+      .sec-toggle{appearance:none;border:1px solid var(--line);background:var(--surface-2);color:var(--blue-dark);border-radius:999px;width:36px;height:36px;flex:0 0 auto;cursor:pointer;font-size:1rem;line-height:1;display:grid;place-items:center;padding:0;margin-left:auto}
+      .sec-toggle:active{transform:scale(.94)}
+      .sec-status{font-size:.85rem;font-weight:600}
       .med-collapsed-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
       .med-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
       .icon-btn{appearance:none;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:10px;padding:7px 10px;font:inherit;font-weight:700;font-size:.84rem;cursor:pointer;min-height:36px}
@@ -512,7 +515,7 @@
       <!-- WEEK -->
       <section class="card" aria-labelledby="weekH">
         <h2 id="weekH">Your week</h2>
-        <p class="muted small">Each shot follows its own schedule — every other day, weekly, monthly, or one-time. Add or change shots under <strong>Your shots</strong> below.</p>
+        <p class="muted small">Each shot follows its own schedule — manage them under <strong>Your shots</strong> below.</p>
         <div class="week" id="weekStrip"></div>
         <div class="legend" id="weekLegend"></div>
         <div class="stats" id="statsRow"></div>
@@ -520,10 +523,23 @@
 
         <!-- NEXT SITE -->
         <section class="card" aria-labelledby="siteH">
-          <h2 id="siteH">Injection site rotation</h2>
+          <div class="section-head">
+            <h2 id="siteH">Injection site rotation</h2>
+            <button class="sec-toggle" data-sec-toggle="sites" type="button" aria-expanded="false" aria-label="Show Injection site rotation">▼</button>
+          </div>
+          <div data-sec-body="sites" hidden>
           <p class="muted small">Rotating sites helps avoid sore, overused spots. Your suggested next site is highlighted.</p>
           <div class="site-grid" id="siteGrid"></div>
-          <h3 style="margin-top:16px">How you're feeling</h3>
+          </div>
+        </section>
+
+        <!-- DAILY CHECK-IN -->
+        <section class="card" aria-labelledby="feelH">
+          <div class="section-head">
+            <h2 id="feelH">Daily check-in <span class="sec-status muted" id="checkinStatus"></span></h2>
+            <button class="sec-toggle" data-sec-toggle="checkin" type="button" aria-expanded="false" aria-label="Show Daily check-in">▼</button>
+          </div>
+          <div data-sec-body="checkin" hidden>
           <p class="muted small">A quick daily check-in — handy to spot patterns next to shot days.</p>
           <form id="feelForm">
             <div class="form-row">
@@ -568,12 +584,17 @@
             </div>
           </form>
           <div id="feelToday"></div>
+          </div>
         </section>
 
       <!-- YOUR SHOTS -->
       <section class="card" aria-labelledby="shotsManageH">
-        <h2 id="shotsManageH">Your shots</h2>
-        <p class="muted small">Tracking a shot that isn't listed? Add it here — any injection or vaccine can be tracked: another weekly shot, a monthly B12, a one-time flu shot. Give it a name, pick how often it happens, and it gets its own card above, its own dots on the week strip and calendar, and a place in your history.</p>
+        <div class="section-head">
+          <h2 id="shotsManageH">Your shots</h2>
+          <button class="sec-toggle" data-sec-toggle="shotsManage" type="button" aria-expanded="false" aria-label="Show Your shots">▼</button>
+        </div>
+        <div data-sec-body="shotsManage" hidden>
+        <p class="muted small">Add any injection or vaccine to track — give it a name, pick how often, and it gets its own card above, its own dots on the week strip and calendar, and a place in your history.</p>
         <p class="small" style="margin-top:12px"><strong>Quick add</strong> — tap one to fill the form, adjust anything, then Add:</p>
         <div class="daypick" id="shotPresets"></div>
         <form id="shotForm" style="margin-top:14px">
@@ -621,11 +642,16 @@
           <p class="muted tiny">For a one-time shot, the date is the day you plan to get it — clear the date to just log it whenever it happens. Schedules here are starting points: match them to what your provider prescribed.</p>
         </form>
         <div id="shotList"></div>
+        </div>
       </section>
 
       <!-- LOG A SHOT MANUALLY -->
       <section class="card" aria-labelledby="manualH">
-        <h2 id="manualH">Log a shot for another day</h2>
+        <div class="section-head">
+          <h2 id="manualH">Log a shot for another day</h2>
+          <button class="sec-toggle" data-sec-toggle="manualLog" type="button" aria-expanded="false" aria-label="Show Log a shot for another day">▼</button>
+        </div>
+        <div data-sec-body="manualLog" hidden>
         <p class="muted small">Forgot to tap on the day? Backfill it here — pick the shot, the date, and where it went.</p>
         <form id="manualForm">
           <div class="form-row">
@@ -653,6 +679,7 @@
             </div>
           </div>
         </form>
+        </div>
       </section>
 
       <!-- HISTORY -->
@@ -660,8 +687,11 @@
         <div class="section-head">
           <h2 id="histH">History</h2>
           <button class="btn quiet small-btn no-print" id="undoBtn" type="button" hidden>Undo last entry</button>
+          <button class="sec-toggle" data-sec-toggle="shotsHistory" type="button" aria-expanded="false" aria-label="Show History">▼</button>
         </div>
+        <div data-sec-body="shotsHistory" hidden>
         <div id="historyBox"></div>
+        </div>
       </section>
       </div><!-- /panelShots -->
 
@@ -707,7 +737,11 @@
         </section>
 
         <section class="card" aria-labelledby="goalH">
-          <h2 id="goalH">Goal settings</h2>
+          <div class="section-head">
+            <h2 id="goalH">Goal settings</h2>
+            <button class="sec-toggle" data-sec-toggle="goalSettings" type="button" aria-expanded="false" aria-label="Show Goal settings">▼</button>
+          </div>
+          <div data-sec-body="goalSettings" hidden>
           <form id="goalForm">
             <div class="form-row">
               <div class="field grow2">
@@ -721,14 +755,18 @@
             </div>
           </form>
           <div id="goalProgress"></div>
+          </div>
         </section>
 
         <section class="card" aria-labelledby="weightHistH">
           <div class="section-head">
             <h2 id="weightHistH">History</h2>
             <button class="btn quiet small-btn no-print" id="undoBtnW" type="button" hidden>Undo last entry</button>
+            <button class="sec-toggle" data-sec-toggle="weightHistory" type="button" aria-expanded="false" aria-label="Show History">▼</button>
           </div>
+          <div data-sec-body="weightHistory" hidden>
           <div id="weightHistory"></div>
+          </div>
         </section>
       </div><!-- /panelWeight -->
 
@@ -755,7 +793,9 @@
           <div class="section-head">
             <h2 id="docCalH">Doctor appointments</h2>
             <span class="badge later">Private — on this device</span>
+            <button class="sec-toggle" data-sec-toggle="docAppts" type="button" aria-expanded="false" aria-label="Show Doctor appointments">▼</button>
           </div>
+          <div data-sec-body="docAppts" hidden>
           <p class="muted small">Nothing about your appointments is in the copy of Vita you downloaded — this list starts empty and fills only from files <strong>you</strong> bring in below, or appointments you add by hand. When you import a calendar file, Vita keeps <strong>doctor and medical appointments only</strong> and leaves everything else in that file out.</p>
           <div class="sync-box" id="docSyncInfo"></div>
           <h3 style="margin-top:16px">Coming up</h3>
@@ -801,6 +841,7 @@
               </div>
             </form>
           </div>
+          </div>
         </section>
       </div><!-- /panelCalendar -->
 
@@ -813,8 +854,12 @@
         </section>
 
         <section class="card" aria-labelledby="medSearchH">
-          <h2 id="medSearchH">Add a medicine</h2>
-          <p class="muted small">Search by real (generic) name or brand name — both are shown so you can match what's on your bottle. Vita checks its built-in list instantly, then searches the full RxNorm medicines database.</p>
+          <div class="section-head">
+            <h2 id="medSearchH">＋ Add a medicine</h2>
+            <button class="sec-toggle" data-sec-toggle="medAdd" type="button" aria-expanded="false" aria-label="Show Add a medicine">▼</button>
+          </div>
+          <div data-sec-body="medAdd" hidden>
+          <p class="muted small">Search by generic or brand name — Vita checks its built-in list first, then the full RxNorm database.</p>
           <div class="med-search-wrap" style="margin-top:12px">
             <div class="field">
               <label for="medSearch">Search medicines</label>
@@ -833,11 +878,12 @@
             </form>
           </div>
           <p class="muted tiny" style="margin-top:10px">Full-database search uses RxNorm (U.S. National Library of Medicine) and needs an internet connection; the built-in list and the add-it-yourself form work without one. Always check the name and dose against your bottle and your prescriber.</p>
+          </div>
         </section>
 
         <section class="card" aria-labelledby="medListH">
           <div class="section-head"><h2 id="medListH">Your medicines</h2><span class="muted small" id="medCount"></span></div>
-          <p class="muted small">Use ↑ ↓ to reorder — put the ones you take first at the top. Pick the strength and how many tablets from the drop-downs, choose how often, and set the time(s) you take it. That drives today's reminders above. Each card also shows what the medicine is taken for and its common side effects — and food &amp; water directions (like “take with food”) auto-fill when the medicine has them; you can edit them on the card.</p>
+          <p class="muted small">Tap a card's arrow to see what it's for, its side effects, and to set strength, tablets, times, and order — that drives today's reminders above.</p>
           <div id="medList"></div>
           <p class="muted tiny" style="margin-top:10px">Uses, side effects, and food &amp; water directions are general information only, not medical advice — side effects vary from person to person, and your bottle's leaflet or your pharmacist has the full picture for you. If a side effect worries you, talk to your prescriber rather than stopping a medicine on your own.</p>
         </section>
@@ -846,9 +892,13 @@
       <!-- ============ FOOD TAB ============ -->
       <div class="tabpanel" id="panelFood" role="tabpanel" aria-labelledby="tabFood" hidden>
         <section class="card" aria-labelledby="foodNeedsH">
-          <h2 id="foodNeedsH">Your daily needs</h2>
-          <p class="muted small">Your weight comes straight from your latest weigh-in on the Weight tab — add your height and a couple of details and Vita works out your BMI and how many calories and how much protein to aim for each day.</p>
+          <div class="section-head">
+            <h2 id="foodNeedsH">Your daily needs</h2>
+            <button class="btn quiet small-btn" data-sec-toggle="needsEdit" type="button" aria-expanded="false">Adjust <span data-sec-chev>▼</span></button>
+          </div>
           <div id="foodNeedsBody"></div>
+          <div data-sec-body="needsEdit" hidden>
+          <p class="muted small">Your weight comes straight from your latest weigh-in on the Weight tab — add your height and a couple of details and Vita works out your BMI and how many calories and how much protein to aim for each day.</p>
           <form id="needsForm" style="margin-top:12px">
             <div class="form-row">
               <div class="field">
@@ -888,6 +938,7 @@
             </div>
           </form>
           <p class="muted tiny" style="margin-top:10px">Estimates use the standard Mifflin-St Jeor formula — a good starting point, not an exact measure. Your real needs shift with muscle, medicines, and how your body responds; adjust with your provider if the scale disagrees.</p>
+          </div>
         </section>
 
         <section class="card" aria-labelledby="foodTodayH">
@@ -917,12 +968,14 @@
 
         <section class="card" aria-labelledby="foodAddH">
           <h2 id="foodAddH">Add food</h2>
-          <p class="muted small">Search foods to fill in the calories for you, or type your own below. Vita checks its built-in list of common foods instantly, then searches Open Food Facts — a full worldwide food database, so packaged and brand-name foods are in there too. Pick the meal, check the amount, and add it.</p>
+          <p class="muted small">Search to fill in the calories for you, or type your own below.</p>
           <div class="field" style="margin-top:12px">
             <label for="foodSearch">Search foods</label>
             <input id="foodSearch" type="search" placeholder="Try: egg, chicken, Nutella, Big Mac, oatmeal…" autocomplete="off" />
           </div>
           <div class="food-results" id="foodResults"></div>
+
+          <div id="foodQuickAdd" style="margin-top:14px"></div>
 
           <form id="foodForm" style="margin-top:16px">
             <div class="form-row">
@@ -994,9 +1047,14 @@
         </section>
 
         <section class="card" aria-labelledby="foodRecentH">
-          <h2 id="foodRecentH">Recent days</h2>
+          <div class="section-head">
+            <h2 id="foodRecentH">Recent days</h2>
+            <button class="sec-toggle" data-sec-toggle="foodRecent" type="button" aria-expanded="false" aria-label="Show Recent days">▼</button>
+          </div>
+          <div data-sec-body="foodRecent" hidden>
           <p class="muted small">Your calorie totals for the last 7 days — tap a day to view or edit it above.</p>
           <div id="foodRecent" style="margin-top:10px"></div>
+          </div>
         </section>
       </div><!-- /panelFood -->
 
@@ -1800,6 +1858,7 @@
             return '<span class="site-pill' + (s === nextK ? " next" : "") + '">' + esc(s) + (s === nextK ? " · next up" : used ? " · used" : "") + "</span>";
           }).join("");
           var f = state.feels.filter(function (x) { return x.date === todayKey(); })[0];
+          var cs = $("checkinStatus"); if (cs) cs.textContent = f ? "✓ done today" : "not yet today";
           $("feelToday").innerHTML = f
             ? '<p class="small" style="margin-top:10px"><strong>Today:</strong> Appetite ' + esc(f.appetite || "—") + " · Energy " + esc(f.energy || "—") + " · Nausea " + esc(f.nausea || "—") + (f.note ? " · " + esc(f.note) : "") + "</p>"
             : "";
@@ -2176,6 +2235,32 @@
         })();
         var strengthCustomOpen={}; /* medId -> true while the "Other" strength box is open */
         var medExpanded={}; /* medId -> true while a medicine card is expanded (UI only, session-only — never saved to state/backups) */
+        /* Collapsible page sections (UI only, session-only — never saved to
+           state/backups). sectionOpen[id] is set only when the user toggles a
+           section (or code pins one open); until then the default rules.
+           medAdd's default is dynamic: open while there are no medicines yet. */
+        var sectionOpen={};
+        var SECTION_DEFAULTS={ sites:false, checkin:false, shotsManage:false, manualLog:false, shotsHistory:false, goalSettings:false, weightHistory:false, docAppts:false, needsEdit:false, foodRecent:false };
+        function isSectionOpen(id){
+          if(Object.prototype.hasOwnProperty.call(sectionOpen,id)) return !!sectionOpen[id];
+          if(id==="medAdd") return !(state.medicines&&state.medicines.length);
+          return !!SECTION_DEFAULTS[id];
+        }
+        function applySection(id){
+          var open=isSectionOpen(id);
+          document.querySelectorAll('[data-sec-body="'+id+'"]').forEach(function(b){ b.hidden=!open; });
+          document.querySelectorAll('[data-sec-toggle="'+id+'"]').forEach(function(b){
+            b.setAttribute("aria-expanded",open?"true":"false");
+            var chev=b.querySelector("[data-sec-chev]");
+            if(chev) chev.textContent=open?"\u25B2":"\u25BC";
+            else if(b.classList.contains("sec-toggle")) b.textContent=open?"\u25B2":"\u25BC";
+          });
+        }
+        function applyAllSections(){
+          var seen={};
+          document.querySelectorAll("[data-sec-body]").forEach(function(b){ var id=b.getAttribute("data-sec-body"); if(!seen[id]){ seen[id]=1; applySection(id); } });
+        }
+        function expandSection(id){ sectionOpen[id]=true; applySection(id); }
         function strengthIsPreset(v){ return STRENGTH_OPTIONS.indexOf(String(v))>-1; }
         function strengthOptionsHtml(med){
           var cur=String(med.dosage||"");
@@ -2210,6 +2295,7 @@
           if(state.medicines.some(function(x){return x.generic.toLowerCase()===generic.toLowerCase();})){ toast(generic+" is already in your medicines."); return; }
           var med={id:uid(),generic:generic,brands:brands||"",dosage:"",tablets:"1",freq:"Once daily",times:["08:00"],food:medFoodFor(generic),note:""};
           medExpanded[med.id]=true; /* new medicine opens expanded so strength/tablets/time can be set right away */
+          sectionOpen["medAdd"]=true; /* keep the Add section open so more medicines can be added in a row */
           state.medicines.push(med); lastAction={type:"med-add",id:med.id}; if($("medSearch")) $("medSearch").value=""; medLive.query=""; medLive.results=[]; medLive.status=""; medLive.token++; if(medLive.timer){ clearTimeout(medLive.timer); medLive.timer=null; } toast(generic+" added ✓ — set strength, tablets & time in Your medicines",true); renderAll();
           // jump to list
           var el=document.getElementById("medList"); if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
@@ -2413,12 +2499,13 @@
           return {cal:cal, protein:Math.round(p*10)/10, carbs:Math.round(cb*10)/10, fat:Math.round(fat*10)/10, count:items.length};
         }
         function defaultMealForNow(){
-          var h=new Date().getHours();
-          if(h<11) return "Breakfast";
-          if(h<15) return "Lunch";
-          if(h<21) return "Dinner";
+          var d=new Date(); var mins=d.getHours()*60+d.getMinutes();
+          if(mins<630) return "Breakfast";   /* before 10:30 */
+          if(mins<900) return "Lunch";       /* 10:30-15:00 */
+          if(mins<1260) return "Dinner";     /* 15:00-21:00 */
           return "Snack";
         }
+        var mealUserPicked=false; /* set once the user picks a meal themselves; the time-of-day default never overrides it */
         function searchFoods(q){
           q=(q||"").trim().toLowerCase(); if(!q) return [];
           return FOOD_DB.filter(function(f){ return f.n.toLowerCase().indexOf(q)>-1; }).slice(0,12);
@@ -2471,6 +2558,66 @@
             foodLive.results=[]; foodLive.status="error"; renderFoodSearch();
           });
         }
+        /* Fill the Add food form from a food-shaped object {n,c,p,cb,f,s}
+           (per-serving values). Shared by search results and Quick add, so
+           both paths fill the form exactly the same way. */
+        function fillFoodForm(f){
+          $("fFoodName").value=f.n;
+          $("fFoodCal").value=f.c;
+          $("fFoodProtein").value=f.p;
+          $("fFoodCarbs").value=f.cb;
+          $("fFoodFat").value=f.f;
+          $("fFoodNote").value=f.s;
+          // keep current meal/date, scroll to form button area
+          toast(f.n+" filled in — check servings and tap Add");
+          var nameEl=$("fFoodName"); if(nameEl) nameEl.focus();
+        }
+        /* Quick add: the user's own most recent distinct logged foods,
+           most-recent-first (up to 8). Logged entries store totals (already
+           multiplied by servings), so chips convert back to per-serving
+           values and restore the servings pick — re-adding the food then
+           reproduces the same totals. */
+        function quickAddFoods(limit){
+          var indexed=(state.foods||[]).map(function(f,i){ return {f:f,i:i}; });
+          indexed.sort(function(a,b){ return a.f.date<b.f.date?1:a.f.date>b.f.date?-1:b.i-a.i; });
+          var seen={}, out=[];
+          indexed.forEach(function(x){
+            if(out.length>=limit) return;
+            var key=String(x.f.name||"").trim().toLowerCase();
+            if(!key||seen[key]) return;
+            seen[key]=1;
+            var srv=parseFloat(x.f.servings)||1;
+            out.push({
+              n:x.f.name,
+              c:Math.round((+x.f.calories||0)/srv),
+              p:Math.round(((+x.f.protein||0)/srv)*10)/10,
+              cb:Math.round(((+x.f.carbs||0)/srv)*10)/10,
+              f:Math.round(((+x.f.fat||0)/srv)*10)/10,
+              s:x.f.note||"",
+              meal:x.f.meal||"",
+              servings:srv
+            });
+          });
+          return out;
+        }
+        function renderQuickAdd(){
+          var qa=$("foodQuickAdd"); if(!qa) return;
+          var items=quickAddFoods(8);
+          if(!items.length){ qa.innerHTML=""; qa._items=[]; return; }
+          qa.innerHTML='<p class="small muted" style="margin:0">Quick add — tap a food you have logged before to fill the form:</p><div class="daypick">'
+            +items.map(function(f,idx){ return '<button type="button" data-quick-food="'+idx+'">'+esc(f.n)+' · '+f.c+' cal</button>'; }).join("")
+            +'</div>';
+          qa._items=items;
+          qa.querySelectorAll("[data-quick-food]").forEach(function(b){
+            b.addEventListener("click",function(){
+              var f=qa._items[+b.getAttribute("data-quick-food")]; if(!f) return;
+              fillFoodForm(f);
+              if(f.meal && $("fFoodMeal")){ $("fFoodMeal").value=f.meal; mealUserPicked=true; }
+              var srvSel=$("fFoodServings");
+              if(srvSel && f.servings){ var want=String(f.servings); for(var oi=0;oi<srvSel.options.length;oi++){ if(srvSel.options[oi].value===want){ srvSel.value=want; break; } } }
+            });
+          });
+        }
         function renderFoodSearch(){
           var box=$("foodResults"); if(!box) return;
           var q=($("foodSearch")?$("foodSearch").value:"")||"";
@@ -2499,15 +2646,7 @@
           box.querySelectorAll("[data-food-pick]").forEach(function(b){
             b.addEventListener("click",function(){
               var f=box._results[+b.getAttribute("data-food-pick")]; if(!f) return;
-              $("fFoodName").value=f.n;
-              $("fFoodCal").value=f.c;
-              $("fFoodProtein").value=f.p;
-              $("fFoodCarbs").value=f.cb;
-              $("fFoodFat").value=f.f;
-              $("fFoodNote").value=f.s;
-              // keep current meal/date, scroll to form button area
-              toast(f.n+" filled in — check servings and tap Add");
-              var nameEl=$("fFoodName"); if(nameEl) nameEl.focus();
+              fillFoodForm(f);
             });
           });
         }
@@ -2612,6 +2751,7 @@
           if($("foodDateLabel")) $("foodDateLabel").textContent=viewLabel;
           if($("foodLogDateLabel")) $("foodLogDateLabel").textContent=fmtShort(foodViewDate);
           if($("fFoodDate") && !$("fFoodDate").value) $("fFoodDate").value=foodViewDate;
+          if($("fFoodMeal") && !mealUserPicked && foodViewDate===todayKey()) $("fFoodMeal").value=defaultMealForNow();
           if($("foodGoalInput") && document.activeElement!==$("foodGoalInput")) $("foodGoalInput").value=state.foodGoal||"2000";
 
           var goal=parseInt(state.foodGoal,10)||2000;
@@ -2696,6 +2836,7 @@
               });
             });
           }
+          renderQuickAdd();
           renderFoodSearch();
         }
 
@@ -2712,7 +2853,7 @@
 
         function renderAll() {
           try { localStorage.setItem("swt-state-v1", JSON.stringify(state)); } catch (e) {}
-          renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderCalendar(); renderDoctorAppts(); renderPrint(); renderWidget(); renderMedicines(); renderFood(); renderShotOptions(); renderShotsManager();
+          renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderCalendar(); renderDoctorAppts(); renderPrint(); renderWidget(); renderMedicines(); renderFood(); renderShotOptions(); renderShotsManager(); applyAllSections();
           $("undoBtn").hidden = !lastAction;
           var uw = $("undoBtnW");
           if (uw) uw.hidden = !lastAction;
@@ -2870,6 +3011,16 @@
 
         $("undoBtn").addEventListener("click", undoLast);
         $("undoBtnW").addEventListener("click", undoLast);
+
+        /* collapsible section toggles (static buttons in the page) */
+        document.querySelectorAll("[data-sec-toggle]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var id = b.getAttribute("data-sec-toggle");
+            sectionOpen[id] = !isSectionOpen(id);
+            applySection(id);
+          });
+        });
+        if ($("fFoodMeal")) $("fFoodMeal").addEventListener("change", function () { mealUserPicked = true; });
 
         /* tabs */
         ["Weight", "Shots", "Calendar", "Medicines", "Food"].forEach(function (n) {
@@ -3210,6 +3361,7 @@
           if (sh.kind === "weekly") shotFormDow = typeof sh.dow === "number" ? sh.dow : 0;
           $("aShotStart").value = sh.startDate || "";
           updateShotFormChrome();
+          expandSection("shotsManage");
           renderShotsManager();
           var f = $("shotForm");
           if (f) f.scrollIntoView({ behavior: "smooth", block: "center" });
