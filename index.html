@@ -93,6 +93,7 @@
       }
       html[data-theme="light"] { color-scheme: light; }
       * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
       html { -webkit-text-size-adjust: 100%; }
       body {
         margin: 0;
@@ -307,7 +308,6 @@
       html[data-theme="dark"] .tab.on { color: #0a1c33; }
       .tabpanel[hidden] { display: none; }
       .tabs[hidden] { display: none; }
-      [hidden] { display: none !important; }
 
       /* ---------- Weight tab stats ---------- */
       .wstats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
@@ -373,14 +373,6 @@
       .med-order{width:28px;height:28px;border-radius:50%;background:var(--blue-soft);color:var(--blue-dark);display:grid;place-items:center;font-weight:800;font-size:.82rem;flex:0 0 auto;margin-top:2px}
       .med-title{font-family:"Sora",sans-serif;font-weight:800;font-size:1.02rem;line-height:1.2}
       .med-brands{font-size:.84rem;color:var(--ink-2);margin-top:2px}
-      .med-summary{font-size:.9rem;color:var(--ink);margin-top:5px;font-weight:600}
-      .med-summary-sub{font-size:.84rem;color:var(--ink-2);margin-top:2px}
-      .med-toggle{appearance:none;border:1px solid var(--line);background:var(--surface-2);color:var(--blue-dark);border-radius:999px;width:36px;height:36px;flex:0 0 auto;cursor:pointer;font-size:1rem;line-height:1;display:grid;place-items:center;padding:0}
-      .med-toggle:active{transform:scale(.94)}
-      .sec-toggle{appearance:none;border:1px solid var(--line);background:var(--surface-2);color:var(--blue-dark);border-radius:999px;width:36px;height:36px;flex:0 0 auto;cursor:pointer;font-size:1rem;line-height:1;display:grid;place-items:center;padding:0;margin-left:auto}
-      .sec-toggle:active{transform:scale(.94)}
-      .sec-status{font-size:.85rem;font-weight:600}
-      .med-collapsed-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
       .med-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
       .icon-btn{appearance:none;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:10px;padding:7px 10px;font:inherit;font-weight:700;font-size:.84rem;cursor:pointer;min-height:36px}
       .reminder-row{display:flex;gap:10px;align-items:center;padding:10px 2px;border-top:1px solid var(--line)}
@@ -397,8 +389,40 @@
       .med-info .mi-lbl{font-weight:800;font-family:"Sora",sans-serif;font-size:.8rem}
       .med-info-src{font-size:.74rem;color:var(--ink-2);margin-top:6px}
       .tabs{flex-wrap:wrap;border-radius:22px}
-      .tab{flex:1 1 18%;font-size:.92rem;padding:10px 4px}
-      @media(max-width:420px){.tab{font-size:.84rem;padding:10px 2px}}
+      .tab{flex:1 1 16%;font-size:.92rem;padding:10px 4px}
+      @media(max-width:520px){.tab{flex:1 1 30%;font-size:.84rem;padding:10px 2px}}
+      /* ---------- Dr Notes ---------- */
+      .field textarea{padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.95rem;width:100%;resize:vertical;line-height:1.45}
+      .note-card{border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px;background:var(--surface)}
+      .note-card-head{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+      .note-date-badge{flex:0 0 auto;background:var(--blue-soft);color:var(--blue-dark);border-radius:12px;padding:8px 10px;text-align:center;min-width:62px}
+      .note-date-badge .nd-month{font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+      .note-date-badge .nd-day{font-family:"Sora",sans-serif;font-weight:800;font-size:1.3rem;line-height:1}
+      .note-date-badge .nd-year{font-size:.72rem;font-weight:700;color:var(--ink-2)}
+      .note-title{font-family:"Sora",sans-serif;font-weight:800;font-size:1.05rem;line-height:1.25}
+      .note-sub{font-size:.86rem;color:var(--ink-2);margin-top:2px}
+      .note-sub a{color:var(--blue);font-weight:600}
+      .note-section{margin-top:13px;border-top:1px solid var(--line);padding-top:11px}
+      .note-section:first-of-type{border-top:0}
+      .note-sec-label{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--blue);margin-bottom:5px}
+      .note-sec-body{font-size:.93rem;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+      .vitals-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px}
+      @media(min-width:560px){.vitals-grid{grid-template-columns:repeat(4,1fr)}}
+      .vital-box{background:var(--surface-2);border-radius:12px;padding:10px 12px}
+      .vital-box .vv{font-family:"Sora",sans-serif;font-weight:800;font-size:1.05rem;line-height:1.1}
+      .vital-box .vl{font-size:.74rem;font-weight:700;color:var(--ink-2);letter-spacing:.02em;text-transform:uppercase;margin-top:2px}
+      .lab-list{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+      .lab-list li{display:flex;gap:9px;align-items:flex-start;background:var(--surface-2);border-radius:10px;padding:9px 11px;font-size:.92rem}
+      .lab-list li::before{content:"";flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:#0e9594;margin-top:6px}
+      .lab-due{font-size:.82rem;color:var(--ink-2);font-weight:600}
+      .care-card{border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-top:10px;display:flex;gap:12px;align-items:flex-start}
+      .care-avatar{flex:0 0 auto;width:38px;height:38px;border-radius:50%;background:#dff3f2;color:#0a6b6a;display:grid;place-items:center;font-family:"Sora",sans-serif;font-weight:800;font-size:.95rem}
+      @media(prefers-color-scheme:dark){html:not([data-theme="light"]) .care-avatar{background:#123a3a;color:#7ddbd9}}
+      html[data-theme="dark"] .care-avatar{background:#123a3a;color:#7ddbd9}
+      .care-body{flex:1;min-width:0}
+      .care-name{font-weight:800;font-family:"Sora",sans-serif;font-size:.98rem}
+      .care-meta{font-size:.85rem;color:var(--ink-2);margin-top:1px;line-height:1.45}
+      .care-meta a{color:var(--blue);font-weight:600}
 
       /* ---------- Food log ---------- */
       .cal-hero{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
@@ -452,7 +476,7 @@
       html[data-hatch-size="small"] .widget .w-sub { font-size: .78rem; }
       html[data-hatch-size="small"] .widget .w-sub2 { display: none; }
       html[data-hatch-size="small"] .widget .w-pill.alt { display: none; }
-      html[data-hatch-size="small"] .widget .w-label { font-size: .66rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      html[data-hatch-size="small"] .widget .w-label { font-size: 11px; line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       html[data-hatch-size="watch"] .widget, html[data-hatch-size="watch_round"] .widget { align-items: center; text-align: center; padding: 20px; }
       html[data-hatch-size="watch"] .widget .w-row, html[data-hatch-size="watch_round"] .widget .w-row { justify-content: center; }
       html[data-hatch-size="watch"] .widget .w-sub, html[data-hatch-size="watch_round"] .widget .w-sub { display: none; }
@@ -499,6 +523,7 @@
         <button class="tab" id="tabCalendar" role="tab" aria-selected="false" aria-controls="panelCalendar" type="button">Calendar</button>
         <button class="tab" id="tabMedicines" role="tab" aria-selected="false" aria-controls="panelMedicines" type="button">Medicines</button>
         <button class="tab" id="tabFood" role="tab" aria-selected="false" aria-controls="panelFood" type="button">Food</button>
+        <button class="tab" id="tabNotes" role="tab" aria-selected="false" aria-controls="panelNotes" type="button">Dr. Notes</button>
       </nav>
 
       <div class="tabpanel" id="panelShots" role="tabpanel" aria-labelledby="tabShots" hidden>
@@ -515,7 +540,7 @@
       <!-- WEEK -->
       <section class="card" aria-labelledby="weekH">
         <h2 id="weekH">Your week</h2>
-        <p class="muted small">Each shot follows its own schedule — manage them under <strong>Your shots</strong> below.</p>
+        <p class="muted small">Each shot follows its own schedule — every other day, weekly, monthly, or one-time. Add or change shots under <strong>Your shots</strong> below.</p>
         <div class="week" id="weekStrip"></div>
         <div class="legend" id="weekLegend"></div>
         <div class="stats" id="statsRow"></div>
@@ -523,23 +548,10 @@
 
         <!-- NEXT SITE -->
         <section class="card" aria-labelledby="siteH">
-          <div class="section-head">
-            <h2 id="siteH">Injection site rotation</h2>
-            <button class="sec-toggle" data-sec-toggle="sites" type="button" aria-expanded="false" aria-label="Show Injection site rotation">▼</button>
-          </div>
-          <div data-sec-body="sites" hidden>
+          <h2 id="siteH">Injection site rotation</h2>
           <p class="muted small">Rotating sites helps avoid sore, overused spots. Your suggested next site is highlighted.</p>
           <div class="site-grid" id="siteGrid"></div>
-          </div>
-        </section>
-
-        <!-- DAILY CHECK-IN -->
-        <section class="card" aria-labelledby="feelH">
-          <div class="section-head">
-            <h2 id="feelH">Daily check-in <span class="sec-status muted" id="checkinStatus"></span></h2>
-            <button class="sec-toggle" data-sec-toggle="checkin" type="button" aria-expanded="false" aria-label="Show Daily check-in">▼</button>
-          </div>
-          <div data-sec-body="checkin" hidden>
+          <h3 style="margin-top:16px">How you're feeling</h3>
           <p class="muted small">A quick daily check-in — handy to spot patterns next to shot days.</p>
           <form id="feelForm">
             <div class="form-row">
@@ -584,17 +596,12 @@
             </div>
           </form>
           <div id="feelToday"></div>
-          </div>
         </section>
 
       <!-- YOUR SHOTS -->
       <section class="card" aria-labelledby="shotsManageH">
-        <div class="section-head">
-          <h2 id="shotsManageH">Your shots</h2>
-          <button class="sec-toggle" data-sec-toggle="shotsManage" type="button" aria-expanded="false" aria-label="Show Your shots">▼</button>
-        </div>
-        <div data-sec-body="shotsManage" hidden>
-        <p class="muted small">Add any injection or vaccine to track — give it a name, pick how often, and it gets its own card above, its own dots on the week strip and calendar, and a place in your history.</p>
+        <h2 id="shotsManageH">Your shots</h2>
+        <p class="muted small">Tracking a shot that isn't listed? Add it here — any injection or vaccine can be tracked: another weekly shot, a monthly B12, a one-time flu shot. Give it a name, pick how often it happens, and it gets its own card above, its own dots on the week strip and calendar, and a place in your history.</p>
         <p class="small" style="margin-top:12px"><strong>Quick add</strong> — tap one to fill the form, adjust anything, then Add:</p>
         <div class="daypick" id="shotPresets"></div>
         <form id="shotForm" style="margin-top:14px">
@@ -612,15 +619,15 @@
             <div class="field">
               <label for="aShotKind">How often</label>
               <select id="aShotKind">
-                <option value="interval">Every other day / every few days</option>
+                <option value="interval">Every N days</option>
                 <option value="weekly">Once a week</option>
                 <option value="monthly">Once a month</option>
                 <option value="once">One-time (vaccines, single shots)</option>
               </select>
             </div>
             <div class="field" id="aEveryWrap">
-              <label for="aShotEvery">Days between shots (2 = every other day)</label>
-              <input id="aShotEvery" type="number" inputmode="numeric" min="1" max="90" step="1" value="2" />
+              <label for="aShotEvery">Days between shots</label>
+              <input id="aShotEvery" type="number" inputmode="numeric" min="1" max="90" step="1" value="7" />
             </div>
             <div class="field" id="aDomWrap" hidden>
               <label for="aShotDom">Day of the month</label>
@@ -642,16 +649,11 @@
           <p class="muted tiny">For a one-time shot, the date is the day you plan to get it — clear the date to just log it whenever it happens. Schedules here are starting points: match them to what your provider prescribed.</p>
         </form>
         <div id="shotList"></div>
-        </div>
       </section>
 
       <!-- LOG A SHOT MANUALLY -->
       <section class="card" aria-labelledby="manualH">
-        <div class="section-head">
-          <h2 id="manualH">Log a shot for another day</h2>
-          <button class="sec-toggle" data-sec-toggle="manualLog" type="button" aria-expanded="false" aria-label="Show Log a shot for another day">▼</button>
-        </div>
-        <div data-sec-body="manualLog" hidden>
+        <h2 id="manualH">Log a shot for another day</h2>
         <p class="muted small">Forgot to tap on the day? Backfill it here — pick the shot, the date, and where it went.</p>
         <form id="manualForm">
           <div class="form-row">
@@ -679,7 +681,6 @@
             </div>
           </div>
         </form>
-        </div>
       </section>
 
       <!-- HISTORY -->
@@ -687,11 +688,8 @@
         <div class="section-head">
           <h2 id="histH">History</h2>
           <button class="btn quiet small-btn no-print" id="undoBtn" type="button" hidden>Undo last entry</button>
-          <button class="sec-toggle" data-sec-toggle="shotsHistory" type="button" aria-expanded="false" aria-label="Show History">▼</button>
         </div>
-        <div data-sec-body="shotsHistory" hidden>
         <div id="historyBox"></div>
-        </div>
       </section>
       </div><!-- /panelShots -->
 
@@ -737,11 +735,7 @@
         </section>
 
         <section class="card" aria-labelledby="goalH">
-          <div class="section-head">
-            <h2 id="goalH">Goal settings</h2>
-            <button class="sec-toggle" data-sec-toggle="goalSettings" type="button" aria-expanded="false" aria-label="Show Goal settings">▼</button>
-          </div>
-          <div data-sec-body="goalSettings" hidden>
+          <h2 id="goalH">Goal settings</h2>
           <form id="goalForm">
             <div class="form-row">
               <div class="field grow2">
@@ -755,18 +749,14 @@
             </div>
           </form>
           <div id="goalProgress"></div>
-          </div>
         </section>
 
         <section class="card" aria-labelledby="weightHistH">
           <div class="section-head">
             <h2 id="weightHistH">History</h2>
             <button class="btn quiet small-btn no-print" id="undoBtnW" type="button" hidden>Undo last entry</button>
-            <button class="sec-toggle" data-sec-toggle="weightHistory" type="button" aria-expanded="false" aria-label="Show History">▼</button>
           </div>
-          <div data-sec-body="weightHistory" hidden>
           <div id="weightHistory"></div>
-          </div>
         </section>
       </div><!-- /panelWeight -->
 
@@ -793,9 +783,7 @@
           <div class="section-head">
             <h2 id="docCalH">Doctor appointments</h2>
             <span class="badge later">Private — on this device</span>
-            <button class="sec-toggle" data-sec-toggle="docAppts" type="button" aria-expanded="false" aria-label="Show Doctor appointments">▼</button>
           </div>
-          <div data-sec-body="docAppts" hidden>
           <p class="muted small">Nothing about your appointments is in the copy of Vita you downloaded — this list starts empty and fills only from files <strong>you</strong> bring in below, or appointments you add by hand. When you import a calendar file, Vita keeps <strong>doctor and medical appointments only</strong> and leaves everything else in that file out.</p>
           <div class="sync-box" id="docSyncInfo"></div>
           <h3 style="margin-top:16px">Coming up</h3>
@@ -841,7 +829,6 @@
               </div>
             </form>
           </div>
-          </div>
         </section>
       </div><!-- /panelCalendar -->
 
@@ -854,12 +841,8 @@
         </section>
 
         <section class="card" aria-labelledby="medSearchH">
-          <div class="section-head">
-            <h2 id="medSearchH">＋ Add a medicine</h2>
-            <button class="sec-toggle" data-sec-toggle="medAdd" type="button" aria-expanded="false" aria-label="Show Add a medicine">▼</button>
-          </div>
-          <div data-sec-body="medAdd" hidden>
-          <p class="muted small">Search by generic or brand name — Vita checks its built-in list first, then the full RxNorm database.</p>
+          <h2 id="medSearchH">Add a medicine</h2>
+          <p class="muted small">Search by real (generic) name or brand name — both are shown so you can match what's on your bottle. Vita checks its built-in list instantly, then searches the full RxNorm medicines database.</p>
           <div class="med-search-wrap" style="margin-top:12px">
             <div class="field">
               <label for="medSearch">Search medicines</label>
@@ -878,12 +861,11 @@
             </form>
           </div>
           <p class="muted tiny" style="margin-top:10px">Full-database search uses RxNorm (U.S. National Library of Medicine) and needs an internet connection; the built-in list and the add-it-yourself form work without one. Always check the name and dose against your bottle and your prescriber.</p>
-          </div>
         </section>
 
         <section class="card" aria-labelledby="medListH">
           <div class="section-head"><h2 id="medListH">Your medicines</h2><span class="muted small" id="medCount"></span></div>
-          <p class="muted small">Tap a card's arrow to see what it's for, its side effects, and to set strength, tablets, times, and order — that drives today's reminders above.</p>
+          <p class="muted small">Use ↑ ↓ to reorder — put the ones you take first at the top. Pick the strength and how many tablets from the drop-downs, choose how often, and set the time(s) you take it. That drives today's reminders above. Each card also shows what the medicine is taken for and its common side effects — and food &amp; water directions (like “take with food”) auto-fill when the medicine has them; you can edit them on the card.</p>
           <div id="medList"></div>
           <p class="muted tiny" style="margin-top:10px">Uses, side effects, and food &amp; water directions are general information only, not medical advice — side effects vary from person to person, and your bottle's leaflet or your pharmacist has the full picture for you. If a side effect worries you, talk to your prescriber rather than stopping a medicine on your own.</p>
         </section>
@@ -892,13 +874,9 @@
       <!-- ============ FOOD TAB ============ -->
       <div class="tabpanel" id="panelFood" role="tabpanel" aria-labelledby="tabFood" hidden>
         <section class="card" aria-labelledby="foodNeedsH">
-          <div class="section-head">
-            <h2 id="foodNeedsH">Your daily needs</h2>
-            <button class="btn quiet small-btn" data-sec-toggle="needsEdit" type="button" aria-expanded="false">Adjust <span data-sec-chev>▼</span></button>
-          </div>
-          <div id="foodNeedsBody"></div>
-          <div data-sec-body="needsEdit" hidden>
+          <h2 id="foodNeedsH">Your daily needs</h2>
           <p class="muted small">Your weight comes straight from your latest weigh-in on the Weight tab — add your height and a couple of details and Vita works out your BMI and how many calories and how much protein to aim for each day.</p>
+          <div id="foodNeedsBody"></div>
           <form id="needsForm" style="margin-top:12px">
             <div class="form-row">
               <div class="field">
@@ -938,7 +916,6 @@
             </div>
           </form>
           <p class="muted tiny" style="margin-top:10px">Estimates use the standard Mifflin-St Jeor formula — a good starting point, not an exact measure. Your real needs shift with muscle, medicines, and how your body responds; adjust with your provider if the scale disagrees.</p>
-          </div>
         </section>
 
         <section class="card" aria-labelledby="foodTodayH">
@@ -968,14 +945,12 @@
 
         <section class="card" aria-labelledby="foodAddH">
           <h2 id="foodAddH">Add food</h2>
-          <p class="muted small">Search to fill in the calories for you, or type your own below.</p>
+          <p class="muted small">Search foods to fill in the calories for you, or type your own below. Vita checks its built-in list of common foods instantly, then searches Open Food Facts — a full worldwide food database, so packaged and brand-name foods are in there too. Pick the meal, check the amount, and add it.</p>
           <div class="field" style="margin-top:12px">
             <label for="foodSearch">Search foods</label>
             <input id="foodSearch" type="search" placeholder="Try: egg, chicken, Nutella, Big Mac, oatmeal…" autocomplete="off" />
           </div>
           <div class="food-results" id="foodResults"></div>
-
-          <div id="foodQuickAdd" style="margin-top:14px"></div>
 
           <form id="foodForm" style="margin-top:16px">
             <div class="form-row">
@@ -1047,16 +1022,94 @@
         </section>
 
         <section class="card" aria-labelledby="foodRecentH">
-          <div class="section-head">
-            <h2 id="foodRecentH">Recent days</h2>
-            <button class="sec-toggle" data-sec-toggle="foodRecent" type="button" aria-expanded="false" aria-label="Show Recent days">▼</button>
-          </div>
-          <div data-sec-body="foodRecent" hidden>
+          <h2 id="foodRecentH">Recent days</h2>
           <p class="muted small">Your calorie totals for the last 7 days — tap a day to view or edit it above.</p>
           <div id="foodRecent" style="margin-top:10px"></div>
-          </div>
         </section>
       </div><!-- /panelFood -->
+
+      <!-- ============ DR. NOTES TAB ============ -->
+      <div class="tabpanel" id="panelNotes" role="tabpanel" aria-labelledby="tabNotes" hidden>
+        <section class="card" aria-labelledby="notesIntroH">
+          <h2 id="notesIntroH">Doctor notes &amp; visit information</h2>
+          <p class="muted small" style="margin-top:6px">Keep what your doctors tell you in one place — the same kind of information that's on an After Visit Summary: what was addressed, instructions, labs ordered, your vitals that day, medication changes, what's next, and who is on your care team. Like everything else in Vita, this starts empty and stays only in your copy and your backups.</p>
+          <div class="sync-box" id="notesSummaryBox"></div>
+        </section>
+
+        <section class="card" aria-labelledby="careTeamH">
+          <div class="section-head"><h2 id="careTeamH">Your care team</h2><span class="muted small" id="careTeamCount"></span></div>
+          <p class="muted small">Your doctors and clinics, with phone and address — handy at check-in or when another office asks who you see. Add each person once; visit notes below can then name them.</p>
+          <div id="careTeamList"></div>
+          <h3 style="margin-top:18px">Add to your care team</h3>
+          <form id="careTeamForm">
+            <div class="form-row">
+              <div class="field grow2"><label for="ctName">Doctor / clinician name</label><input id="ctName" type="text" placeholder="e.g. Dr. Jane Smith" maxlength="90" /></div>
+              <div class="field"><label for="ctRole">Role / specialty</label><input id="ctRole" type="text" placeholder="e.g. Nephrology, PCP" maxlength="90" /></div>
+            </div>
+            <div class="form-row">
+              <div class="field grow2"><label for="ctClinic">Clinic</label><input id="ctClinic" type="text" placeholder="Clinic name" maxlength="120" /></div>
+              <div class="field"><label for="ctPhone">Phone</label><input id="ctPhone" type="tel" placeholder="e.g. 409-555-0100" maxlength="30" /></div>
+            </div>
+            <div class="form-row">
+              <div class="field grow2"><label for="ctAddress">Address (optional)</label><input id="ctAddress" type="text" placeholder="Street, suite, city, ZIP" maxlength="160" /></div>
+              <div class="field" style="flex:0 1 auto;justify-content:flex-end"><label aria-hidden="true">&nbsp;</label><button class="btn quiet" type="submit">Add to care team</button></div>
+            </div>
+          </form>
+        </section>
+
+        <section class="card" aria-labelledby="noteAddH">
+          <h2 id="noteAddH">Add a visit note</h2>
+          <p class="muted small">Copy this from your After Visit Summary, patient portal, or what you remember from the visit. Fill in only what you have — every field except date and doctor is optional, and you can edit the note later.</p>
+          <form id="noteForm" style="margin-top:12px">
+            <div class="form-row">
+              <div class="field"><label for="nVisitDate">Visit date</label><input id="nVisitDate" type="date" /></div>
+              <div class="field grow2"><label for="nProvider">Doctor / provider</label><input id="nProvider" type="text" placeholder="Who you saw" maxlength="90" /></div>
+              <div class="field grow2"><label for="nClinic">Clinic / place</label><input id="nClinic" type="text" placeholder="Clinic name or location" maxlength="140" /></div>
+            </div>
+            <div class="form-row">
+              <div class="field grow2"><label for="nTitle">Visit title / reason</label><input id="nTitle" type="text" placeholder="e.g. Kidney follow-up, Annual physical" maxlength="120" /></div>
+              <div class="field"><label for="nClinicPhone">Clinic phone (optional)</label><input id="nClinicPhone" type="tel" placeholder="Phone" maxlength="30" /></div>
+            </div>
+            <div class="field" style="margin-top:10px"><label for="nIssues">Issues addressed at this visit</label><textarea id="nIssues" rows="2" placeholder="What was discussed or treated — one issue per line is fine" maxlength="1200"></textarea></div>
+
+            <h3 style="margin-top:16px">Vitals at this visit</h3>
+            <div class="form-row">
+              <div class="field"><label for="nBP">Blood pressure</label><input id="nBP" type="text" placeholder="e.g. 123/78" maxlength="20" /></div>
+              <div class="field"><label for="nVisitWeight">Weight</label><input id="nVisitWeight" type="text" placeholder="e.g. 224 lb" maxlength="20" /></div>
+              <div class="field"><label for="nBMI">BMI</label><input id="nBMI" type="text" placeholder="e.g. 33.1" maxlength="12" /></div>
+              <div class="field"><label for="nHeightVisit">Height</label><input id="nHeightVisit" type="text" placeholder="e.g. 5′ 9″" maxlength="20" /></div>
+            </div>
+
+            <div class="field" style="margin-top:12px"><label for="nInstructions">Instructions from your doctor</label><textarea id="nInstructions" rows="3" placeholder="What they told you to do — medicine changes, diet, activity, what to watch for…" maxlength="2000"></textarea></div>
+
+            <div class="form-row" style="margin-top:4px">
+              <div class="field grow2"><label for="nLabs">Labs ordered (one per line)</label><textarea id="nLabs" rows="3" placeholder="CBC and Differential&#10;Comprehensive Metabolic Panel&#10;Urinalysis" maxlength="1200"></textarea></div>
+              <div class="field"><label for="nLabsDue">Labs due by</label><input id="nLabsDue" type="date" /></div>
+            </div>
+
+            <div class="form-row">
+              <div class="field"><label for="nFollowDate">Follow-up / next appointment date</label><input id="nFollowDate" type="date" /></div>
+              <div class="field grow2"><label for="nFollowText">What's next</label><input id="nFollowText" type="text" placeholder="e.g. Return in about 4 weeks — arrive 15 min early" maxlength="200" /></div>
+            </div>
+
+            <div class="field" style="margin-top:10px"><label for="nMedChanges">Medication list / changes at this visit</label><textarea id="nMedChanges" rows="3" placeholder="Meds started, stopped, or dose-changed — or paste the visit's medication list" maxlength="2000"></textarea></div>
+            <div class="field" style="margin-top:10px"><label for="nRecommended">Recommended care due</label><textarea id="nRecommended" rows="2" placeholder="Vaccines or screenings the summary lists as due — one per line" maxlength="1000"></textarea></div>
+            <div class="field" style="margin-top:10px"><label for="nPersonal">Your own notes</label><textarea id="nPersonal" rows="3" placeholder="Questions for next time, how you felt, anything you want to remember…" maxlength="2000"></textarea></div>
+
+            <div class="form-row" style="margin-top:12px">
+              <button class="btn" type="submit" id="nNoteSubmit" style="flex:1">Save visit note</button>
+              <button class="btn quiet" type="button" id="nNoteCancel" hidden>Cancel edit</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="card" aria-labelledby="notesListH">
+          <div class="section-head"><h2 id="notesListH">Your visit notes</h2><span class="muted small" id="notesCount"></span></div>
+          <div class="field" style="margin-top:10px"><label for="noteSearch">Search your notes</label><input id="noteSearch" type="search" placeholder="Search by doctor, clinic, issue, lab…" autocomplete="off" /></div>
+          <div id="notesList"></div>
+          <p class="muted tiny" style="margin-top:12px">These notes are your personal record to help you remember and prepare — they don't replace your official chart or portal. If a note and your portal disagree, the portal and your care team win.</p>
+        </section>
+      </div><!-- /panelNotes -->
 
       <!-- SETTINGS (opened from the gear button, top right) -->
       <div class="tabpanel no-print" id="panelSettings" role="region" aria-labelledby="settingsH" hidden>
@@ -1091,7 +1144,7 @@
           <div class="form-row">
             <button class="btn danger-quiet" id="eraseAll" type="button">Erase everything in this copy</button>
           </div>
-          <p class="muted small" id="eraseHint" style="margin-top:8px" hidden>This erases every shot, weigh-in, medicine, food entry, and appointment in this copy. Export a backup first if you might want it back.</p>
+          <p class="muted small" id="eraseHint" style="margin-top:8px" hidden>This erases every shot, weigh-in, medicine, food entry, appointment, doctor note, and care-team entry in this copy. Export a backup first if you might want it back.</p>
         </section>
 
         <section class="card">
@@ -1199,6 +1252,8 @@
           foodGoal: "2000",          /* daily calorie goal */
           foods: [],                 /* {id, date, name, calories, meal, protein, carbs, fat, servings, note} */
           doctorAppts: [],           /* Private, like Issue Zero: NO doctor appointments are baked into this published page. They live only on your device — they arrive via a backup you import (Settings → Import backup) or a Google Calendar .ics import below, and they leave only in a backup you export yourself. {id, title, date, time, endTime, location, source} */
+          doctorNotes: [],           /* After-visit notes the owner types in on the Dr. Notes tab — starts empty, never baked in. {id, date, provider, clinic, clinicPhone, title, issues, bp, weight, bmi, height, instructions, labs, labsDue, followDate, followText, medChanges, recommended, personal} */
+          careTeam: [],              /* Owner's own doctors/clinics for the Dr. Notes tab — starts empty. {id, name, role, clinic, phone, address} */
           gcalSyncedAt: "",          /* date of the last .ics import or backup restore that brought appointments in — set only on this device */
           heightFt: "",              /* for the Food tab daily-needs card (BMI + calorie needs) */
           heightIn: "",
@@ -1858,7 +1913,6 @@
             return '<span class="site-pill' + (s === nextK ? " next" : "") + '">' + esc(s) + (s === nextK ? " · next up" : used ? " · used" : "") + "</span>";
           }).join("");
           var f = state.feels.filter(function (x) { return x.date === todayKey(); })[0];
-          var cs = $("checkinStatus"); if (cs) cs.textContent = f ? "✓ done today" : "not yet today";
           $("feelToday").innerHTML = f
             ? '<p class="small" style="margin-top:10px"><strong>Today:</strong> Appetite ' + esc(f.appetite || "—") + " · Energy " + esc(f.energy || "—") + " · Nausea " + esc(f.nausea || "—") + (f.note ? " · " + esc(f.note) : "") + "</p>"
             : "";
@@ -2097,6 +2151,152 @@
           return { appts: out, total: total };
         }
 
+        /* ---------------- Dr. Notes ---------------- */
+        var editingNoteId = null;
+        var noteSearchQuery = "";
+        function sortedDoctorNotes(){
+          return (state.doctorNotes||[]).slice().sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:0; });
+        }
+        function noteMatchesSearch(n,q){
+          if(!q) return true;
+          var hay=[n.date,n.provider,n.clinic,n.title,n.issues,n.instructions,n.labs,n.medChanges,n.recommended,n.personal,n.followText].join(" ").toLowerCase();
+          return hay.indexOf(q.toLowerCase())>-1;
+        }
+        function linesToList(text){
+          return String(text||"").split(/\n+/).map(function(s){return s.trim();}).filter(Boolean);
+        }
+        function noteCardHTML(n){
+          var d=parseKey(n.date||todayKey());
+          var months=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+          var title=n.title||"Doctor visit";
+          var subParts=[];
+          if(n.provider) subParts.push(esc(n.provider));
+          if(n.clinic) subParts.push(esc(n.clinic));
+          var phoneHtml=n.clinicPhone?' · <a href="tel:'+esc(n.clinicPhone.replace(/[^0-9+]/g,""))+'">'+esc(n.clinicPhone)+'</a>':"";
+          var vitals="";
+          var vItems=[];
+          if(n.bp) vItems.push({v:n.bp,l:"Blood pressure"});
+          if(n.weight) vItems.push({v:n.weight,l:"Weight"});
+          if(n.bmi) vItems.push({v:n.bmi,l:"BMI"});
+          if(n.height) vItems.push({v:n.height,l:"Height"});
+          if(vItems.length){
+            vitals='<div class="note-section"><div class="note-sec-label">Vitals at this visit</div><div class="vitals-grid">'+vItems.map(function(x){return '<div class="vital-box"><div class="vv">'+esc(x.v)+'</div><div class="vl">'+esc(x.l)+'</div></div>';}).join("")+'</div></div>';
+          }
+          function sec(label,body){
+            if(!body||!String(body).trim()) return "";
+            return '<div class="note-section"><div class="note-sec-label">'+esc(label)+'</div><div class="note-sec-body">'+esc(body)+'</div></div>';
+          }
+          var labsHtml="";
+          var labs=linesToList(n.labs);
+          if(labs.length){
+            labsHtml='<div class="note-section"><div class="note-sec-label">Labs ordered</div>'+(n.labsDue?'<div class="lab-due">Complete on or around '+esc(fmtLong(n.labsDue))+'</div>':"")+'<ul class="lab-list">'+labs.map(function(l){return '<li>'+esc(l)+'</li>';}).join("")+'</ul></div>';
+          } else if(n.labsDue){
+            labsHtml='<div class="note-section"><div class="note-sec-label">Labs ordered</div><div class="lab-due">Complete on or around '+esc(fmtLong(n.labsDue))+'</div></div>';
+          }
+          var followHtml="";
+          if(n.followDate||n.followText){
+            followHtml='<div class="note-section"><div class="note-sec-label">What\'s next</div><div class="note-sec-body">'+(n.followDate?esc(fmtLong(n.followDate)):"")+(n.followDate&&n.followText?" — ":"")+esc(n.followText||"")+'</div></div>';
+          }
+          var recHtml="";
+          var recs=linesToList(n.recommended);
+          if(recs.length){
+            recHtml='<div class="note-section"><div class="note-sec-label">Recommended care due</div><ul class="lab-list">'+recs.map(function(r){return '<li>'+esc(r)+'</li>';}).join("")+'</ul></div>';
+          }
+          return '<article class="note-card"><div class="note-card-head"><div class="note-date-badge" aria-hidden="true"><div class="nd-month">'+months[d.getMonth()]+'</div><div class="nd-day">'+d.getDate()+'</div><div class="nd-year">'+d.getFullYear()+'</div></div>'
+            +'<div style="flex:1;min-width:180px"><div class="note-title">'+esc(title)+'</div>'+(subParts.length?'<div class="note-sub">'+subParts.join(" · ")+phoneHtml+'</div>':"")+'<div class="note-sub">'+esc(fmtLong(n.date))+'</div></div></div>'
+            + sec("Issues addressed", n.issues)
+            + vitals
+            + sec("Instructions from your doctor", n.instructions)
+            + labsHtml
+            + followHtml
+            + sec("Medication list / changes at this visit", n.medChanges)
+            + recHtml
+            + sec("Your own notes", n.personal)
+            + '<div class="med-actions" style="margin-top:14px"><button class="icon-btn" data-note-edit="'+n.id+'" type="button">Edit</button><button class="icon-btn" data-note-del="'+n.id+'" type="button" style="color:var(--danger)">Delete</button></div></article>';
+        }
+        function renderDoctorNotes(){
+          var summary=$("notesSummaryBox"); if(!summary) return;
+          var notes=sortedDoctorNotes();
+          var team=state.careTeam||[];
+          var nextFollow=notes.filter(function(n){return n.followDate&&n.followDate>=todayKey();}).sort(function(a,b){return a.followDate<b.followDate?-1:1;})[0];
+          var labsDue=notes.filter(function(n){return n.labsDue&&n.labsDue>=todayKey();}).sort(function(a,b){return a.labsDue<b.labsDue?-1:1;})[0];
+          var sumHtml="<strong>"+notes.length+(notes.length===1?" visit note":" visit notes")+" · "+team.length+(team.length===1?" person":" people")+" on your care team</strong><br>";
+          if(nextFollow) sumHtml+='<span class="muted">Next follow-up on file: '+esc(fmtLong(nextFollow.followDate))+(nextFollow.provider?" with "+esc(nextFollow.provider):"")+'.</span><br>';
+          if(labsDue) sumHtml+='<span class="muted">Labs due on or around '+esc(fmtLong(labsDue.labsDue))+(labsDue.provider?" ("+esc(labsDue.provider)+")":"")+'.</span>';
+          if(!nextFollow&&!labsDue) sumHtml+='<span class="muted">Add a visit note below and its follow-up and lab due dates will show here.</span>';
+          summary.innerHTML=sumHtml;
+          // Care team
+          var ctList=$("careTeamList"); var ctCount=$("careTeamCount");
+          if(ctCount) ctCount.textContent=team.length?team.length+(team.length===1?" person":" people"):"";
+          if(ctList){
+            if(!team.length){ ctList.innerHTML='<div class="empty">No one on your care team yet. Add your primary care doctor, specialists, and clinics with the form below.</div>'; }
+            else{
+              ctList.innerHTML=team.map(function(p){
+                var initials=(p.name||"?").trim().split(/\s+/).map(function(w){return w.charAt(0);}).join("").slice(0,2).toUpperCase();
+                var meta=[];
+                if(p.role) meta.push(esc(p.role));
+                if(p.clinic) meta.push(esc(p.clinic));
+                var phone=p.phone?' · <a href="tel:'+esc(p.phone.replace(/[^0-9+]/g,""))+'">'+esc(p.phone)+'</a>':"";
+                var addr=p.address?'<div class="care-meta">'+esc(p.address)+' · <a href="https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent(p.address)+'" target="_blank" rel="noopener">Directions</a></div>':"";
+                return '<div class="care-card"><span class="care-avatar" aria-hidden="true">'+esc(initials)+'</span><div class="care-body"><div class="care-name">'+esc(p.name)+'</div>'+(meta.length?'<div class="care-meta">'+meta.join(" · ")+phone+'</div>':"")+addr+'</div><button class="del no-print" data-care-del="'+p.id+'" type="button" aria-label="Remove '+esc(p.name)+'" style="background:none;border:0;color:var(--ink-2);cursor:pointer;font:inherit;font-size:.83rem;font-weight:600;padding:8px 6px;min-height:36px">Remove</button></div>';
+              }).join("");
+              ctList.querySelectorAll("[data-care-del]").forEach(function(b){
+                b.addEventListener("click",function(){
+                  var id=b.getAttribute("data-care-del");
+                  var idx=state.careTeam.findIndex(function(x){return x.id===id;}); if(idx<0) return;
+                  var removed=state.careTeam.splice(idx,1)[0];
+                  lastAction={type:"care-remove",item:removed};
+                  toast("Removed from care team.",true); renderAll();
+                });
+              });
+            }
+          }
+          // Notes list
+          var list=$("notesList"); var cnt=$("notesCount");
+          var filtered=notes.filter(function(n){return noteMatchesSearch(n,noteSearchQuery);});
+          if(cnt) cnt.textContent=notes.length?(noteSearchQuery?filtered.length+" of "+notes.length+" notes":notes.length+(notes.length===1?" note":" notes")):"";
+          if(!list) return;
+          if(!notes.length){ list.innerHTML='<div class="empty">No visit notes yet. After your next appointment, add the summary here — instructions, labs, and follow-up — so it\'s all in one place.</div>'; return; }
+          if(!filtered.length){ list.innerHTML='<div class="empty">No notes match “'+esc(noteSearchQuery)+'”. Try a different search.</div>'; return; }
+          list.innerHTML=filtered.map(noteCardHTML).join("");
+          list.querySelectorAll("[data-note-del]").forEach(function(b){
+            b.addEventListener("click",function(){
+              var id=b.getAttribute("data-note-del");
+              var idx=state.doctorNotes.findIndex(function(x){return x.id===id;}); if(idx<0) return;
+              var removed=state.doctorNotes.splice(idx,1)[0];
+              if(editingNoteId===id) resetNoteForm();
+              lastAction={type:"note-remove",item:removed};
+              toast("Visit note deleted.",true); renderAll();
+            });
+          });
+          list.querySelectorAll("[data-note-edit]").forEach(function(b){
+            b.addEventListener("click",function(){ startEditNote(b.getAttribute("data-note-edit")); });
+          });
+        }
+        function resetNoteForm(){
+          editingNoteId=null;
+          ["nProvider","nClinic","nClinicPhone","nTitle","nIssues","nBP","nVisitWeight","nBMI","nHeightVisit","nInstructions","nLabs","nMedChanges","nRecommended","nPersonal","nFollowText"].forEach(function(id){ var el=$(id); if(el) el.value=""; });
+          ["nLabsDue","nFollowDate"].forEach(function(id){ var el=$(id); if(el) el.value=""; });
+          if($("nVisitDate")) $("nVisitDate").value=todayKey();
+          if($("nNoteSubmit")) $("nNoteSubmit").textContent="Save visit note";
+          if($("nNoteCancel")) $("nNoteCancel").hidden=true;
+          var h=$("noteAddH"); if(h) h.textContent="Add a visit note";
+        }
+        function startEditNote(id){
+          var n=(state.doctorNotes||[]).find(function(x){return x.id===id;}); if(!n) return;
+          editingNoteId=id;
+          function set(id2,val){ var el=$(id2); if(el) el.value=val||""; }
+          set("nVisitDate",n.date); set("nProvider",n.provider); set("nClinic",n.clinic); set("nClinicPhone",n.clinicPhone); set("nTitle",n.title); set("nIssues",n.issues);
+          set("nBP",n.bp); set("nVisitWeight",n.weight); set("nBMI",n.bmi); set("nHeightVisit",n.height); set("nInstructions",n.instructions);
+          set("nLabs",n.labs); set("nLabsDue",n.labsDue); set("nFollowDate",n.followDate); set("nFollowText",n.followText);
+          set("nMedChanges",n.medChanges); set("nRecommended",n.recommended); set("nPersonal",n.personal);
+          if($("nNoteSubmit")) $("nNoteSubmit").textContent="Save changes";
+          if($("nNoteCancel")) $("nNoteCancel").hidden=false;
+          var h=$("noteAddH"); if(h) h.textContent="Edit visit note";
+          var f=$("noteForm"); if(f) f.scrollIntoView({behavior:"smooth",block:"start"});
+          toast("Editing note — change anything and tap Save changes");
+        }
+
         /* ---------------- Tabs & settings view ---------------- */
         var activeTab = "Weight";
         function showTab(name) {
@@ -2104,7 +2304,7 @@
           $("panelSettings").hidden = true;
           $("tabsNav").hidden = false;
           $("settingsBtn").setAttribute("aria-expanded", "false");
-          ["Weight", "Shots", "Calendar", "Medicines", "Food"].forEach(function (n) {
+          ["Weight", "Shots", "Calendar", "Medicines", "Food", "Notes"].forEach(function (n) {
             var on = n === name;
             $("tab" + n).classList.toggle("on", on);
             $("tab" + n).setAttribute("aria-selected", on ? "true" : "false");
@@ -2112,7 +2312,7 @@
           });
         }
         function openSettings() {
-          ["Weight", "Shots", "Calendar", "Medicines", "Food"].forEach(function (n) { $("panel" + n).hidden = true; });
+          ["Weight", "Shots", "Calendar", "Medicines", "Food", "Notes"].forEach(function (n) { $("panel" + n).hidden = true; });
           $("tabsNav").hidden = true;
           $("panelSettings").hidden = false;
           $("settingsBtn").setAttribute("aria-expanded", "true");
@@ -2234,33 +2434,6 @@
           return out;
         })();
         var strengthCustomOpen={}; /* medId -> true while the "Other" strength box is open */
-        var medExpanded={}; /* medId -> true while a medicine card is expanded (UI only, session-only — never saved to state/backups) */
-        /* Collapsible page sections (UI only, session-only — never saved to
-           state/backups). sectionOpen[id] is set only when the user toggles a
-           section (or code pins one open); until then the default rules.
-           medAdd's default is dynamic: open while there are no medicines yet. */
-        var sectionOpen={};
-        var SECTION_DEFAULTS={ sites:false, checkin:false, shotsManage:false, manualLog:false, shotsHistory:false, goalSettings:false, weightHistory:false, docAppts:false, needsEdit:false, foodRecent:false };
-        function isSectionOpen(id){
-          if(Object.prototype.hasOwnProperty.call(sectionOpen,id)) return !!sectionOpen[id];
-          if(id==="medAdd") return !(state.medicines&&state.medicines.length);
-          return !!SECTION_DEFAULTS[id];
-        }
-        function applySection(id){
-          var open=isSectionOpen(id);
-          document.querySelectorAll('[data-sec-body="'+id+'"]').forEach(function(b){ b.hidden=!open; });
-          document.querySelectorAll('[data-sec-toggle="'+id+'"]').forEach(function(b){
-            b.setAttribute("aria-expanded",open?"true":"false");
-            var chev=b.querySelector("[data-sec-chev]");
-            if(chev) chev.textContent=open?"\u25B2":"\u25BC";
-            else if(b.classList.contains("sec-toggle")) b.textContent=open?"\u25B2":"\u25BC";
-          });
-        }
-        function applyAllSections(){
-          var seen={};
-          document.querySelectorAll("[data-sec-body]").forEach(function(b){ var id=b.getAttribute("data-sec-body"); if(!seen[id]){ seen[id]=1; applySection(id); } });
-        }
-        function expandSection(id){ sectionOpen[id]=true; applySection(id); }
         function strengthIsPreset(v){ return STRENGTH_OPTIONS.indexOf(String(v))>-1; }
         function strengthOptionsHtml(med){
           var cur=String(med.dosage||"");
@@ -2294,8 +2467,6 @@
         function addMedicine(generic,brands){
           if(state.medicines.some(function(x){return x.generic.toLowerCase()===generic.toLowerCase();})){ toast(generic+" is already in your medicines."); return; }
           var med={id:uid(),generic:generic,brands:brands||"",dosage:"",tablets:"1",freq:"Once daily",times:["08:00"],food:medFoodFor(generic),note:""};
-          medExpanded[med.id]=true; /* new medicine opens expanded so strength/tablets/time can be set right away */
-          sectionOpen["medAdd"]=true; /* keep the Add section open so more medicines can be added in a row */
           state.medicines.push(med); lastAction={type:"med-add",id:med.id}; if($("medSearch")) $("medSearch").value=""; medLive.query=""; medLive.results=[]; medLive.status=""; medLive.token++; if(medLive.timer){ clearTimeout(medLive.timer); medLive.timer=null; } toast(generic+" added ✓ — set strength, tablets & time in Your medicines",true); renderAll();
           // jump to list
           var el=document.getElementById("medList"); if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
@@ -2403,19 +2574,7 @@
           list.innerHTML=state.medicines.map(function(med,i){
             var timesHtml=(med.freq==="As needed")?'<p class="muted small">As needed — no set reminder time.</p>':'<div class="time-inputs">'+med.times.map(function(t,ti){return '<label class="small muted">Time '+(ti+1)+'<br><input type="time" data-med-time="'+med.id+':'+ti+'" value="'+esc(t)+'" /></label>';}).join("")+'</div>';
             var takenToday=medTaken(med.id,todayKey());
-            var expanded=!!medExpanded[med.id];
-            var headHtml='<div class="med-card"><div class="med-card-head"><span class="med-order">'+(i+1)+'</span><div style="flex:1;min-width:0"><div class="med-title">'+esc(med.generic)+'</div>'+(med.brands?'<div class="med-brands">Brand: '+esc(med.brands)+'</div>':"")+(takenToday?'<div class="taken-note" style="margin-top:4px">✓ Taken today</div>':"")+'</div>'
-            +'<button class="med-toggle" data-med-toggle="'+med.id+'" type="button" aria-expanded="'+(expanded?"true":"false")+'" aria-label="'+(expanded?"Hide":"Show")+' details for '+esc(med.generic)+'">'+(expanded?"▲":"▼")+'</button></div>';
-            if(!expanded){
-              var doseTxt=medDoseText(med);
-              var freqTxt=esc(med.freq)+((med.freq!=="As needed"&&med.times&&med.times.length)?' · '+med.times.map(function(t){return esc(fmtTime12(t));}).join(", "):"");
-              return headHtml
-              +(doseTxt?'<div class="med-summary">'+esc(doseTxt)+'</div>':"")
-              +'<div class="med-summary-sub">'+freqTxt+'</div>'
-              +(takenToday?'':'<div class="med-collapsed-actions"><button class="btn small-btn" data-med-taken="'+med.id+'" type="button">✓ Mark taken today</button></div>')
-              +'</div>';
-            }
-            return headHtml + medInfoHTML(med) + medFoodHTML(med)
+            return '<div class="med-card"><div class="med-card-head"><span class="med-order">'+(i+1)+'</span><div style="flex:1;min-width:0"><div class="med-title">'+esc(med.generic)+'</div>'+(med.brands?'<div class="med-brands">Brand: '+esc(med.brands)+'</div>':"")+(takenToday?'<div class="taken-note" style="margin-top:4px">✓ Taken today</div>':"")+'</div></div>' + medInfoHTML(med) + medFoodHTML(med)
             +'<div class="form-row"><div class="field"><label for="med-strength-'+med.id+'">Strength (as on bottle)</label><select id="med-strength-'+med.id+'" data-med-strength="'+med.id+'" aria-label="Strength as on the bottle">'+strengthOptionsHtml(med)+'</select><input type="text" data-med-strength-custom="'+med.id+'" value="'+(strengthCustomVisible(med)?esc(med.dosage):"")+'" placeholder="Type the strength, e.g. 0.1% cream" maxlength="60" aria-label="Custom strength" '+(strengthCustomVisible(med)?"":"hidden")+' /></div>'
             +'<div class="field" style="flex:0 1 150px"><label for="med-tablets-'+med.id+'">Tablets per dose</label><select id="med-tablets-'+med.id+'" data-med-tablets="'+med.id+'" aria-label="How many tablets per dose">'+(function(){ normalizeMed(med); var opts=TABLET_OPTIONS.slice(); if(med.tablets&&!opts.some(function(o){return o[0]===String(med.tablets);})){ opts.push([String(med.tablets),tabletLabel(med.tablets)]); } return opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(med.tablets)===o[0]?" selected":"")+'>'+esc(o[1])+'</option>';}).join(""); })()+'</select></div>'
             +'<div class="field"><label>How often</label><select data-med-freq="'+med.id+'">'+freqs.map(function(f){return '<option'+(f===med.freq?" selected":"")+'>'+f+'</option>';}).join("")+'</select></div></div>'
@@ -2435,57 +2594,21 @@
           list.querySelectorAll("[data-med-time]").forEach(function(inp){ inp.addEventListener("change",function(){ var parts=inp.getAttribute("data-med-time").split(":"); var id=parts[0], idx=+parts[1]; var med=state.medicines.find(function(x){return x.id===id;}); if(med&&inp.value){med.times[idx]=inp.value; med.times.sort(); renderAll(); toast("Reminder time saved: "+fmtTime12(inp.value));}});});
           list.querySelectorAll("[data-med-up]").forEach(function(b){ b.addEventListener("click",function(){ moveMed(b.getAttribute("data-med-up"),-1); });});
           list.querySelectorAll("[data-med-down]").forEach(function(b){ b.addEventListener("click",function(){ moveMed(b.getAttribute("data-med-down"),1); });});
-          list.querySelectorAll("[data-med-del]").forEach(function(b){ b.addEventListener("click",function(){ var id=b.getAttribute("data-med-del"); var idx=state.medicines.findIndex(function(x){return x.id===id;}); if(idx<0) return; var removed=state.medicines.splice(idx,1)[0]; delete medExpanded[id]; state.medDoses=state.medDoses.filter(function(d){return d.medId!==id;}); lastAction={type:"med-remove",item:removed}; toast(removed.generic+" removed.",true); renderAll(); });});
+          list.querySelectorAll("[data-med-del]").forEach(function(b){ b.addEventListener("click",function(){ var id=b.getAttribute("data-med-del"); var idx=state.medicines.findIndex(function(x){return x.id===id;}); if(idx<0) return; var removed=state.medicines.splice(idx,1)[0]; state.medDoses=state.medDoses.filter(function(d){return d.medId!==id;}); lastAction={type:"med-remove",item:removed}; toast(removed.generic+" removed.",true); renderAll(); });});
           list.querySelectorAll("[data-med-taken]").forEach(function(b){ b.addEventListener("click",function(){ markMedTaken(b.getAttribute("data-med-taken"),""); });});
           list.querySelectorAll("[data-med-info]").forEach(function(b){ b.addEventListener("click",function(){ var med=state.medicines.find(function(x){return x.id===b.getAttribute("data-med-info");}); if(med){ fetchMedInfo(med); renderMedicines(); } });});
-          list.querySelectorAll("[data-med-toggle]").forEach(function(b){ b.addEventListener("click",function(){ var id=b.getAttribute("data-med-toggle"); if(medExpanded[id]) delete medExpanded[id]; else medExpanded[id]=true; renderMedicines(); });});
         }
         function moveMed(id,dir){ var idx=state.medicines.findIndex(function(x){return x.id===id;}); var j=idx+dir; if(idx<0||j<0||j>=state.medicines.length) return; var tmp=state.medicines[idx]; state.medicines[idx]=state.medicines[j]; state.medicines[j]=tmp; renderAll(); }
         function markMedTaken(medId,time){ var med=state.medicines.find(function(x){return x.id===medId;}); if(!med) return; var t=todayKey(); var tm=time|| (med.times&&med.times[0]) || nowTime(); if(medTaken(medId,t,tm)&&time){ toast(med.generic+" already marked for "+fmtTime12(tm)); return; } var d={id:uid(),medId:medId,date:t,time:tm}; state.medDoses.push(d); lastAction={type:"meddose-add",id:d.id}; toast(med.generic+" marked taken ✓",true); renderAll(); }
-        function medReminderRows(){
-          var rows=[];
-          state.medicines.forEach(function(med,order){ if(med.freq==="As needed"){ rows.push({time:"99:99",label:"As needed",med:med,order:order,asNeeded:true}); return; } (med.times&&med.times.length?med.times:["08:00"]).forEach(function(tm){ rows.push({time:tm,med:med,order:order}); }); });
-          rows.sort(function(a,b){ return a.time<b.time?-1:a.time>b.time?1:a.order-b.order; });
-          return rows;
-        }
-        function timeToMin(t){ var p=String(t||"").split(":"); return (+p[0]||0)*60+(+p[1]||0); }
-        function nowMin(){ var d=new Date(); return d.getHours()*60+d.getMinutes(); }
-        function markAllMedTaken(){
-          var t=todayKey(); var nm=nowMin(); var ids=[]; var future=0; var already=0;
-          medReminderRows().forEach(function(r){
-            if(r.asNeeded) return;
-            if(medTaken(r.med.id,t,r.time)){ already++; return; }
-            if(timeToMin(r.time)>nm){ future++; return; }
-            var d={id:uid(),medId:r.med.id,date:t,time:r.time}; state.medDoses.push(d); ids.push(d.id);
-          });
-          if(ids.length){
-            lastAction={type:"meddose-bulk",ids:ids};
-            toast("Marked "+ids.length+(ids.length===1?" medicine":" medicines")+" taken ✓",true);
-            renderAll();
-          } else if(future && !already){
-            toast("Nothing due yet — the rest are scheduled later today.");
-          } else if(future){
-            toast("All caught up — today's due medicines are already marked. The rest are scheduled later today.");
-          } else {
-            toast("All caught up — today's due medicines are already marked.");
-          }
-        }
         function renderMedReminders(){
           var box=$("medReminders"); if(!box) return; var t=todayKey();
           if(!state.medicines.length){ box.innerHTML='<div class="empty">No medicines added yet — add them below and today\'s reminders will show here.</div>'; return; }
-          var rows=medReminderRows();
+          var rows=[];
+          state.medicines.forEach(function(med,order){ if(med.freq==="As needed"){ rows.push({time:"99:99",label:"As needed",med:med,order:order,asNeeded:true}); return; } (med.times&&med.times.length?med.times:["08:00"]).forEach(function(tm){ rows.push({time:tm,med:med,order:order}); }); });
+          rows.sort(function(a,b){ return a.time<b.time?-1:a.time>b.time?1:a.order-b.order; });
           if(!rows.length){ box.innerHTML='<div class="empty">No timed reminders today.</div>'; return; }
-          var nm=nowMin(); var eligible=0; var futureUntaken=0; var timedRows=0;
-          rows.forEach(function(r){ if(r.asNeeded) return; timedRows++; if(medTaken(r.med.id,t,r.time)) return; if(timeToMin(r.time)>nm) futureUntaken++; else eligible++; });
-          var btnHtml="";
-          if(timedRows){
-            if(eligible>0) btnHtml='<div style="margin:2px 0 12px"><button class="btn" data-mark-all-taken type="button" style="width:100%">Mark all taken ('+eligible+' due)</button></div>';
-            else if(futureUntaken>0) btnHtml='<div style="margin:2px 0 12px"><button class="btn quiet" data-mark-all-taken type="button" style="width:100%">Mark all taken — nothing due yet</button></div>';
-            else btnHtml='<div style="margin:2px 0 12px"><button class="btn quiet" data-mark-all-taken type="button" style="width:100%">✓ All due medicines taken</button></div>';
-          }
-          box.innerHTML=btnHtml+rows.map(function(r){ var taken=r.asNeeded?medTaken(r.med.id,t):medTaken(r.med.id,t,r.time); var doseTxt=medDoseText(r.med); return '<div class="reminder-row"><span class="time-badge">'+(r.asNeeded?"As needed":esc(fmtTime12(r.time)))+'</span><div style="flex:1;min-width:0"><div style="font-weight:700">'+esc(r.med.generic)+(doseTxt?' — '+esc(doseTxt):"")+'</div><div class="muted small">'+(r.med.brands?esc(r.med.brands)+" · ":"")+esc(r.med.freq)+(r.med.food&&r.med.food.length<=90?" · "+esc(r.med.food):"")+(r.med.note?" · "+esc(r.med.note):"")+'</div></div>'+(taken?'<span class="badge done">✓ Taken</span>':'<button class="btn small-btn" data-rem-taken="'+r.med.id+'|'+(r.asNeeded?"":r.time)+'" type="button">Taken</button>')+'</div>'; }).join("");
-          box.querySelectorAll("[data-rem-taken]").forEach(function(b){ b.addEventListener("click",function(){ var v=b.getAttribute("data-rem-taken"); var idx=v.indexOf("|"); markMedTaken(v.slice(0,idx), v.slice(idx+1)); });});
-          box.querySelectorAll("[data-mark-all-taken]").forEach(function(b){ b.addEventListener("click",function(){ markAllMedTaken(); });});
+          box.innerHTML=rows.map(function(r){ var taken=r.asNeeded?medTaken(r.med.id,t):medTaken(r.med.id,t,r.time); var doseTxt=medDoseText(r.med); return '<div class="reminder-row"><span class="time-badge">'+(r.asNeeded?"As needed":esc(fmtTime12(r.time)))+'</span><div style="flex:1;min-width:0"><div style="font-weight:700">'+esc(r.med.generic)+(doseTxt?' — '+esc(doseTxt):"")+'</div><div class="muted small">'+(r.med.brands?esc(r.med.brands)+" · ":"")+esc(r.med.freq)+(r.med.food&&r.med.food.length<=90?" · "+esc(r.med.food):"")+(r.med.note?" · "+esc(r.med.note):"")+'</div></div>'+(taken?'<span class="badge done">✓ Taken</span>':'<button class="btn small-btn" data-rem-taken="'+r.med.id+':'+(r.asNeeded?"":r.time)+'" type="button">Taken</button>')+'</div>'; }).join("");
+          box.querySelectorAll("[data-rem-taken]").forEach(function(b){ b.addEventListener("click",function(){ var v=b.getAttribute("data-rem-taken"); var idx=v.lastIndexOf(":"); markMedTaken(v.slice(0,idx), v.slice(idx+1)); });});
         }
 
         /* ---------------- Food log ---------------- */
@@ -2499,13 +2622,12 @@
           return {cal:cal, protein:Math.round(p*10)/10, carbs:Math.round(cb*10)/10, fat:Math.round(fat*10)/10, count:items.length};
         }
         function defaultMealForNow(){
-          var d=new Date(); var mins=d.getHours()*60+d.getMinutes();
-          if(mins<630) return "Breakfast";   /* before 10:30 */
-          if(mins<900) return "Lunch";       /* 10:30-15:00 */
-          if(mins<1260) return "Dinner";     /* 15:00-21:00 */
+          var h=new Date().getHours();
+          if(h<11) return "Breakfast";
+          if(h<15) return "Lunch";
+          if(h<21) return "Dinner";
           return "Snack";
         }
-        var mealUserPicked=false; /* set once the user picks a meal themselves; the time-of-day default never overrides it */
         function searchFoods(q){
           q=(q||"").trim().toLowerCase(); if(!q) return [];
           return FOOD_DB.filter(function(f){ return f.n.toLowerCase().indexOf(q)>-1; }).slice(0,12);
@@ -2558,66 +2680,6 @@
             foodLive.results=[]; foodLive.status="error"; renderFoodSearch();
           });
         }
-        /* Fill the Add food form from a food-shaped object {n,c,p,cb,f,s}
-           (per-serving values). Shared by search results and Quick add, so
-           both paths fill the form exactly the same way. */
-        function fillFoodForm(f){
-          $("fFoodName").value=f.n;
-          $("fFoodCal").value=f.c;
-          $("fFoodProtein").value=f.p;
-          $("fFoodCarbs").value=f.cb;
-          $("fFoodFat").value=f.f;
-          $("fFoodNote").value=f.s;
-          // keep current meal/date, scroll to form button area
-          toast(f.n+" filled in — check servings and tap Add");
-          var nameEl=$("fFoodName"); if(nameEl) nameEl.focus();
-        }
-        /* Quick add: the user's own most recent distinct logged foods,
-           most-recent-first (up to 8). Logged entries store totals (already
-           multiplied by servings), so chips convert back to per-serving
-           values and restore the servings pick — re-adding the food then
-           reproduces the same totals. */
-        function quickAddFoods(limit){
-          var indexed=(state.foods||[]).map(function(f,i){ return {f:f,i:i}; });
-          indexed.sort(function(a,b){ return a.f.date<b.f.date?1:a.f.date>b.f.date?-1:b.i-a.i; });
-          var seen={}, out=[];
-          indexed.forEach(function(x){
-            if(out.length>=limit) return;
-            var key=String(x.f.name||"").trim().toLowerCase();
-            if(!key||seen[key]) return;
-            seen[key]=1;
-            var srv=parseFloat(x.f.servings)||1;
-            out.push({
-              n:x.f.name,
-              c:Math.round((+x.f.calories||0)/srv),
-              p:Math.round(((+x.f.protein||0)/srv)*10)/10,
-              cb:Math.round(((+x.f.carbs||0)/srv)*10)/10,
-              f:Math.round(((+x.f.fat||0)/srv)*10)/10,
-              s:x.f.note||"",
-              meal:x.f.meal||"",
-              servings:srv
-            });
-          });
-          return out;
-        }
-        function renderQuickAdd(){
-          var qa=$("foodQuickAdd"); if(!qa) return;
-          var items=quickAddFoods(8);
-          if(!items.length){ qa.innerHTML=""; qa._items=[]; return; }
-          qa.innerHTML='<p class="small muted" style="margin:0">Quick add — tap a food you have logged before to fill the form:</p><div class="daypick">'
-            +items.map(function(f,idx){ return '<button type="button" data-quick-food="'+idx+'">'+esc(f.n)+' · '+f.c+' cal</button>'; }).join("")
-            +'</div>';
-          qa._items=items;
-          qa.querySelectorAll("[data-quick-food]").forEach(function(b){
-            b.addEventListener("click",function(){
-              var f=qa._items[+b.getAttribute("data-quick-food")]; if(!f) return;
-              fillFoodForm(f);
-              if(f.meal && $("fFoodMeal")){ $("fFoodMeal").value=f.meal; mealUserPicked=true; }
-              var srvSel=$("fFoodServings");
-              if(srvSel && f.servings){ var want=String(f.servings); for(var oi=0;oi<srvSel.options.length;oi++){ if(srvSel.options[oi].value===want){ srvSel.value=want; break; } } }
-            });
-          });
-        }
         function renderFoodSearch(){
           var box=$("foodResults"); if(!box) return;
           var q=($("foodSearch")?$("foodSearch").value:"")||"";
@@ -2646,7 +2708,15 @@
           box.querySelectorAll("[data-food-pick]").forEach(function(b){
             b.addEventListener("click",function(){
               var f=box._results[+b.getAttribute("data-food-pick")]; if(!f) return;
-              fillFoodForm(f);
+              $("fFoodName").value=f.n;
+              $("fFoodCal").value=f.c;
+              $("fFoodProtein").value=f.p;
+              $("fFoodCarbs").value=f.cb;
+              $("fFoodFat").value=f.f;
+              $("fFoodNote").value=f.s;
+              // keep current meal/date, scroll to form button area
+              toast(f.n+" filled in — check servings and tap Add");
+              var nameEl=$("fFoodName"); if(nameEl) nameEl.focus();
             });
           });
         }
@@ -2751,7 +2821,6 @@
           if($("foodDateLabel")) $("foodDateLabel").textContent=viewLabel;
           if($("foodLogDateLabel")) $("foodLogDateLabel").textContent=fmtShort(foodViewDate);
           if($("fFoodDate") && !$("fFoodDate").value) $("fFoodDate").value=foodViewDate;
-          if($("fFoodMeal") && !mealUserPicked && foodViewDate===todayKey()) $("fFoodMeal").value=defaultMealForNow();
           if($("foodGoalInput") && document.activeElement!==$("foodGoalInput")) $("foodGoalInput").value=state.foodGoal||"2000";
 
           var goal=parseInt(state.foodGoal,10)||2000;
@@ -2836,7 +2905,6 @@
               });
             });
           }
-          renderQuickAdd();
           renderFoodSearch();
         }
 
@@ -2853,7 +2921,7 @@
 
         function renderAll() {
           try { localStorage.setItem("swt-state-v1", JSON.stringify(state)); } catch (e) {}
-          renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderCalendar(); renderDoctorAppts(); renderPrint(); renderWidget(); renderMedicines(); renderFood(); renderShotOptions(); renderShotsManager(); applyAllSections();
+          renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderCalendar(); renderDoctorAppts(); renderDoctorNotes(); renderPrint(); renderWidget(); renderMedicines(); renderFood(); renderShotOptions(); renderShotsManager();
           $("undoBtn").hidden = !lastAction;
           var uw = $("undoBtnW");
           if (uw) uw.hidden = !lastAction;
@@ -2869,8 +2937,11 @@
           var foodTxt = foodToday.count ? "Calories today: " + foodToday.cal + " cal of " + (state.foodGoal||"2000") + " cal goal (" + foodToday.count + " items)." : "No food logged today.";
           var nextDoc = sortedDoctorAppts().filter(function (a) { return a.date >= todayKey(); })[0];
           var docTxt = nextDoc ? "Next doctor appointment: " + nextDoc.title + " — " + fmtLong(nextDoc.date) + (nextDoc.time ? " at " + fmtTime12(nextDoc.time) : "") + (nextDoc.location ? " · " + nextDoc.location : "") + "." : "No upcoming doctor appointments on file.";
+          var latestNote = sortedDoctorNotes()[0];
+          var noteTxt = latestNote ? "Latest doctor note: " + (latestNote.title || "Doctor visit") + " — " + fmtLong(latestNote.date) + (latestNote.provider ? " with " + latestNote.provider : "") + (latestNote.instructions ? ". Instructions: " + latestNote.instructions : "") + (latestNote.labs ? ". Labs: " + latestNote.labs.replace(/\n/g, "; ") + (latestNote.labsDue ? " (due " + fmtShort(latestNote.labsDue) + ")" : "") : "") + (latestNote.followDate ? ". Follow-up: " + fmtLong(latestNote.followDate) + (latestNote.followText ? " — " + latestNote.followText : "") : "") + "." : "No doctor visit notes on file.";
+          var careTxt = (state.careTeam && state.careTeam.length) ? "Care team: " + state.careTeam.map(function(p){ return p.name + (p.role ? " (" + p.role + ")" : "") + (p.phone ? " " + p.phone : ""); }).join("; ") + "." : "";
           $("printSummary").innerHTML = "<h2>Vita — summary</h2><p>Started " + esc(fmtLong(state.startDate)) +
-            " · Day " + s.daysOn + " · " + s.total + " shots logged · On-schedule " + s.taken + "/" + s.due + "</p><p>" + esc(wTxt) + "</p><p>" + esc(foodTxt) + "</p><p>" + esc(docTxt) + "</p>";
+            " · Day " + s.daysOn + " · " + s.total + " shots logged · On-schedule " + s.taken + "/" + s.due + "</p><p>" + esc(wTxt) + "</p><p>" + esc(foodTxt) + "</p><p>" + esc(docTxt) + "</p><p>" + esc(noteTxt) + "</p>" + (careTxt ? "<p>" + esc(careTxt) + "</p>" : "");
         }
 
         function renderWidget() {
@@ -2958,13 +3029,16 @@
           else if (a.type === "med-add") state.medicines = state.medicines.filter(function (m) { return m.id !== a.id; });
           else if (a.type === "med-remove") state.medicines.push(a.item);
           else if (a.type === "meddose-add") state.medDoses = state.medDoses.filter(function (d) { return d.id !== a.id; });
-          else if (a.type === "meddose-bulk") { var bulkIds = {}; (a.ids || []).forEach(function (x) { bulkIds[x] = 1; }); state.medDoses = state.medDoses.filter(function (d) { return !bulkIds[d.id]; }); }
           else if (a.type === "food-add") state.foods = state.foods.filter(function (f) { return f.id !== a.id; });
           else if (a.type === "food-remove") state.foods.push(a.item);
           else if (a.type === "shot-add") state.shots = state.shots.filter(function (s) { return s.id !== a.id; });
           else if (a.type === "shot-remove") state.shots.push(a.item);
           else if (a.type === "doc-add") state.doctorAppts = state.doctorAppts.filter(function (x) { return x.id !== a.id; });
           else if (a.type === "doc-remove") state.doctorAppts.push(a.item);
+          else if (a.type === "note-add") state.doctorNotes = state.doctorNotes.filter(function (x) { return x.id !== a.id; });
+          else if (a.type === "note-remove") state.doctorNotes.push(a.item);
+          else if (a.type === "care-add") state.careTeam = state.careTeam.filter(function (x) { return x.id !== a.id; });
+          else if (a.type === "care-remove") state.careTeam.push(a.item);
           else if (a.type === "doc-import") { var impIds = {}; a.items.forEach(function (x) { impIds[x.id] = 1; }); state.doctorAppts = state.doctorAppts.filter(function (x) { return !impIds[x.id]; }); }
           toast("Undone.");
           renderAll();
@@ -3012,20 +3086,52 @@
         $("undoBtn").addEventListener("click", undoLast);
         $("undoBtnW").addEventListener("click", undoLast);
 
-        /* collapsible section toggles (static buttons in the page) */
-        document.querySelectorAll("[data-sec-toggle]").forEach(function (b) {
-          b.addEventListener("click", function () {
-            var id = b.getAttribute("data-sec-toggle");
-            sectionOpen[id] = !isSectionOpen(id);
-            applySection(id);
-          });
-        });
-        if ($("fFoodMeal")) $("fFoodMeal").addEventListener("change", function () { mealUserPicked = true; });
-
         /* tabs */
-        ["Weight", "Shots", "Calendar", "Medicines", "Food"].forEach(function (n) {
+        ["Weight", "Shots", "Calendar", "Medicines", "Food", "Notes"].forEach(function (n) {
           $("tab" + n).addEventListener("click", function () { showTab(n); });
         });
+        /* Dr. Notes wiring */
+        if($("nVisitDate") && !$("nVisitDate").value) $("nVisitDate").value=todayKey();
+        if($("noteSearch")){ $("noteSearch").addEventListener("input", function(){ noteSearchQuery=$("noteSearch").value.trim(); renderDoctorNotes(); }); }
+        if($("nNoteCancel")){ $("nNoteCancel").addEventListener("click", function(){ resetNoteForm(); }); }
+        if($("careTeamForm")){ $("careTeamForm").addEventListener("submit", function(e){
+          e.preventDefault();
+          var name=$("ctName").value.trim();
+          if(!name){ toast("Enter the doctor's name first."); return; }
+          var p={id:uid(), name:name, role:$("ctRole").value.trim(), clinic:$("ctClinic").value.trim(), phone:$("ctPhone").value.trim(), address:$("ctAddress").value.trim()};
+          state.careTeam.push(p);
+          lastAction={type:"care-add",id:p.id};
+          ["ctName","ctRole","ctClinic","ctPhone","ctAddress"].forEach(function(id){ $(id).value=""; });
+          toast(name+" added to your care team ✓",true);
+          renderAll();
+        }); }
+        if($("noteForm")){ $("noteForm").addEventListener("submit", function(e){
+          e.preventDefault();
+          var date=$("nVisitDate").value||todayKey();
+          var provider=$("nProvider").value.trim();
+          var title=$("nTitle").value.trim();
+          if(!provider && !title){ toast("Add at least the doctor's name or a visit title."); return; }
+          var data={
+            date:date, provider:provider, clinic:$("nClinic").value.trim(), clinicPhone:$("nClinicPhone").value.trim(), title:title,
+            issues:$("nIssues").value.trim(), bp:$("nBP").value.trim(), weight:$("nVisitWeight").value.trim(), bmi:$("nBMI").value.trim(), height:$("nHeightVisit").value.trim(),
+            instructions:$("nInstructions").value.trim(), labs:$("nLabs").value.trim(), labsDue:$("nLabsDue").value||"",
+            followDate:$("nFollowDate").value||"", followText:$("nFollowText").value.trim(),
+            medChanges:$("nMedChanges").value.trim(), recommended:$("nRecommended").value.trim(), personal:$("nPersonal").value.trim()
+          };
+          if(editingNoteId){
+            var existing=state.doctorNotes.find(function(x){return x.id===editingNoteId;});
+            if(existing){ Object.keys(data).forEach(function(k){ existing[k]=data[k]; }); }
+            toast("Visit note updated ✓");
+          } else {
+            var note={id:uid()}; Object.keys(data).forEach(function(k){ note[k]=data[k]; });
+            state.doctorNotes.push(note);
+            lastAction={type:"note-add",id:note.id};
+            toast("Visit note saved ✓",true);
+          }
+          resetNoteForm();
+          renderAll();
+          var listEl=$("notesList"); if(listEl) listEl.scrollIntoView({behavior:"smooth",block:"start"});
+        }); }
         /* food log wiring */
         if($("fFoodDate")){ $("fFoodDate").value=todayKey(); }
         if($("fFoodMeal")){ $("fFoodMeal").value=defaultMealForNow(); }
@@ -3204,6 +3310,8 @@
           state.medicines = []; state.medDoses = [];
           state.foods = []; state.foodGoal = "2000";
           state.doctorAppts = []; state.gcalSyncedAt = "";
+          state.doctorNotes = []; state.careTeam = [];
+          editingNoteId = null;
           state.heightFt = ""; state.heightIn = ""; state.age = "";
           state.sex = "male"; state.activity = "1.375";
           state.theme = keepTheme;
@@ -3292,7 +3400,7 @@
           if ($("aShotName")) $("aShotName").value = "";
           if ($("aShotDose")) $("aShotDose").value = "";
           if ($("aShotKind")) $("aShotKind").value = "interval";
-          if ($("aShotEvery")) $("aShotEvery").value = "2";
+          if ($("aShotEvery")) $("aShotEvery").value = "7";
           if ($("aShotStart")) $("aShotStart").value = todayKey();
           updateShotFormChrome();
         }
@@ -3356,12 +3464,11 @@
           $("aShotName").value = sh.name;
           $("aShotDose").value = sh.dose || "";
           $("aShotKind").value = sh.kind;
-          if (sh.kind === "interval") $("aShotEvery").value = sh.every || 2;
+          if (sh.kind === "interval") $("aShotEvery").value = sh.every || 7;
           if (sh.kind === "monthly") $("aShotDom").value = sh.dom || 1;
           if (sh.kind === "weekly") shotFormDow = typeof sh.dow === "number" ? sh.dow : 0;
           $("aShotStart").value = sh.startDate || "";
           updateShotFormChrome();
-          expandSection("shotsManage");
           renderShotsManager();
           var f = $("shotForm");
           if (f) f.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -3490,6 +3597,8 @@
           state.medDoses.forEach(function (d) { var mm = state.medicines.find(function(x){return x.id===d.medId;}); rows.push(["medicine-taken", d.date, mm ? mm.generic : "Medicine", fmtTime12(d.time), "", ""]); });
           (state.foods||[]).forEach(function (f) { rows.push(["food", f.date, f.name + " (" + (f.meal||"") + ")", (f.calories||0) + " cal · P " + (f.protein||0) + "g C " + (f.carbs||0) + "g F " + (f.fat||0) + "g", "", (f.note || "").replace(/"/g, '""')]); });
           (state.doctorAppts||[]).forEach(function (a) { rows.push(["doctor-appointment", a.date, a.title, fmtTime12(a.time) + (a.endTime ? " – " + fmtTime12(a.endTime) : ""), a.location || "", a.source === "google" ? "Google Calendar" : ""]); });
+          (state.doctorNotes||[]).forEach(function (n) { rows.push(["doctor-note", n.date, (n.title || "Doctor visit") + (n.provider ? " — " + n.provider : "") + (n.clinic ? " · " + n.clinic : ""), "BP " + (n.bp||"—") + " · Wt " + (n.weight||"—") + " · BMI " + (n.bmi||"—"), "", ((n.issues||"") + (n.instructions ? " | Instructions: " + n.instructions : "") + (n.labs ? " | Labs: " + n.labs.replace(/\n/g,"; ") : "") + (n.followDate ? " | Follow-up: " + n.followDate + " " + (n.followText||"") : "")).replace(/"/g, '""')]); });
+          (state.careTeam||[]).forEach(function (p) { rows.push(["care-team", "", p.name + (p.role ? " — " + p.role : ""), p.phone || "", p.clinic || "", ((p.address||"")).replace(/"/g, '""')]); });
           var csv = rows.map(function (r) { return r.map(function (c) { return '"' + String(c) + '"'; }).join(","); }).join("\n");
           download("shot-weight-log-" + todayKey() + ".csv", csv, "text/csv");
           toast("Spreadsheet downloaded ✓");
@@ -3518,6 +3627,9 @@
                  this copy's list outright, so no one else's appointments can
                  linger on a shared or handed-down device. */
               state.doctorAppts = Array.isArray(data.doctorAppts) ? data.doctorAppts : [];
+              state.doctorNotes = Array.isArray(data.doctorNotes) ? data.doctorNotes : [];
+              state.careTeam = Array.isArray(data.careTeam) ? data.careTeam : [];
+              if (typeof resetNoteForm === "function") resetNoteForm();
               state.gcalSyncedAt = data.gcalSyncedAt || "";
               state.foods = Array.isArray(data.foods) ? data.foods : [];
               state.foodGoal = data.foodGoal || state.foodGoal || "2000";
