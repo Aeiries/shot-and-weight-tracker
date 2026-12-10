@@ -389,8 +389,8 @@
       .med-info .mi-lbl{font-weight:800;font-family:"Sora",sans-serif;font-size:.8rem}
       .med-info-src{font-size:.74rem;color:var(--ink-2);margin-top:6px}
       .tabs{flex-wrap:wrap;border-radius:22px}
-      .tab{flex:1 1 16%;font-size:.92rem;padding:10px 4px}
-      @media(max-width:520px){.tab{flex:1 1 30%;font-size:.84rem;padding:10px 2px}}
+      .tab{flex:1 1 13%;font-size:.92rem;padding:10px 4px}
+      @media(max-width:520px){.tab{flex:1 1 22%;font-size:.84rem;padding:10px 2px}}
       /* ---------- Dr Notes ---------- */
       .field textarea{padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.95rem;width:100%;resize:vertical;line-height:1.45}
       .note-card{border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px;background:var(--surface)}
@@ -423,6 +423,27 @@
       .care-name{font-weight:800;font-family:"Sora",sans-serif;font-size:.98rem}
       .care-meta{font-size:.85rem;color:var(--ink-2);margin-top:1px;line-height:1.45}
       .care-meta a{color:var(--blue);font-weight:600}
+
+      /* ---------- Insurance & cards ---------- */
+      .wallet-card{border:1px solid var(--line);border-radius:16px;margin-top:12px;overflow:hidden;background:var(--surface)}
+      .wallet-band{background:var(--blue);color:#fff;padding:13px 16px}
+      @media(prefers-color-scheme:dark){html:not([data-theme="light"]) .wallet-band{color:#0a1c33}}
+      html[data-theme="dark"] .wallet-band{color:#0a1c33}
+      .wallet-name{font-family:"Sora",sans-serif;font-weight:800;font-size:1.05rem;line-height:1.25}
+      .wallet-type{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.85;margin-top:2px}
+      .wallet-body{padding:6px 16px 14px}
+      .wallet-row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--line)}
+      .wallet-row:first-child{border-top:0}
+      .wallet-row .wl{font-size:.86rem;color:var(--ink-2);font-weight:600}
+      .wallet-row .wv{font-family:"Sora",sans-serif;font-weight:700;font-size:.98rem;text-align:right;word-break:break-word}
+      .wallet-row .wv a{color:var(--blue)}
+      .wallet-notes{font-size:.9rem;line-height:1.5;white-space:pre-wrap;word-break:break-word;margin-top:10px}
+      .wallet-photo{margin-top:12px}
+      .wallet-photo img{width:100%;max-height:340px;object-fit:cover;border-radius:12px;border:1px solid var(--line);display:block;cursor:zoom-in}
+      .card-photo-preview{margin-top:10px}
+      .card-photo-preview img{max-width:100%;max-height:220px;border-radius:12px;border:1px solid var(--line);display:block}
+      .lightbox{position:fixed;inset:0;background:rgba(6,12,22,.93);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
+      .lightbox img{max-width:100%;max-height:100%;border-radius:10px}
 
       /* ---------- Food log ---------- */
       .cal-hero{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
@@ -524,6 +545,7 @@
         <button class="tab" id="tabMedicines" role="tab" aria-selected="false" aria-controls="panelMedicines" type="button">Medicines</button>
         <button class="tab" id="tabFood" role="tab" aria-selected="false" aria-controls="panelFood" type="button">Food</button>
         <button class="tab" id="tabNotes" role="tab" aria-selected="false" aria-controls="panelNotes" type="button">Dr. Notes</button>
+        <button class="tab" id="tabCards" role="tab" aria-selected="false" aria-controls="panelCards" type="button">Cards</button>
       </nav>
 
       <div class="tabpanel" id="panelShots" role="tabpanel" aria-labelledby="tabShots" hidden>
@@ -1032,7 +1054,7 @@
       <div class="tabpanel" id="panelNotes" role="tabpanel" aria-labelledby="tabNotes" hidden>
         <section class="card" aria-labelledby="notesIntroH">
           <h2 id="notesIntroH">Doctor notes &amp; visit information</h2>
-          <p class="muted small" style="margin-top:6px">Keep what your doctors tell you in one place — the same kind of information that's on an After Visit Summary: what was addressed, instructions, labs ordered, your vitals that day, medication changes, what's next, and who is on your care team. Like everything else in Vita, this starts empty and stays only in your copy and your backups.</p>
+          <p class="muted small" style="margin-top:6px">Keep what your doctors tell you in one place — the same kind of information that's on an After Visit Summary: what was addressed, instructions, labs ordered, your vitals that day, medication changes, what's next, and who is on your care team. This tab starts empty — add visits as they happen, or bring them in with a backup you import in Settings.</p>
           <div class="sync-box" id="notesSummaryBox"></div>
         </section>
 
@@ -1075,7 +1097,7 @@
             <h3 style="margin-top:16px">Vitals at this visit</h3>
             <div class="form-row">
               <div class="field"><label for="nBP">Blood pressure</label><input id="nBP" type="text" placeholder="e.g. 123/78" maxlength="20" /></div>
-              <div class="field"><label for="nVisitWeight">Weight</label><input id="nVisitWeight" type="text" placeholder="e.g. 224 lb" maxlength="20" /></div>
+              <div class="field"><label for="nVisitWeight">Weight</label><input id="nVisitWeight" type="text" placeholder="e.g. 185 lb" maxlength="20" /></div>
               <div class="field"><label for="nBMI">BMI</label><input id="nBMI" type="text" placeholder="e.g. 33.1" maxlength="12" /></div>
               <div class="field"><label for="nHeightVisit">Height</label><input id="nHeightVisit" type="text" placeholder="e.g. 5′ 9″" maxlength="20" /></div>
             </div>
@@ -1111,6 +1133,60 @@
         </section>
       </div><!-- /panelNotes -->
 
+      <!-- ============ CARDS TAB ============ -->
+      <div class="tabpanel" id="panelCards" role="tabpanel" aria-labelledby="tabCards" hidden>
+        <section class="card" aria-labelledby="cardsIntroH">
+          <h2 id="cardsIntroH">Insurance &amp; cards</h2>
+          <p class="muted small" style="margin-top:6px">The cards you need at a counter, all in one place — pharmacy billing cards, insurance cards, ID cards. This tab starts empty — add a card below, or bring cards in with a backup you import in Settings. Tap a card to edit it, copy its details to paste elsewhere, or attach a photo of the physical card.</p>
+        </section>
+
+        <section class="card" aria-labelledby="cardsListH">
+          <div class="section-head"><h2 id="cardsListH">Your cards</h2><span class="muted small" id="cardsCount"></span></div>
+          <div id="cardsList"></div>
+        </section>
+
+        <section class="card" aria-labelledby="cardFormH">
+          <h2 id="cardFormH">Add a card</h2>
+          <p class="muted small">Type the details in, or start from a picture: take a photo of the card (or pick one from your photos) and it stays attached to the card, so you can pull the real card up at the counter. Fill in the typed details too — those are what you can copy and search.</p>
+          <form id="cardForm" style="margin-top:12px">
+            <div class="form-row">
+              <div class="field grow2"><label for="cCardName">Card name</label><input id="cCardName" type="text" placeholder="e.g. VA pharmacy billing card" maxlength="90" /></div>
+              <div class="field"><label for="cCardType">Type</label>
+                <select id="cCardType">
+                  <option value="Pharmacy billing">Pharmacy billing</option>
+                  <option value="Health insurance">Health insurance</option>
+                  <option value="Dental insurance">Dental insurance</option>
+                  <option value="Vision insurance">Vision insurance</option>
+                  <option value="ID card">ID card</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field"><label for="cCardPhone">Phone on the card (optional)</label><input id="cCardPhone" type="tel" placeholder="e.g. 800-555-0100" maxlength="30" /></div>
+            </div>
+            <div class="field" style="margin-top:10px"><label for="cCardFields">Card details — one per line, as “Label: Value”</label><textarea id="cCardFields" rows="5" placeholder="Member ID: 123456789&#10;Rx BIN: 123456&#10;Rx Group: EXAMPLE" maxlength="2000"></textarea></div>
+            <div class="field" style="margin-top:10px"><label for="cCardNotes">Notes (optional)</label><textarea id="cCardNotes" rows="3" placeholder="Anything worth remembering about this card — when to use which group, who to call…" maxlength="1500"></textarea></div>
+
+            <h3 style="margin-top:16px">Photo of the card</h3>
+            <p class="muted small">Snap the physical card, or pick a screenshot or photo you already have.</p>
+            <div class="form-row">
+              <label class="btn" for="cardPhotoCamera" style="cursor:pointer">Take a photo</label>
+              <input id="cardPhotoCamera" type="file" accept="image/*" capture="environment" hidden />
+              <label class="btn quiet" for="cardPhotoFile" style="cursor:pointer">Choose a photo</label>
+              <input id="cardPhotoFile" type="file" accept="image/*" hidden />
+              <button class="btn danger-quiet" type="button" id="cardPhotoRemove" hidden>Remove photo</button>
+            </div>
+            <div class="card-photo-preview" id="cardPhotoPreviewWrap" hidden><img id="cardPhotoPreview" alt="Photo attached to this card" /></div>
+
+            <div class="form-row" style="margin-top:14px">
+              <button class="btn" type="submit" id="cCardSubmit" style="flex:1">Save card</button>
+              <button class="btn quiet" type="button" id="cCardCancel" hidden>Cancel edit</button>
+            </div>
+          </form>
+        </section>
+      </div><!-- /panelCards -->
+
       <!-- SETTINGS (opened from the gear button, top right) -->
       <div class="tabpanel no-print" id="panelSettings" role="region" aria-labelledby="settingsH" hidden>
         <section class="card">
@@ -1144,7 +1220,7 @@
           <div class="form-row">
             <button class="btn danger-quiet" id="eraseAll" type="button">Erase everything in this copy</button>
           </div>
-          <p class="muted small" id="eraseHint" style="margin-top:8px" hidden>This erases every shot, weigh-in, medicine, food entry, appointment, doctor note, and care-team entry in this copy. Export a backup first if you might want it back.</p>
+          <p class="muted small" id="eraseHint" style="margin-top:8px" hidden>This erases every shot, weigh-in, medicine, food entry, appointment, doctor note, care-team entry, and insurance card in this copy. Export a backup first if you might want it back.</p>
         </section>
 
         <section class="card">
@@ -1181,6 +1257,8 @@
         <div class="copyright">© 2026 @Aeiries — All rights reserved.</div>
       </footer>
     </div>
+
+    <div class="lightbox" id="cardLightbox" hidden><img id="cardLightboxImg" alt="Card photo, full size" /></div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -1252,8 +1330,9 @@
           foodGoal: "2000",          /* daily calorie goal */
           foods: [],                 /* {id, date, name, calories, meal, protein, carbs, fat, servings, note} */
           doctorAppts: [],           /* Private, like Issue Zero: NO doctor appointments are baked into this published page. They live only on your device — they arrive via a backup you import (Settings → Import backup) or a Google Calendar .ics import below, and they leave only in a backup you export yourself. {id, title, date, time, endTime, location, source} */
-          doctorNotes: [],           /* After-visit notes the owner types in on the Dr. Notes tab — starts empty, never baked in. {id, date, provider, clinic, clinicPhone, title, issues, bp, weight, bmi, height, instructions, labs, labsDue, followDate, followText, medChanges, recommended, personal} */
-          careTeam: [],              /* Owner's own doctors/clinics for the Dr. Notes tab — starts empty. {id, name, role, clinic, phone, address} */
+          doctorNotes: [],           /* Private: NO visit notes are baked into this published page. They live only on your device — they arrive via a backup you import (Settings → Import backup) and leave only in a backup you export yourself. {id, date, provider, clinic, clinicPhone, title, issues, bp, weight, bmi, height, instructions, labs, labsDue, followDate, followText, medChanges, recommended, personal} */
+          careTeam: [],              /* Private: NO care-team entries are baked into this published page — same rule as doctorNotes above. {id, name, role, clinic, phone, address} */
+          cards: [],                 /* Private: NO insurance or billing cards are baked into this published page — same rule as doctorNotes above. {id, name, type, phone, fields:[{label, value}], notes, image} */
           gcalSyncedAt: "",          /* date of the last .ics import or backup restore that brought appointments in — set only on this device */
           heightFt: "",              /* for the Food tab daily-needs card (BMI + calorie needs) */
           heightIn: "",
@@ -2297,6 +2376,131 @@
           toast("Editing note — change anything and tap Save changes");
         }
 
+        /* ---------------- Insurance & cards ---------------- */
+        var editingCardId = null;
+        var pendingCardImage = "";
+        function parseCardFields(text){
+          return String(text||"").split(/\n+/).map(function(line){ return line.trim(); }).filter(Boolean).map(function(line){
+            var i=line.indexOf(":");
+            if(i>0) return { label: line.slice(0,i).trim(), value: line.slice(i+1).trim() };
+            return { label: line, value: "" };
+          });
+        }
+        function cardFieldsToText(fields){
+          return (fields||[]).map(function(f){ return f.value ? f.label+": "+f.value : f.label; }).join("\n");
+        }
+        function walletCardHTML(c){
+          var rows=(c.fields||[]).map(function(f){
+            return '<div class="wallet-row"><span class="wl">'+esc(f.label)+'</span><span class="wv">'+esc(f.value||"—")+'</span></div>';
+          }).join("");
+          var phoneRow=c.phone?'<div class="wallet-row"><span class="wl">Phone</span><span class="wv"><a href="tel:'+esc(c.phone.replace(/[^0-9+]/g,""))+'">'+esc(c.phone)+'</a></span></div>':"";
+          var photo=c.image?'<div class="wallet-photo"><img src="'+c.image+'" alt="Photo of '+esc(c.name)+'" data-card-photo="'+c.id+'" /></div>':"";
+          var notes=c.notes?'<div class="wallet-notes">'+esc(c.notes)+'</div>':"";
+          return '<article class="wallet-card"><div class="wallet-band"><div><div class="wallet-name">'+esc(c.name)+'</div>'+(c.type?'<div class="wallet-type">'+esc(c.type)+'</div>':"")+'</div></div>'
+            +'<div class="wallet-body">'+rows+phoneRow+notes+photo
+            +'<div class="med-actions" style="margin-top:14px"><button class="icon-btn" data-card-copy="'+c.id+'" type="button">Copy details</button><button class="icon-btn" data-card-edit="'+c.id+'" type="button">Edit</button><button class="icon-btn" data-card-del="'+c.id+'" type="button" style="color:var(--danger)">Delete</button></div></div></article>';
+        }
+        function renderCards(){
+          var list=$("cardsList"); if(!list) return;
+          var cards=state.cards||[];
+          var cnt=$("cardsCount");
+          if(cnt) cnt.textContent=cards.length?cards.length+(cards.length===1?" card":" cards"):"";
+          if(!cards.length){ list.innerHTML='<div class="empty">No cards yet. Add your first one with the form below — an insurance card, a pharmacy billing card, any card you need at a counter.</div>'; return; }
+          list.innerHTML=cards.map(walletCardHTML).join("");
+          list.querySelectorAll("[data-card-del]").forEach(function(b){
+            b.addEventListener("click",function(){
+              var id=b.getAttribute("data-card-del");
+              var idx=state.cards.findIndex(function(x){return x.id===id;}); if(idx<0) return;
+              var removed=state.cards.splice(idx,1)[0];
+              if(editingCardId===id) resetCardForm();
+              lastAction={type:"card-remove",item:removed};
+              toast("Card deleted.",true); renderAll();
+            });
+          });
+          list.querySelectorAll("[data-card-edit]").forEach(function(b){
+            b.addEventListener("click",function(){ startEditCard(b.getAttribute("data-card-edit")); });
+          });
+          list.querySelectorAll("[data-card-copy]").forEach(function(b){
+            b.addEventListener("click",function(){ copyCardDetails(b.getAttribute("data-card-copy")); });
+          });
+          list.querySelectorAll("[data-card-photo]").forEach(function(img){
+            img.addEventListener("click",function(){
+              var lb=$("cardLightbox"), li=$("cardLightboxImg");
+              if(!lb||!li) return;
+              li.src=img.getAttribute("src");
+              lb.hidden=false;
+            });
+          });
+        }
+        function copyCardDetails(id){
+          var c=(state.cards||[]).find(function(x){return x.id===id;}); if(!c) return;
+          var lines=[c.name];
+          (c.fields||[]).forEach(function(f){ lines.push(f.label+": "+(f.value||"")); });
+          if(c.phone) lines.push("Phone: "+c.phone);
+          if(c.notes) lines.push(c.notes);
+          var text=lines.join("\n");
+          function done(){ toast("Card details copied ✓ — paste them anywhere."); }
+          function fallback(){ toast("Copy isn't available here — the details are on the card above."); }
+          if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, fallback); }
+          else fallback();
+        }
+        function updateCardPhotoPreview(){
+          var wrap=$("cardPhotoPreviewWrap"), img=$("cardPhotoPreview"), rm=$("cardPhotoRemove");
+          if(!wrap||!img) return;
+          if(pendingCardImage){ img.src=pendingCardImage; wrap.hidden=false; if(rm) rm.hidden=false; }
+          else { img.removeAttribute("src"); wrap.hidden=true; if(rm) rm.hidden=true; }
+        }
+        function resetCardForm(){
+          editingCardId=null; pendingCardImage="";
+          ["cCardName","cCardPhone","cCardFields","cCardNotes"].forEach(function(id){ var el=$(id); if(el) el.value=""; });
+          if($("cCardType")) $("cCardType").value="Pharmacy billing";
+          if($("cardPhotoCamera")) $("cardPhotoCamera").value="";
+          if($("cardPhotoFile")) $("cardPhotoFile").value="";
+          updateCardPhotoPreview();
+          if($("cCardSubmit")) $("cCardSubmit").textContent="Save card";
+          if($("cCardCancel")) $("cCardCancel").hidden=true;
+          var h=$("cardFormH"); if(h) h.textContent="Add a card";
+        }
+        function startEditCard(id){
+          var c=(state.cards||[]).find(function(x){return x.id===id;}); if(!c) return;
+          editingCardId=id;
+          function set(id2,val){ var el=$(id2); if(el) el.value=val||""; }
+          set("cCardName",c.name); set("cCardPhone",c.phone); set("cCardNotes",c.notes);
+          if($("cCardType") && c.type) $("cCardType").value=c.type;
+          set("cCardFields",cardFieldsToText(c.fields));
+          pendingCardImage=c.image||"";
+          updateCardPhotoPreview();
+          if($("cCardSubmit")) $("cCardSubmit").textContent="Save changes";
+          if($("cCardCancel")) $("cCardCancel").hidden=false;
+          var h=$("cardFormH"); if(h) h.textContent="Edit card";
+          var f=$("cardForm"); if(f) f.scrollIntoView({behavior:"smooth",block:"start"});
+          toast("Editing card — change anything and tap Save changes");
+        }
+        function handleCardPhotoFile(file){
+          if(!file) return;
+          var reader=new FileReader();
+          reader.onload=function(){
+            var img=new Image();
+            img.onload=function(){
+              var maxDim=1280;
+              var w=img.naturalWidth||maxDim, h=img.naturalHeight||maxDim;
+              var scale=Math.min(1, maxDim/Math.max(w,h));
+              var canvas=document.createElement("canvas");
+              canvas.width=Math.max(1,Math.round(w*scale)); canvas.height=Math.max(1,Math.round(h*scale));
+              var ctx=canvas.getContext("2d");
+              if(!ctx){ pendingCardImage=reader.result; updateCardPhotoPreview(); return; }
+              ctx.drawImage(img,0,0,canvas.width,canvas.height);
+              try { pendingCardImage=canvas.toDataURL("image/jpeg",0.82); }
+              catch(e){ pendingCardImage=reader.result; }
+              updateCardPhotoPreview();
+              toast("Photo attached — tap Save card to keep it with the card.");
+            };
+            img.onerror=function(){ toast("Couldn't read that photo — try a different one."); };
+            img.src=reader.result;
+          };
+          reader.readAsDataURL(file);
+        }
+
         /* ---------------- Tabs & settings view ---------------- */
         var activeTab = "Weight";
         function showTab(name) {
@@ -2304,7 +2508,7 @@
           $("panelSettings").hidden = true;
           $("tabsNav").hidden = false;
           $("settingsBtn").setAttribute("aria-expanded", "false");
-          ["Weight", "Shots", "Calendar", "Medicines", "Food", "Notes"].forEach(function (n) {
+          ["Weight", "Shots", "Calendar", "Medicines", "Food", "Notes", "Cards"].forEach(function (n) {
             var on = n === name;
             $("tab" + n).classList.toggle("on", on);
             $("tab" + n).setAttribute("aria-selected", on ? "true" : "false");
@@ -2312,7 +2516,7 @@
           });
         }
         function openSettings() {
-          ["Weight", "Shots", "Calendar", "Medicines", "Food", "Notes"].forEach(function (n) { $("panel" + n).hidden = true; });
+          ["Weight", "Shots", "Calendar", "Medicines", "Food", "Notes", "Cards"].forEach(function (n) { $("panel" + n).hidden = true; });
           $("tabsNav").hidden = true;
           $("panelSettings").hidden = false;
           $("settingsBtn").setAttribute("aria-expanded", "true");
@@ -2921,7 +3125,7 @@
 
         function renderAll() {
           try { localStorage.setItem("swt-state-v1", JSON.stringify(state)); } catch (e) {}
-          renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderCalendar(); renderDoctorAppts(); renderDoctorNotes(); renderPrint(); renderWidget(); renderMedicines(); renderFood(); renderShotOptions(); renderShotsManager();
+          renderToday(); renderWeek(); renderWeight(); renderSites(); renderHistory(); renderCalendar(); renderDoctorAppts(); renderDoctorNotes(); renderCards(); renderPrint(); renderWidget(); renderMedicines(); renderFood(); renderShotOptions(); renderShotsManager();
           $("undoBtn").hidden = !lastAction;
           var uw = $("undoBtnW");
           if (uw) uw.hidden = !lastAction;
@@ -2940,8 +3144,9 @@
           var latestNote = sortedDoctorNotes()[0];
           var noteTxt = latestNote ? "Latest doctor note: " + (latestNote.title || "Doctor visit") + " — " + fmtLong(latestNote.date) + (latestNote.provider ? " with " + latestNote.provider : "") + (latestNote.instructions ? ". Instructions: " + latestNote.instructions : "") + (latestNote.labs ? ". Labs: " + latestNote.labs.replace(/\n/g, "; ") + (latestNote.labsDue ? " (due " + fmtShort(latestNote.labsDue) + ")" : "") : "") + (latestNote.followDate ? ". Follow-up: " + fmtLong(latestNote.followDate) + (latestNote.followText ? " — " + latestNote.followText : "") : "") + "." : "No doctor visit notes on file.";
           var careTxt = (state.careTeam && state.careTeam.length) ? "Care team: " + state.careTeam.map(function(p){ return p.name + (p.role ? " (" + p.role + ")" : "") + (p.phone ? " " + p.phone : ""); }).join("; ") + "." : "";
+          var cardTxt = (state.cards && state.cards.length) ? "Insurance & cards on file: " + state.cards.map(function(c){ return c.name + (c.phone ? " " + c.phone : ""); }).join("; ") + "." : "";
           $("printSummary").innerHTML = "<h2>Vita — summary</h2><p>Started " + esc(fmtLong(state.startDate)) +
-            " · Day " + s.daysOn + " · " + s.total + " shots logged · On-schedule " + s.taken + "/" + s.due + "</p><p>" + esc(wTxt) + "</p><p>" + esc(foodTxt) + "</p><p>" + esc(docTxt) + "</p><p>" + esc(noteTxt) + "</p>" + (careTxt ? "<p>" + esc(careTxt) + "</p>" : "");
+            " · Day " + s.daysOn + " · " + s.total + " shots logged · On-schedule " + s.taken + "/" + s.due + "</p><p>" + esc(wTxt) + "</p><p>" + esc(foodTxt) + "</p><p>" + esc(docTxt) + "</p><p>" + esc(noteTxt) + "</p>" + (careTxt ? "<p>" + esc(careTxt) + "</p>" : "") + (cardTxt ? "<p>" + esc(cardTxt) + "</p>" : "");
         }
 
         function renderWidget() {
@@ -3039,6 +3244,8 @@
           else if (a.type === "note-remove") state.doctorNotes.push(a.item);
           else if (a.type === "care-add") state.careTeam = state.careTeam.filter(function (x) { return x.id !== a.id; });
           else if (a.type === "care-remove") state.careTeam.push(a.item);
+          else if (a.type === "card-add") state.cards = state.cards.filter(function (x) { return x.id !== a.id; });
+          else if (a.type === "card-remove") state.cards.push(a.item);
           else if (a.type === "doc-import") { var impIds = {}; a.items.forEach(function (x) { impIds[x.id] = 1; }); state.doctorAppts = state.doctorAppts.filter(function (x) { return !impIds[x.id]; }); }
           toast("Undone.");
           renderAll();
@@ -3087,9 +3294,41 @@
         $("undoBtnW").addEventListener("click", undoLast);
 
         /* tabs */
-        ["Weight", "Shots", "Calendar", "Medicines", "Food", "Notes"].forEach(function (n) {
+        ["Weight", "Shots", "Calendar", "Medicines", "Food", "Notes", "Cards"].forEach(function (n) {
           $("tab" + n).addEventListener("click", function () { showTab(n); });
         });
+        /* Cards wiring */
+        if($("cardLightbox")){ $("cardLightbox").addEventListener("click", function(){ $("cardLightbox").hidden=true; }); }
+        if($("cardPhotoCamera")){ $("cardPhotoCamera").addEventListener("change", function(e){ handleCardPhotoFile(e.target.files && e.target.files[0]); e.target.value=""; }); }
+        if($("cardPhotoFile")){ $("cardPhotoFile").addEventListener("change", function(e){ handleCardPhotoFile(e.target.files && e.target.files[0]); e.target.value=""; }); }
+        if($("cardPhotoRemove")){ $("cardPhotoRemove").addEventListener("click", function(){ pendingCardImage=""; updateCardPhotoPreview(); toast("Photo removed — tap Save to keep it that way."); }); }
+        if($("cCardCancel")){ $("cCardCancel").addEventListener("click", function(){ resetCardForm(); }); }
+        if($("cardForm")){ $("cardForm").addEventListener("submit", function(e){
+          e.preventDefault();
+          var name=$("cCardName").value.trim();
+          if(!name){ toast("Give the card a name first."); return; }
+          var data={
+            name:name,
+            type:$("cCardType") ? $("cCardType").value : "",
+            phone:$("cCardPhone").value.trim(),
+            fields:parseCardFields($("cCardFields").value),
+            notes:$("cCardNotes").value.trim(),
+            image:pendingCardImage||""
+          };
+          if(editingCardId){
+            var existing=state.cards.find(function(x){return x.id===editingCardId;});
+            if(existing){ Object.keys(data).forEach(function(k){ existing[k]=data[k]; }); }
+            toast("Card updated ✓");
+          } else {
+            var card={id:uid()}; Object.keys(data).forEach(function(k){ card[k]=data[k]; });
+            state.cards.push(card);
+            lastAction={type:"card-add",id:card.id};
+            toast("Card saved ✓",true);
+          }
+          resetCardForm();
+          renderAll();
+          var listEl=$("cardsList"); if(listEl) listEl.scrollIntoView({behavior:"smooth",block:"start"});
+        }); }
         /* Dr. Notes wiring */
         if($("nVisitDate") && !$("nVisitDate").value) $("nVisitDate").value=todayKey();
         if($("noteSearch")){ $("noteSearch").addEventListener("input", function(){ noteSearchQuery=$("noteSearch").value.trim(); renderDoctorNotes(); }); }
@@ -3310,8 +3549,9 @@
           state.medicines = []; state.medDoses = [];
           state.foods = []; state.foodGoal = "2000";
           state.doctorAppts = []; state.gcalSyncedAt = "";
-          state.doctorNotes = []; state.careTeam = [];
+          state.doctorNotes = []; state.careTeam = []; state.cards = [];
           editingNoteId = null;
+          if (typeof resetCardForm === "function") resetCardForm();
           state.heightFt = ""; state.heightIn = ""; state.age = "";
           state.sex = "male"; state.activity = "1.375";
           state.theme = keepTheme;
@@ -3599,6 +3839,7 @@
           (state.doctorAppts||[]).forEach(function (a) { rows.push(["doctor-appointment", a.date, a.title, fmtTime12(a.time) + (a.endTime ? " – " + fmtTime12(a.endTime) : ""), a.location || "", a.source === "google" ? "Google Calendar" : ""]); });
           (state.doctorNotes||[]).forEach(function (n) { rows.push(["doctor-note", n.date, (n.title || "Doctor visit") + (n.provider ? " — " + n.provider : "") + (n.clinic ? " · " + n.clinic : ""), "BP " + (n.bp||"—") + " · Wt " + (n.weight||"—") + " · BMI " + (n.bmi||"—"), "", ((n.issues||"") + (n.instructions ? " | Instructions: " + n.instructions : "") + (n.labs ? " | Labs: " + n.labs.replace(/\n/g,"; ") : "") + (n.followDate ? " | Follow-up: " + n.followDate + " " + (n.followText||"") : "")).replace(/"/g, '""')]); });
           (state.careTeam||[]).forEach(function (p) { rows.push(["care-team", "", p.name + (p.role ? " — " + p.role : ""), p.phone || "", p.clinic || "", ((p.address||"")).replace(/"/g, '""')]); });
+          (state.cards||[]).forEach(function (c) { rows.push(["card", "", c.name + (c.type ? " (" + c.type + ")" : ""), c.phone || "", "", (((c.fields||[]).map(function(f){ return (f.label ? f.label + ": " : "") + (f.value || ""); }).join("; ") + (c.notes ? " | " + c.notes : ""))).replace(/"/g, '""')]); });
           var csv = rows.map(function (r) { return r.map(function (c) { return '"' + String(c) + '"'; }).join(","); }).join("\n");
           download("shot-weight-log-" + todayKey() + ".csv", csv, "text/csv");
           toast("Spreadsheet downloaded ✓");
@@ -3629,7 +3870,12 @@
               state.doctorAppts = Array.isArray(data.doctorAppts) ? data.doctorAppts : [];
               state.doctorNotes = Array.isArray(data.doctorNotes) ? data.doctorNotes : [];
               state.careTeam = Array.isArray(data.careTeam) ? data.careTeam : [];
+              /* Older backups were made before the Cards tab existed and have
+                 no cards in them — keep the cards already here rather than
+                 wiping them with a restore that never knew about them. */
+              if (Array.isArray(data.cards)) state.cards = data.cards;
               if (typeof resetNoteForm === "function") resetNoteForm();
+              if (typeof resetCardForm === "function") resetCardForm();
               state.gcalSyncedAt = data.gcalSyncedAt || "";
               state.foods = Array.isArray(data.foods) ? data.foods : [];
               state.foodGoal = data.foodGoal || state.foodGoal || "2000";
