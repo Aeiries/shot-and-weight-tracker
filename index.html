@@ -501,6 +501,13 @@
       html[data-hatch-size="watch"] .widget, html[data-hatch-size="watch_round"] .widget { align-items: center; text-align: center; padding: 20px; }
       html[data-hatch-size="watch"] .widget .w-row, html[data-hatch-size="watch_round"] .widget .w-row { justify-content: center; }
       html[data-hatch-size="watch"] .widget .w-sub, html[data-hatch-size="watch_round"] .widget .w-sub { display: none; }
+    
+      /* Help popups: explanatory text tucked behind a circled-? button */
+      .help-btn { appearance: none; -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--blue); color: var(--blue); background: var(--surface); font-size: 13px; font-weight: 700; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; margin-left: 8px; padding: 0; vertical-align: 2px; flex: none; }
+      .help-btn:active { background: var(--blue-soft); }
+      .help-pop { background: var(--blue-soft); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0 4px; box-shadow: var(--shadow); }
+      .help-pop p { margin-top: 0 !important; }
+      .help-pop p:last-child { margin-bottom: 0; }
     </style>
   </head>
   <body>
@@ -562,7 +569,7 @@
       <!-- WEEK -->
       <section class="card" aria-labelledby="weekH">
         <h2 id="weekH">Your week</h2>
-        <p class="muted small">Each shot follows its own schedule — every other day, weekly, monthly, or one-time. Add or change shots under <strong>Your shots</strong> below.</p>
+        <p class="muted small help-text">Each shot follows its own schedule — every other day, weekly, monthly, or one-time. Add or change shots under <strong>Your shots</strong> below.</p>
         <div class="week" id="weekStrip"></div>
         <div class="legend" id="weekLegend"></div>
         <div class="stats" id="statsRow"></div>
@@ -571,10 +578,10 @@
         <!-- NEXT SITE -->
         <section class="card" aria-labelledby="siteH">
           <h2 id="siteH">Injection site rotation</h2>
-          <p class="muted small">Rotating sites helps avoid sore, overused spots. Your suggested next site is highlighted.</p>
+          <p class="muted small help-text">Rotating sites helps avoid sore, overused spots. Your suggested next site is highlighted.</p>
           <div class="site-grid" id="siteGrid"></div>
           <h3 style="margin-top:16px">How you're feeling</h3>
-          <p class="muted small">A quick daily check-in — handy to spot patterns next to shot days.</p>
+          <p class="muted small help-text">A quick daily check-in — handy to spot patterns next to shot days.</p>
           <form id="feelForm">
             <div class="form-row">
               <div class="field">
@@ -623,7 +630,7 @@
       <!-- YOUR SHOTS -->
       <section class="card" aria-labelledby="shotsManageH">
         <h2 id="shotsManageH">Your shots</h2>
-        <p class="muted small">Tracking a shot that isn't listed? Add it here — any injection or vaccine can be tracked: another weekly shot, a monthly B12, a one-time flu shot. Give it a name, pick how often it happens, and it gets its own card above, its own dots on the week strip and calendar, and a place in your history.</p>
+        <p class="muted small help-text">Tracking a shot that isn't listed? Add it here — any injection or vaccine can be tracked: another weekly shot, a monthly B12, a one-time flu shot. Give it a name, pick how often it happens, and it gets its own card above, its own dots on the week strip and calendar, and a place in your history.</p>
         <p class="small" style="margin-top:12px"><strong>Quick add</strong> — tap one to fill the form, adjust anything, then Add:</p>
         <div class="daypick" id="shotPresets"></div>
         <form id="shotForm" style="margin-top:14px">
@@ -668,7 +675,7 @@
             <button class="btn" type="submit" id="aShotSubmit" style="flex:1">Add shot</button>
             <button class="btn quiet" type="button" id="aShotCancel" hidden>Cancel edit</button>
           </div>
-          <p class="muted tiny">For a one-time shot, the date is the day you plan to get it — clear the date to just log it whenever it happens. Schedules here are starting points: match them to what your provider prescribed.</p>
+          <p class="muted tiny help-text">For a one-time shot, the date is the day you plan to get it — clear the date to just log it whenever it happens. Schedules here are starting points: match them to what your provider prescribed.</p>
         </form>
         <div id="shotList"></div>
       </section>
@@ -676,7 +683,7 @@
       <!-- LOG A SHOT MANUALLY -->
       <section class="card" aria-labelledby="manualH">
         <h2 id="manualH">Log a shot for another day</h2>
-        <p class="muted small">Forgot to tap on the day? Backfill it here — pick the shot, the date, and where it went.</p>
+        <p class="muted small help-text">Forgot to tap on the day? Backfill it here — pick the shot, the date, and where it went.</p>
         <form id="manualForm">
           <div class="form-row">
             <div class="field">
@@ -747,7 +754,7 @@
               <button class="btn" type="submit" style="flex:1">Save weight</button>
             </div>
           </form>
-          <p class="muted small" style="margin-top:10px">Tip: weigh at the same time of day — first thing in the morning gives the cleanest trend.</p>
+          <p class="muted small help-text" style="margin-top:10px">Tip: weigh at the same time of day — first thing in the morning gives the cleanest trend.</p>
         </section>
 
         <section class="card" aria-labelledby="chartH">
@@ -793,7 +800,7 @@
               <button class="btn quiet small-btn" id="calNext" type="button" aria-label="Next month">›</button>
             </div>
           </div>
-          <p class="muted small">Every day a shot is due — plus any doctor appointments you've brought in on this device (teal squares) — at a glance. Tap a day to see what's on, and mark shots taken right there.</p>
+          <p class="muted small help-text">Every day a shot is due — plus any doctor appointments you've brought in on this device (teal squares) — at a glance. Tap a day to see what's on, and mark shots taken right there.</p>
           <div class="cal-title" id="calTitle"></div>
           <div class="cal-dow" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
           <div class="cal-grid" id="calGrid"></div>
@@ -806,7 +813,7 @@
             <h2 id="docCalH">Doctor appointments</h2>
             <span class="badge later">Private — on this device</span>
           </div>
-          <p class="muted small">Nothing about your appointments is in the copy of Vita you downloaded — this list starts empty and fills only from files <strong>you</strong> bring in below, or appointments you add by hand. When you import a calendar file, Vita keeps <strong>doctor and medical appointments only</strong> and leaves everything else in that file out.</p>
+          <p class="muted small help-text">Nothing about your appointments is in the copy of Vita you downloaded — this list starts empty and fills only from files <strong>you</strong> bring in below, or appointments you add by hand. When you import a calendar file, Vita keeps <strong>doctor and medical appointments only</strong> and leaves everything else in that file out.</p>
           <div class="sync-box" id="docSyncInfo"></div>
           <h3 style="margin-top:16px">Coming up</h3>
           <div id="docUpcoming"></div>
@@ -815,7 +822,7 @@
 
           <div class="no-print">
             <h3 style="margin-top:18px">Bring in appointments from Google Calendar</h3>
-            <p class="muted small">Vita never signs into Google and nothing is synced into the published app — that's what keeps your copy private to you. To add appointments, bring a file yourself: on a computer, open Google Calendar → Settings (gear) → <strong>Import &amp; export → Export</strong>, unzip the download, and import the calendar (.ics) file here. Vita reads the whole file on this device, keeps <strong>only</strong> the doctor appointments, and skips ones already on file. Restoring one of your own backups (gear icon → Import backup) brings its appointments in the same private way.</p>
+            <p class="muted small help-text">Vita never signs into Google and nothing is synced into the published app — that's what keeps your copy private to you. To add appointments, bring a file yourself: on a computer, open Google Calendar → Settings (gear) → <strong>Import &amp; export → Export</strong>, unzip the download, and import the calendar (.ics) file here. Vita reads the whole file on this device, keeps <strong>only</strong> the doctor appointments, and skips ones already on file. Restoring one of your own backups (gear icon → Import backup) brings its appointments in the same private way.</p>
             <div class="form-row">
               <label class="btn quiet" for="gcalFile" style="cursor:pointer">Import Google Calendar (.ics)</label>
               <input id="gcalFile" type="file" accept=".ics,text/calendar,text/plain" hidden />
@@ -823,7 +830,7 @@
             <div id="gcalImportResult"></div>
 
             <h3 style="margin-top:18px">Add one by hand</h3>
-            <p class="muted small">Booked an appointment that isn't on Google Calendar yet? Add it here and it shows on the calendar the same way.</p>
+            <p class="muted small help-text">Booked an appointment that isn't on Google Calendar yet? Add it here and it shows on the calendar the same way.</p>
             <form id="docForm">
               <div class="form-row">
                 <div class="field grow2">
@@ -864,7 +871,7 @@
 
         <section class="card" aria-labelledby="medSearchH">
           <h2 id="medSearchH">Add a medicine</h2>
-          <p class="muted small">Search by real (generic) name or brand name — both are shown so you can match what's on your bottle. Vita checks its built-in list instantly, then searches the full RxNorm medicines database.</p>
+          <p class="muted small help-text">Search by real (generic) name or brand name — both are shown so you can match what's on your bottle. Vita checks its built-in list instantly, then searches the full RxNorm medicines database.</p>
           <div class="med-search-wrap" style="margin-top:12px">
             <div class="field">
               <label for="medSearch">Search medicines</label>
@@ -887,7 +894,7 @@
 
         <section class="card" aria-labelledby="medListH">
           <div class="section-head"><h2 id="medListH">Your medicines</h2><span class="muted small" id="medCount"></span></div>
-          <p class="muted small">Use ↑ ↓ to reorder — put the ones you take first at the top. Pick the strength and how many tablets from the drop-downs, choose how often, and set the time(s) you take it. That drives today's reminders above. Each card also shows what the medicine is taken for and its common side effects — and food &amp; water directions (like “take with food”) auto-fill when the medicine has them; you can edit them on the card.</p>
+          <p class="muted small help-text">Use ↑ ↓ to reorder — put the ones you take first at the top. Pick the strength and how many tablets from the drop-downs, choose how often, and set the time(s) you take it. That drives today's reminders above. Each card also shows what the medicine is taken for and its common side effects — and food &amp; water directions (like “take with food”) auto-fill when the medicine has them; you can edit them on the card.</p>
           <div id="medList"></div>
           <p class="muted tiny" style="margin-top:10px">Uses, side effects, and food &amp; water directions are general information only, not medical advice — side effects vary from person to person, and your bottle's leaflet or your pharmacist has the full picture for you. If a side effect worries you, talk to your prescriber rather than stopping a medicine on your own.</p>
         </section>
@@ -897,7 +904,7 @@
       <div class="tabpanel" id="panelFood" role="tabpanel" aria-labelledby="tabFood" hidden>
         <section class="card" aria-labelledby="foodNeedsH">
           <h2 id="foodNeedsH">Your daily needs</h2>
-          <p class="muted small">Your weight comes straight from your latest weigh-in on the Weight tab — add your height and a couple of details and Vita works out your BMI and how many calories and how much protein to aim for each day.</p>
+          <p class="muted small help-text">Your weight comes straight from your latest weigh-in on the Weight tab — add your height and a couple of details and Vita works out your BMI and how many calories and how much protein to aim for each day.</p>
           <div id="foodNeedsBody"></div>
           <form id="needsForm" style="margin-top:12px">
             <div class="form-row">
@@ -967,7 +974,7 @@
 
         <section class="card" aria-labelledby="foodAddH">
           <h2 id="foodAddH">Add food</h2>
-          <p class="muted small">Search foods to fill in the calories for you, or type your own below. Vita checks its built-in list of common foods instantly, then searches Open Food Facts — a full worldwide food database, so packaged and brand-name foods are in there too. Pick the meal, check the amount, and add it.</p>
+          <p class="muted small help-text">Search foods to fill in the calories for you, or type your own below. Vita checks its built-in list of common foods instantly, then searches Open Food Facts — a full worldwide food database, so packaged and brand-name foods are in there too. Pick the meal, check the amount, and add it.</p>
           <div class="field" style="margin-top:12px">
             <label for="foodSearch">Search foods</label>
             <input id="foodSearch" type="search" placeholder="Try: egg, chicken, Nutella, Big Mac, oatmeal…" autocomplete="off" />
@@ -1034,7 +1041,7 @@
             <div class="form-row">
               <button class="btn" type="submit" style="flex:1">＋ Add to food log</button>
             </div>
-            <p class="muted tiny" style="margin-top:8px">Calories are multiplied by servings when you add — so if a food is 200 cal per serving and you pick 2 servings, it logs as 400 cal. Protein, carbs, and fat work the same way.</p>
+            <p class="muted tiny help-text" style="margin-top:8px">Calories are multiplied by servings when you add — so if a food is 200 cal per serving and you pick 2 servings, it logs as 400 cal. Protein, carbs, and fat work the same way.</p>
           </form>
         </section>
 
@@ -1054,13 +1061,13 @@
       <div class="tabpanel" id="panelNotes" role="tabpanel" aria-labelledby="tabNotes" hidden>
         <section class="card" aria-labelledby="notesIntroH">
           <h2 id="notesIntroH">Doctor notes &amp; visit information</h2>
-          <p class="muted small" style="margin-top:6px">Keep what your doctors tell you in one place — the same kind of information that's on an After Visit Summary: what was addressed, instructions, labs ordered, your vitals that day, medication changes, what's next, and who is on your care team. This tab starts empty — add visits as they happen, or bring them in with a backup you import in Settings.</p>
+          <p class="muted small help-text" style="margin-top:6px">Keep what your doctors tell you in one place — the same kind of information that's on an After Visit Summary: what was addressed, instructions, labs ordered, your vitals that day, medication changes, what's next, and who is on your care team. This tab starts empty — add visits as they happen, or bring them in with a backup you import in Settings.</p>
           <div class="sync-box" id="notesSummaryBox"></div>
         </section>
 
         <section class="card" aria-labelledby="careTeamH">
           <div class="section-head"><h2 id="careTeamH">Your care team</h2><span class="muted small" id="careTeamCount"></span></div>
-          <p class="muted small">Your doctors and clinics, with phone and address — handy at check-in or when another office asks who you see. Add each person once; visit notes below can then name them.</p>
+          <p class="muted small help-text">Your doctors and clinics, with phone and address — handy at check-in or when another office asks who you see. Add each person once; visit notes below can then name them.</p>
           <div id="careTeamList"></div>
           <h3 style="margin-top:18px">Add to your care team</h3>
           <form id="careTeamForm">
@@ -1081,7 +1088,7 @@
 
         <section class="card" aria-labelledby="noteAddH">
           <h2 id="noteAddH">Add a visit note</h2>
-          <p class="muted small">Copy this from your After Visit Summary, patient portal, or what you remember from the visit. Fill in only what you have — every field except date and doctor is optional, and you can edit the note later.</p>
+          <p class="muted small help-text">Copy this from your After Visit Summary, patient portal, or what you remember from the visit. Fill in only what you have — every field except date and doctor is optional, and you can edit the note later.</p>
           <form id="noteForm" style="margin-top:12px">
             <div class="form-row">
               <div class="field"><label for="nVisitDate">Visit date</label><input id="nVisitDate" type="date" /></div>
@@ -1137,7 +1144,7 @@
       <div class="tabpanel" id="panelCards" role="tabpanel" aria-labelledby="tabCards" hidden>
         <section class="card" aria-labelledby="cardsIntroH">
           <h2 id="cardsIntroH">Insurance &amp; cards</h2>
-          <p class="muted small" style="margin-top:6px">The cards you need at a counter, all in one place — pharmacy billing cards, insurance cards, ID cards. This tab starts empty — add a card below, or bring cards in with a backup you import in Settings. Tap a card to edit it, copy its details to paste elsewhere, or attach a photo of the physical card.</p>
+          <p class="muted small help-text" style="margin-top:6px">The cards you need at a counter, all in one place — pharmacy billing cards, insurance cards, ID cards. This tab starts empty — add a card below, or bring cards in with a backup you import in Settings. Tap a card to edit it, copy its details to paste elsewhere, or attach a photo of the physical card.</p>
         </section>
 
         <section class="card" aria-labelledby="cardsListH">
@@ -1147,7 +1154,7 @@
 
         <section class="card" aria-labelledby="cardFormH">
           <h2 id="cardFormH">Add a card</h2>
-          <p class="muted small">Type the details in, or start from a picture: take a photo of the card (or pick one from your photos) and it stays attached to the card, so you can pull the real card up at the counter. Fill in the typed details too — those are what you can copy and search.</p>
+          <p class="muted small help-text">Type the details in, or start from a picture: take a photo of the card (or pick one from your photos) and it stays attached to the card, so you can pull the real card up at the counter. Fill in the typed details too — those are what you can copy and search.</p>
           <form id="cardForm" style="margin-top:12px">
             <div class="form-row">
               <div class="field grow2"><label for="cCardName">Card name</label><input id="cCardName" type="text" placeholder="e.g. VA pharmacy billing card" maxlength="90" /></div>
@@ -1210,7 +1217,7 @@
           <div class="form-row" style="margin-top:16px">
             <button class="btn" id="saveSettings" type="button">Save settings</button>
           </div>
-          <p class="muted small" style="margin-top:12px">The start date is the day your “Day 1” counts from. Each shot's own name and schedule — every other day, weekly, monthly, or one-time — is set per shot under <strong>Your shots</strong> on the Shots tab, so this copy follows whatever <em>you</em> take. If your provider gave you specific days or doses, match the app to them.</p>
+          <p class="muted small help-text" style="margin-top:12px">The start date is the day your “Day 1” counts from. Each shot's own name and schedule — every other day, weekly, monthly, or one-time — is set per shot under <strong>Your shots</strong> on the Shots tab, so this copy follows whatever <em>you</em> take. If your provider gave you specific days or doses, match the app to them.</p>
         </section>
 
         <section class="card">
@@ -3970,6 +3977,62 @@
       })();
     </script>
   
+    <script>
+      /* Help popups: paragraphs marked .help-text collapse behind a small
+         circled-? button by their heading; tapping toggles a popup card.
+         Tapping elsewhere, another ? button, or Escape closes it. */
+      (function () {
+        var items = [];
+        function closeAll(except) {
+          items.forEach(function (it) {
+            if (it !== except) { it.pop.hidden = true; it.btn.setAttribute("aria-expanded", "false"); }
+          });
+        }
+        document.querySelectorAll("p.help-text").forEach(function (p) {
+          var pop = document.createElement("div");
+          pop.className = "help-pop";
+          pop.hidden = true;
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "help-btn";
+          btn.textContent = "?";
+          btn.setAttribute("aria-label", "Help");
+          btn.setAttribute("aria-expanded", "false");
+          var prev = p.previousElementSibling;
+          var heading = null, anchor = null;
+          if (prev) {
+            if (/^H[23]$/.test(prev.tagName)) { heading = prev; anchor = prev; }
+            else if (prev.querySelector) {
+              var h = prev.querySelector(":scope > h2, :scope > h3");
+              if (h) { heading = h; anchor = prev; }
+            }
+          }
+          p.classList.remove("help-text");
+          if (heading) {
+            heading.appendChild(btn);
+            anchor.parentNode.insertBefore(pop, anchor.nextSibling);
+            pop.appendChild(p);
+          } else {
+            p.parentNode.insertBefore(btn, p);
+            p.parentNode.insertBefore(pop, p);
+            pop.appendChild(p);
+          }
+          var item = { pop: pop, btn: btn };
+          items.push(item);
+          btn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var willOpen = pop.hidden;
+            closeAll(item);
+            pop.hidden = !willOpen;
+            btn.setAttribute("aria-expanded", String(willOpen));
+          });
+          pop.addEventListener("click", function (e) { e.stopPropagation(); });
+        });
+        document.addEventListener("click", function () { closeAll(null); });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(null); });
+      })();
+    </script>
+
   <script>
     if ("serviceWorker" in navigator) {
       var __swtHadController = !!navigator.serviceWorker.controller;
