@@ -1232,13 +1232,14 @@
 
         <section class="card">
           <h2>Backup &amp; phone install</h2>
-          <p class="muted small" style="margin-top:8px">Download a backup file to keep your log safe, and bring it back anytime with Import — restoring a backup replaces what's in this copy with what's in the file, so your appointments and history travel in <strong>your file</strong>, never in the app itself. The spreadsheet export is handy to show your provider. Printing this page from your browser gives a clean summary too.</p>
+          <p class="muted small" style="margin-top:8px">Download a backup file to keep your log safe, and bring it back anytime with Import — importing a backup only <strong>adds</strong> the entries this copy doesn't have yet. It never removes or changes anything already here, and this copy's own settings stay exactly as they are, so your appointments and history travel in <strong>your file</strong>, never in the app itself. The spreadsheet export is handy to show your provider. Printing this page from your browser gives a clean summary too.</p>
           <div class="form-row">
             <button class="btn quiet" id="exportJson" type="button">Download backup (.json)</button>
             <button class="btn quiet" id="exportCsv" type="button">Export spreadsheet (.csv)</button>
             <label class="btn quiet" for="importFile" style="cursor:pointer">Import backup</label>
             <input id="importFile" type="file" accept=".json,.txt,application/json,text/plain" hidden />
           </div>
+          <div id="importResult"></div>
           <div class="backup-panel" id="backupPanel" hidden>
             <p class="small" id="backupStatus"><strong>Your backup is ready.</strong></p>
             <p class="muted small" style="margin-top:6px">The file should land in your phone's <strong>Downloads</strong> folder (open My Files → Downloads, newest first) with the name shown above. If it isn't there, don't worry — your backup isn't lost. Use one of these instead:</p>
@@ -3930,39 +3931,36 @@
             try {
               var data = JSON.parse(reader.result);
               if (!data || typeof data !== "object" || !Array.isArray(data.doses) || !Array.isArray(data.weights)) throw new Error("bad file");
-              state.theme = data.theme === "light" || data.theme === "dark" ? data.theme : "system";
-              applyTheme();
-              state.startDate = data.startDate || state.startDate;
-              state.goalWeight = data.goalWeight || "";
-              state.doses = data.doses; state.weights = data.weights; state.feels = Array.isArray(data.feels) ? data.feels : [];
-              /* The backup's own shots list is the only source — a backup with
-                 no shots restores to none. Vita never invents a regimen for
-                 anyone; that's what keeps every copy private to its owner. */
-              state.shots = Array.isArray(data.shots) ? data.shots : [];
+              /* MERGE import — a backup can only ADD, never replace. Every
+                 collection is unioned by entry id: entries whose id this
+                 copy doesn't have yet are added; entries already here keep
+                 THIS copy's version, untouched. Settings in the file never
+                 overwrite this copy's settings either. An import can never
+                 delete or change a log entry — that's the rule that keeps a
+                 backup from costing anyone their history. */
+              var added = 0;
+              ["doses", "shots", "weights", "feels", "medicines", "medDoses", "foods", "doctorAppts", "doctorNotes", "careTeam", "cards"].forEach(function (key) {
+                if (!Array.isArray(data[key])) return;
+                if (!Array.isArray(state[key])) state[key] = [];
+                var have = {};
+                state[key].forEach(function (x) { if (x && x.id != null) have[x.id] = true; });
+                data[key].forEach(function (x) {
+                  if (!x || typeof x !== "object") return;
+                  if (x.id == null) x.id = uid();
+                  if (!have[x.id]) { state[key].push(x); have[x.id] = true; added++; }
+                });
+              });
               editingShotId = null; removeArmId = null;
-              state.medicines = Array.isArray(data.medicines) ? data.medicines : [];
-              state.medDoses = Array.isArray(data.medDoses) ? data.medDoses : [];
-              /* Same rule for appointments: the file being restored replaces
-                 this copy's list outright, so no one else's appointments can
-                 linger on a shared or handed-down device. */
-              state.doctorAppts = Array.isArray(data.doctorAppts) ? data.doctorAppts : [];
-              state.doctorNotes = Array.isArray(data.doctorNotes) ? data.doctorNotes : [];
-              state.careTeam = Array.isArray(data.careTeam) ? data.careTeam : [];
-              /* Older backups were made before the Cards tab existed and have
-                 no cards in them — keep the cards already here rather than
-                 wiping them with a restore that never knew about them. */
-              if (Array.isArray(data.cards)) state.cards = data.cards;
               if (typeof resetNoteForm === "function") resetNoteForm();
               if (typeof resetCardForm === "function") resetCardForm();
-              state.gcalSyncedAt = data.gcalSyncedAt || "";
-              state.foods = Array.isArray(data.foods) ? data.foods : [];
-              state.foodGoal = data.foodGoal || state.foodGoal || "2000";
-              state.heightFt = data.heightFt || ""; state.heightIn = data.heightIn || "";
-              state.age = data.age || ""; state.sex = data.sex === "female" ? "female" : "male";
-              state.activity = data.activity || "1.375";
               lastAction = null;
               renderSettings(); renderAll();
-              toast("Backup restored ✓");
+              var msg = added
+                ? "Added " + added + " new " + (added === 1 ? "entry" : "entries") + ". Everything already on this phone was kept."
+                : "Nothing new was added — everything in that file was already here, and everything on this phone was kept.";
+              var box = $("importResult");
+              if (box) box.innerHTML = '<div class="sync-box"><strong>Import done:</strong> ' + esc(msg) + "</div>";
+              toast("Backup imported ✓ " + msg);
             } catch (err) { toast("That file doesn't look like a tracker backup."); }
           };
           reader.readAsText(file);
