@@ -445,6 +445,19 @@
       .lightbox{position:fixed;inset:0;background:rgba(6,12,22,.93);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out}
       .lightbox img{max-width:100%;max-height:100%;border-radius:10px}
 
+      /* ---------- Card photo cropper ---------- */
+      .cropper{position:fixed;inset:0;background:rgba(6,12,22,.93);z-index:90;display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto}
+      .crop-panel{background:var(--surface);color:var(--ink);border-radius:18px;padding:16px;width:100%;max-width:600px;margin:auto;box-shadow:var(--shadow)}
+      .crop-panel h3{font-family:"Sora",sans-serif;font-size:1.05rem;font-weight:800}
+      .crop-stage{position:relative;margin:12px auto 2px;background:#000;border-radius:8px;overflow:hidden;touch-action:none}
+      .crop-stage img{display:block;pointer-events:none}
+      .crop-rect{position:absolute;border:2px solid var(--blue);box-shadow:0 0 0 9999px rgba(6,12,22,.55);cursor:move;touch-action:none;box-sizing:border-box}
+      .crop-handle{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.45);z-index:2}
+      .crop-handle[data-corner="nw"]{left:0;top:0;cursor:nwse-resize}
+      .crop-handle[data-corner="ne"]{left:100%;top:0;cursor:nesw-resize}
+      .crop-handle[data-corner="sw"]{left:0;top:100%;cursor:nesw-resize}
+      .crop-handle[data-corner="se"]{left:100%;top:100%;cursor:nwse-resize}
+
       /* ---------- Food log ---------- */
       .cal-hero{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
       .cal-big{font-family:"Sora",sans-serif;font-size:2.6rem;font-weight:800;line-height:1}
@@ -1176,7 +1189,7 @@
             <div class="field" style="margin-top:10px"><label for="cCardNotes">Notes (optional)</label><textarea id="cCardNotes" rows="3" placeholder="Anything worth remembering about this card — when to use which group, who to call…" maxlength="1500"></textarea></div>
 
             <h3 style="margin-top:16px">Photo of the card</h3>
-            <p class="muted small">Snap the physical card, or pick a screenshot or photo you already have.</p>
+            <p class="muted small">Snap the physical card, or pick a screenshot or photo you already have. You'll crop to just the card, and Vita will try to read the details into the list above — the reading happens on this phone, the photo is never sent anywhere. Always check the details over before saving.</p>
             <div class="form-row">
               <label class="btn" for="cardPhotoCamera" style="cursor:pointer">Take a photo</label>
               <input id="cardPhotoCamera" type="file" accept="image/*" capture="environment" hidden />
@@ -1185,6 +1198,7 @@
               <button class="btn danger-quiet" type="button" id="cardPhotoRemove" hidden>Remove photo</button>
             </div>
             <div class="card-photo-preview" id="cardPhotoPreviewWrap" hidden><img id="cardPhotoPreview" alt="Photo attached to this card" /></div>
+            <p class="muted small" id="cardOcrStatus" role="status" style="margin-top:8px" hidden></p>
 
             <div class="form-row" style="margin-top:14px">
               <button class="btn" type="submit" id="cCardSubmit" style="flex:1">Save card</button>
@@ -1267,6 +1281,27 @@
     </div>
 
     <div class="lightbox" id="cardLightbox" hidden><img id="cardLightboxImg" alt="Card photo, full size" /></div>
+
+    <div class="cropper" id="cardCropper" hidden>
+      <div class="crop-panel" role="dialog" aria-modal="true" aria-labelledby="cropH">
+        <h3 id="cropH">Crop to the card</h3>
+        <p class="muted small" style="margin-top:4px">Drag the box — or its blue corners — so it hugs the card. Only what's inside the box is kept; the table and background are cut away.</p>
+        <div class="crop-stage" id="cropStage">
+          <img id="cropImg" alt="Photo to crop" draggable="false" />
+          <div class="crop-rect" id="cropRect">
+            <span class="crop-handle" data-corner="nw"></span>
+            <span class="crop-handle" data-corner="ne"></span>
+            <span class="crop-handle" data-corner="sw"></span>
+            <span class="crop-handle" data-corner="se"></span>
+          </div>
+        </div>
+        <div class="form-row" style="margin-top:14px">
+          <button class="btn" type="button" id="cropConfirm" style="flex:1">Use this crop</button>
+          <button class="btn quiet" type="button" id="cropRetake">Retake</button>
+          <button class="btn quiet" type="button" id="cropCancel">Cancel</button>
+        </div>
+      </div>
+    </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -2505,6 +2540,7 @@
         }
         function resetCardForm(){
           editingCardId=null; pendingCardImage="";
+          setCardOcrStatus("");
           ["cCardName","cCardPhone","cCardFields","cCardNotes"].forEach(function(id){ var el=$(id); if(el) el.value=""; });
           if($("cCardType")) $("cCardType").value="Pharmacy billing";
           if($("cardPhotoCamera")) $("cardPhotoCamera").value="";
@@ -2529,29 +2565,254 @@
           var f=$("cardForm"); if(f) f.scrollIntoView({behavior:"smooth",block:"start"});
           toast("Editing card — change anything and tap Save changes");
         }
-        function handleCardPhotoFile(file){
+        /* ---- Card photo: crop to the card, then read it on this phone ----
+           Picking a photo now opens a crop step: drag the box (or its corner
+           handles) so only the card itself is kept — no table or background.
+           After cropping, the card is read with Tesseract.js, which runs
+           entirely in the browser on this device: only the library is
+           downloaded from a CDN, the photo and its text never leave the
+           phone. Whatever it reads is dropped into the details list as
+           ordinary editable lines for the user to check, fix, or delete —
+           reading is a best-effort shortcut, never a requirement: if it
+           fails or finds nothing, the form simply stays as it was. */
+        var cropState = null; /* {src, natW, natH, dispW, dispH, rect:{x,y,w,h}, sourceInput} */
+        var TESSERACT_SRC = "https://cdn.jsdelivr.net/npm/tesseract.js@5.0.5/dist/tesseract.min.js";
+        function setCardOcrStatus(msg){
+          var el=$("cardOcrStatus"); if(!el) return;
+          if(msg){ el.textContent=msg; el.hidden=false; }
+          else { el.textContent=""; el.hidden=true; }
+        }
+        function handleCardPhotoFile(file, sourceInput){
           if(!file) return;
           var reader=new FileReader();
           reader.onload=function(){
-            var img=new Image();
-            img.onload=function(){
-              var maxDim=1280;
-              var w=img.naturalWidth||maxDim, h=img.naturalHeight||maxDim;
-              var scale=Math.min(1, maxDim/Math.max(w,h));
-              var canvas=document.createElement("canvas");
-              canvas.width=Math.max(1,Math.round(w*scale)); canvas.height=Math.max(1,Math.round(h*scale));
-              var ctx=canvas.getContext("2d");
-              if(!ctx){ pendingCardImage=reader.result; updateCardPhotoPreview(); return; }
-              ctx.drawImage(img,0,0,canvas.width,canvas.height);
-              try { pendingCardImage=canvas.toDataURL("image/jpeg",0.82); }
-              catch(e){ pendingCardImage=reader.result; }
-              updateCardPhotoPreview();
-              toast("Photo attached — tap Save card to keep it with the card.");
-            };
-            img.onerror=function(){ toast("Couldn't read that photo — try a different one."); };
-            img.src=reader.result;
+            var probe=new Image();
+            probe.onload=function(){ openCardCropper(reader.result, probe.naturalWidth||reader.result.length, probe.naturalHeight||800, sourceInput); };
+            probe.onerror=function(){ toast("Couldn't read that photo — try a different one."); };
+            probe.src=reader.result;
           };
+          reader.onerror=function(){ toast("Couldn't read that photo — try a different one."); };
           reader.readAsDataURL(file);
+        }
+        function openCardCropper(src, natW, natH, sourceInput){
+          var overlay=$("cardCropper"), stage=$("cropStage"), img=$("cropImg");
+          if(!overlay||!stage||!img||!natW||!natH){ attachCardPhotoDirect(src); return; }
+          var maxW=Math.min((window.innerWidth||360)-56, 560), maxH=Math.round((window.innerHeight||640)*0.58);
+          var scale=Math.min(maxW/natW, maxH/natH, 1);
+          var dispW=Math.max(60,Math.round(natW*scale)), dispH=Math.max(40,Math.round(natH*scale));
+          /* Default box: centred, card-shaped (85.6 × 54 mm), inset from the edges */
+          var bw=dispW*0.88, bh=bw/1.586;
+          if(bh>dispH*0.88){ bh=dispH*0.88; bw=bh*1.586; }
+          cropState={ src:src, natW:natW, natH:natH, dispW:dispW, dispH:dispH,
+            rect:{ x:Math.round((dispW-bw)/2), y:Math.round((dispH-bh)/2), w:Math.round(bw), h:Math.round(bh) },
+            sourceInput:sourceInput||null };
+          img.src=src;
+          img.style.width=dispW+"px"; img.style.height=dispH+"px";
+          stage.style.width=dispW+"px"; stage.style.height=dispH+"px";
+          paintCropRect();
+          overlay.hidden=false;
+        }
+        function paintCropRect(){
+          var rectEl=$("cropRect"); if(!rectEl||!cropState) return;
+          var r=cropState.rect;
+          rectEl.style.left=r.x+"px"; rectEl.style.top=r.y+"px";
+          rectEl.style.width=r.w+"px"; rectEl.style.height=r.h+"px";
+        }
+        function closeCardCropper(){ var o=$("cardCropper"); if(o) o.hidden=true; cropState=null; }
+        function initCardCropper(){
+          var stage=$("cropStage"), rectEl=$("cropRect");
+          if(!stage||!rectEl) return;
+          var drag=null;
+          function pos(e){ var b=stage.getBoundingClientRect(); return { x:e.clientX-b.left, y:e.clientY-b.top }; }
+          function applyDrag(e){
+            var p=pos(e), dx=p.x-drag.start.x, dy=p.y-drag.start.y, o=drag.orig, r=cropState.rect;
+            var W=cropState.dispW, H=cropState.dispH, MIN=44;
+            if(drag.mode==="move"){
+              r.x=Math.min(Math.max(o.x+dx,0), W-o.w);
+              r.y=Math.min(Math.max(o.y+dy,0), H-o.h);
+              return;
+            }
+            var left=o.x, top=o.y, right=o.x+o.w, bottom=o.y+o.h;
+            if(drag.mode==="nw"||drag.mode==="sw") left=o.x+dx;
+            if(drag.mode==="ne"||drag.mode==="se") right=o.x+o.w+dx;
+            if(drag.mode==="nw"||drag.mode==="ne") top=o.y+dy;
+            if(drag.mode==="sw"||drag.mode==="se") bottom=o.y+o.h+dy;
+            left=Math.min(Math.max(left,0), W-MIN); right=Math.min(Math.max(right,MIN), W);
+            top=Math.min(Math.max(top,0), H-MIN); bottom=Math.min(Math.max(bottom,MIN), H);
+            if(right-left<MIN){ if(drag.mode==="nw"||drag.mode==="sw") left=right-MIN; else right=left+MIN; }
+            if(bottom-top<MIN){ if(drag.mode==="nw"||drag.mode==="ne") top=bottom-MIN; else bottom=top+MIN; }
+            r.x=Math.round(left); r.y=Math.round(top); r.w=Math.round(right-left); r.h=Math.round(bottom-top);
+          }
+          rectEl.addEventListener("pointerdown", function(e){
+            if(!cropState) return;
+            var corner=(e.target&&e.target.getAttribute)?e.target.getAttribute("data-corner"):null;
+            drag={ mode:corner||"move", start:pos(e), orig:{ x:cropState.rect.x, y:cropState.rect.y, w:cropState.rect.w, h:cropState.rect.h } };
+            if(e.pointerId!=null && rectEl.setPointerCapture){ try{ rectEl.setPointerCapture(e.pointerId); }catch(err){} }
+            e.preventDefault();
+          });
+          rectEl.addEventListener("pointermove", function(e){ if(drag&&cropState){ applyDrag(e); paintCropRect(); } });
+          rectEl.addEventListener("pointerup", function(){ drag=null; });
+          rectEl.addEventListener("pointercancel", function(){ drag=null; });
+          if($("cropConfirm")) $("cropConfirm").addEventListener("click", confirmCardCrop);
+          if($("cropCancel")) $("cropCancel").addEventListener("click", function(){ closeCardCropper(); });
+          if($("cropRetake")) $("cropRetake").addEventListener("click", function(){
+            var input=cropState&&cropState.sourceInput;
+            closeCardCropper();
+            if(input) input.click();
+          });
+        }
+        function confirmCardCrop(){
+          if(!cropState) return;
+          var st=cropState;
+          var img=new Image();
+          img.onload=function(){
+            var kx=st.natW/st.dispW, ky=st.natH/st.dispH;
+            var sx=Math.min(st.natW-1, Math.max(0, Math.round(st.rect.x*kx)));
+            var sy=Math.min(st.natH-1, Math.max(0, Math.round(st.rect.y*ky)));
+            var sw=Math.max(1, Math.min(st.natW-sx, Math.round(st.rect.w*kx)));
+            var sh=Math.max(1, Math.min(st.natH-sy, Math.round(st.rect.h*ky)));
+            var canvas=document.createElement("canvas");
+            canvas.width=sw; canvas.height=sh;
+            var ctx=canvas.getContext("2d");
+            if(!ctx){ closeCardCropper(); attachCardPhotoDirect(st.src); return; }
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+            closeCardCropper();
+            setPendingCardImageFromCanvas(canvas);
+            runCardOCR(canvas);
+          };
+          img.onerror=function(){ closeCardCropper(); toast("Couldn't crop that photo — try again."); };
+          img.src=st.src;
+        }
+        function setPendingCardImageFromCanvas(canvas){
+          var maxDim=1280, w=canvas.width, h=canvas.height, out=canvas;
+          if(Math.max(w,h)>maxDim){
+            var scale=maxDim/Math.max(w,h);
+            var small=document.createElement("canvas");
+            small.width=Math.max(1,Math.round(w*scale)); small.height=Math.max(1,Math.round(h*scale));
+            var sctx=small.getContext("2d");
+            if(sctx){ sctx.drawImage(canvas,0,0,small.width,small.height); out=small; }
+          }
+          try { pendingCardImage=out.toDataURL("image/jpeg",0.82); }
+          catch(e){ pendingCardImage=""; }
+          updateCardPhotoPreview();
+          if(pendingCardImage) toast("Photo cropped and attached — tap Save card to keep it.");
+        }
+        function attachCardPhotoDirect(dataUrl){ /* fallback if the cropper can't run: whole photo, downscaled as before */
+          var img=new Image();
+          img.onload=function(){
+            var canvas=document.createElement("canvas");
+            canvas.width=img.naturalWidth||1280; canvas.height=img.naturalHeight||800;
+            var ctx=canvas.getContext("2d");
+            if(!ctx){ pendingCardImage=dataUrl; updateCardPhotoPreview(); return; }
+            ctx.drawImage(img,0,0,canvas.width,canvas.height);
+            setPendingCardImageFromCanvas(canvas);
+          };
+          img.onerror=function(){ pendingCardImage=dataUrl; updateCardPhotoPreview(); };
+          img.src=dataUrl;
+        }
+        /* ---- Reading the card (OCR): best-effort, on-device, editable ---- */
+        var tesseractPromise=null;
+        function loadTesseract(){
+          if(window.Tesseract) return Promise.resolve(window.Tesseract);
+          if(tesseractPromise) return tesseractPromise;
+          tesseractPromise=new Promise(function(resolve,reject){
+            var s=document.createElement("script");
+            var timer=setTimeout(function(){ reject(new Error("tesseract timeout")); }, 20000);
+            s.src=TESSERACT_SRC; s.async=true;
+            s.onload=function(){ clearTimeout(timer); if(window.Tesseract) resolve(window.Tesseract); else reject(new Error("tesseract missing")); };
+            s.onerror=function(){ clearTimeout(timer); reject(new Error("tesseract load failed")); };
+            document.head.appendChild(s);
+          });
+          return tesseractPromise;
+        }
+        function runCardOCR(canvas){
+          setCardOcrStatus("Reading the card…");
+          var src=canvas, maxDim=1600;
+          if(Math.max(canvas.width,canvas.height)>maxDim){
+            var sc=maxDim/Math.max(canvas.width,canvas.height);
+            var small=document.createElement("canvas");
+            small.width=Math.max(1,Math.round(canvas.width*sc)); small.height=Math.max(1,Math.round(canvas.height*sc));
+            var sctx=small.getContext("2d");
+            if(sctx){ sctx.drawImage(canvas,0,0,small.width,small.height); src=small; }
+          }
+          var work=loadTesseract().then(function(T){ return T.recognize(src,"eng"); });
+          var timeout=new Promise(function(resolve,reject){ setTimeout(function(){ reject(new Error("ocr timeout")); }, 90000); });
+          Promise.race([work,timeout]).then(function(res){
+            var text=(res&&res.data&&res.data.text)||"";
+            var got=fillCardFieldsFromText(text);
+            if(got>0) setCardOcrStatus("Read "+got+(got===1?" detail":" details")+" from the photo into the list below — check them over and fix anything that looks wrong before you save.");
+            else setCardOcrStatus("Couldn't read any details from that photo — type them into the list below.");
+          }).catch(function(){
+            setCardOcrStatus("Couldn't read that photo — type the details into the list below.");
+          });
+        }
+        var CARD_FIELD_LABELS=[
+          { re:/^(rx\s*)?bin$/i, label:"Rx BIN" },
+          { re:/^(rx\s*)?pcn$/i, label:"Rx PCN" },
+          { re:/^(rx\s*)?group$/i, label:"Rx Group" },
+          { re:/^group(\s*(no|#|id|number))?$/i, label:"Group" },
+          { re:/^(member|subscriber|cardholder)\s*(id|no|number|#)?$/i, label:"Member ID" },
+          { re:/^(member|subscriber|cardholder)$/i, label:"Member" },
+          { re:/^(id|id\s*no|id\s*number)$/i, label:"ID" },
+          { re:/^payer\s*id$/i, label:"Payer ID" },
+          { re:/^person\s*code$/i, label:"Person Code" },
+          { re:/^plan(\s*name)?$/i, label:"Plan" },
+          { re:/^issuer$/i, label:"Issuer" },
+          { re:/^(social\s*security|social|ssn)$/i, label:"Social Security" },
+          { re:/^(date\s*of\s*birth|dob|birthday|born)$/i, label:"Birthday" },
+          { re:/^(effective|eff|effective\s*date)$/i, label:"Effective" },
+          { re:/^(expires|exp|expiration|expiration\s*date)$/i, label:"Expires" },
+          { re:/^(phone|customer\s*service)$/i, label:"Phone" }
+        ];
+        function matchCardLabel(raw){
+          var t=String(raw||"").replace(/[:#\s]+$/,"").trim();
+          for(var i=0;i<CARD_FIELD_LABELS.length;i++){ if(CARD_FIELD_LABELS[i].re.test(t)) return CARD_FIELD_LABELS[i].label; }
+          return null;
+        }
+        function tidyCardLabel(raw){
+          var known=matchCardLabel(raw);
+          if(known) return known;
+          var t=String(raw||"").replace(/\s+/g," ").trim();
+          return t ? t.charAt(0).toUpperCase()+t.slice(1) : "";
+        }
+        function extractCardFields(text){
+          var lines=String(text||"").split(/\n+/).map(function(l){ return l.replace(/\s+/g," ").trim(); }).filter(Boolean);
+          var out=[], seen={};
+          function add(label, value){
+            var lbl=tidyCardLabel(label); if(!lbl) return;
+            var key=lbl.toLowerCase(); if(seen[key]) return;
+            var v=String(value||"").replace(/\s+/g," ").trim();
+            if(v.length>60) v=v.slice(0,60);
+            seen[key]=1; out.push({ label:lbl, value:v });
+          }
+          for(var i=0;i<lines.length;i++){
+            var line=lines[i], m=null;
+            m=line.match(/^([A-Za-z][A-Za-z0-9 /&.'-]{0,30}?)\s*[:#]\s*(\S.*)$/);
+            if(m){ add(m[1], m[2]); continue; }
+            m=line.match(/^(Rx BIN|Rx PCN|Rx Group|BIN|PCN|Group|Member ID|Payer ID|Person Code)\s+(\S.*)$/i);
+            if(m){ add(m[1], m[2]); continue; }
+            if(matchCardLabel(line) && i+1<lines.length){ add(line, lines[i+1]); i++; continue; }
+          }
+          return out.slice(0,14);
+        }
+        function fillCardFieldsFromText(text){
+          var found=extractCardFields(text);
+          var ta=$("cCardFields"); if(!ta) return 0;
+          var existingLabels={};
+          parseCardFields(ta.value).forEach(function(f){ existingLabels[f.label.toLowerCase()]=1; });
+          var fresh=found.filter(function(f){ return !existingLabels[f.label.toLowerCase()]; });
+          if(fresh.length){
+            var lines=fresh.map(function(f){ return f.value ? f.label+": "+f.value : f.label; });
+            var cur=ta.value.replace(/\s+$/,"");
+            ta.value=formatCardFieldsText((cur?cur+"\n":"")+lines.join("\n")).slice(0,2000);
+          }
+          /* A phone number printed on the card also fills the phone box, if it's empty */
+          var phoneEl=$("cCardPhone");
+          if(phoneEl && !phoneEl.value.trim()){
+            var ph=String(text||"").match(/(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}/);
+            if(ph) phoneEl.value=ph[0];
+          }
+          return fresh.length;
         }
 
         /* ---------------- Tabs & settings view ---------------- */
@@ -3352,8 +3613,9 @@
         });
         /* Cards wiring */
         if($("cardLightbox")){ $("cardLightbox").addEventListener("click", function(){ $("cardLightbox").hidden=true; }); }
-        if($("cardPhotoCamera")){ $("cardPhotoCamera").addEventListener("change", function(e){ handleCardPhotoFile(e.target.files && e.target.files[0]); e.target.value=""; }); }
-        if($("cardPhotoFile")){ $("cardPhotoFile").addEventListener("change", function(e){ handleCardPhotoFile(e.target.files && e.target.files[0]); e.target.value=""; }); }
+        if($("cardPhotoCamera")){ $("cardPhotoCamera").addEventListener("change", function(e){ handleCardPhotoFile(e.target.files && e.target.files[0], e.target); e.target.value=""; }); }
+        if($("cardPhotoFile")){ $("cardPhotoFile").addEventListener("change", function(e){ handleCardPhotoFile(e.target.files && e.target.files[0], e.target); e.target.value=""; }); }
+        initCardCropper();
         if($("cardPhotoRemove")){ $("cardPhotoRemove").addEventListener("click", function(){ pendingCardImage=""; updateCardPhotoPreview(); toast("Photo removed — tap Save to keep it that way."); }); }
         if($("cCardCancel")){ $("cCardCancel").addEventListener("click", function(){ resetCardForm(); }); }
         if($("cCardFields")){ $("cCardFields").addEventListener("input", function(){
