@@ -1165,7 +1165,7 @@
             <div class="form-row">
               <div class="field"><label for="cCardPhone">Phone on the card (optional)</label><input id="cCardPhone" type="tel" placeholder="e.g. 800-555-0100" maxlength="30" /></div>
             </div>
-            <div class="field" style="margin-top:10px"><label for="cCardFields">Card details — one per line, as “Label: Value”</label><textarea id="cCardFields" rows="5" placeholder="Member ID: 123456789&#10;Rx BIN: 123456&#10;Rx Group: EXAMPLE" maxlength="2000"></textarea></div>
+            <div class="field" style="margin-top:10px"><label for="cCardFields">Card details — one per line, as “Label: Value”</label><textarea id="cCardFields" rows="5" placeholder="Member ID: 123456789&#10;Social Security: 123456789&#10;Birthday: 11301983&#10;Rx BIN: 123456&#10;Rx Group: EXAMPLE" maxlength="2000"></textarea><p class="muted tiny" style="margin-top:4px">For a Social Security number or a birthday, just type the numbers — the dashes (123-45-6789) and slashes (11/30/1983) are added for you as you type.</p></div>
             <div class="field" style="margin-top:10px"><label for="cCardNotes">Notes (optional)</label><textarea id="cCardNotes" rows="3" placeholder="Anything worth remembering about this card — when to use which group, who to call…" maxlength="1500"></textarea></div>
 
             <h3 style="margin-top:16px">Photo of the card</h3>
@@ -2379,19 +2379,64 @@
         /* ---------------- Insurance & cards ---------------- */
         var editingCardId = null;
         var pendingCardImage = "";
+        /* Auto-formatting for typed card details: a Social Security number
+           gets its dashes (123-45-6789) and a birthday / date of birth gets
+           its slashes (11/30/1983) as the numbers are typed — the user only
+           ever types digits. Values that contain letters are left alone. */
+        function isSSNLabel(label){
+          var l=String(label||"").toLowerCase();
+          return l.indexOf("social")>=0 || l.indexOf("ssn")>=0;
+        }
+        function isDOBLabel(label){
+          var l=String(label||"").toLowerCase();
+          return l.indexOf("birth")>=0 || l.indexOf("dob")>=0 || l.indexOf("born")>=0 || l.indexOf("date of birth")>=0;
+        }
+        function formatSSNValue(v){
+          var d=String(v||"").replace(/\D/g,"").slice(0,9);
+          if(d.length<=3) return d;
+          if(d.length<=5) return d.slice(0,3)+"-"+d.slice(3);
+          return d.slice(0,3)+"-"+d.slice(3,5)+"-"+d.slice(5);
+        }
+        function formatDateValue(v){
+          var d=String(v||"").replace(/\D/g,"").slice(0,8);
+          if(d.length<=2) return d;
+          if(d.length<=4) return d.slice(0,2)+"/"+d.slice(2);
+          return d.slice(0,2)+"/"+d.slice(2,4)+"/"+d.slice(4);
+        }
+        function formatCardFieldValue(label, value){
+          var raw=String(value||"");
+          if(!/^[\d\-/\s.]*$/.test(raw)) return raw; /* letters in it — not a bare number, leave it as typed */
+          if(isSSNLabel(label)) return formatSSNValue(raw);
+          if(isDOBLabel(label)) return formatDateValue(raw);
+          return raw;
+        }
+        function formatCardFieldsText(text){
+          return String(text||"").split("\n").map(function(line){
+            var i=line.indexOf(":");
+            if(i<=0) return line;
+            var label=line.slice(0,i);
+            if(!isSSNLabel(label) && !isDOBLabel(label)) return line;
+            var rest=line.slice(i+1);
+            var lead=rest.match(/^\s*/)[0];
+            var trail=rest.match(/\s*$/)[0];
+            var core=rest.trim();
+            if(!core) return line;
+            return label+":"+lead+formatCardFieldValue(label, core)+trail;
+          }).join("\n");
+        }
         function parseCardFields(text){
           return String(text||"").split(/\n+/).map(function(line){ return line.trim(); }).filter(Boolean).map(function(line){
             var i=line.indexOf(":");
-            if(i>0) return { label: line.slice(0,i).trim(), value: line.slice(i+1).trim() };
+            if(i>0){ var lbl=line.slice(0,i).trim(); return { label: lbl, value: formatCardFieldValue(lbl, line.slice(i+1).trim()) }; }
             return { label: line, value: "" };
           });
         }
         function cardFieldsToText(fields){
-          return (fields||[]).map(function(f){ return f.value ? f.label+": "+f.value : f.label; }).join("\n");
+          return (fields||[]).map(function(f){ return f.value ? f.label+": "+formatCardFieldValue(f.label, f.value) : f.label; }).join("\n");
         }
         function walletCardHTML(c){
           var rows=(c.fields||[]).map(function(f){
-            return '<div class="wallet-row"><span class="wl">'+esc(f.label)+'</span><span class="wv">'+esc(f.value||"—")+'</span></div>';
+            return '<div class="wallet-row"><span class="wl">'+esc(f.label)+'</span><span class="wv">'+esc(f.value?formatCardFieldValue(f.label, f.value):"—")+'</span></div>';
           }).join("");
           var phoneRow=c.phone?'<div class="wallet-row"><span class="wl">Phone</span><span class="wv"><a href="tel:'+esc(c.phone.replace(/[^0-9+]/g,""))+'">'+esc(c.phone)+'</a></span></div>':"";
           var photo=c.image?'<div class="wallet-photo"><img src="'+c.image+'" alt="Photo of '+esc(c.name)+'" data-card-photo="'+c.id+'" /></div>':"";
@@ -2435,7 +2480,7 @@
         function copyCardDetails(id){
           var c=(state.cards||[]).find(function(x){return x.id===id;}); if(!c) return;
           var lines=[c.name];
-          (c.fields||[]).forEach(function(f){ lines.push(f.label+": "+(f.value||"")); });
+          (c.fields||[]).forEach(function(f){ lines.push(f.label+": "+(f.value?formatCardFieldValue(f.label, f.value):"")); });
           if(c.phone) lines.push("Phone: "+c.phone);
           if(c.notes) lines.push(c.notes);
           var text=lines.join("\n");
@@ -3303,6 +3348,32 @@
         if($("cardPhotoFile")){ $("cardPhotoFile").addEventListener("change", function(e){ handleCardPhotoFile(e.target.files && e.target.files[0]); e.target.value=""; }); }
         if($("cardPhotoRemove")){ $("cardPhotoRemove").addEventListener("click", function(){ pendingCardImage=""; updateCardPhotoPreview(); toast("Photo removed — tap Save to keep it that way."); }); }
         if($("cCardCancel")){ $("cCardCancel").addEventListener("click", function(){ resetCardForm(); }); }
+        if($("cCardFields")){ $("cCardFields").addEventListener("input", function(){
+          var el=$("cCardFields");
+          var oldVal=el.value, caret=el.selectionStart;
+          var newVal=formatCardFieldsText(oldVal);
+          if(newVal===oldVal) return;
+          /* Keep the caret after the same digit it was after before the
+             dash/slash was inserted, so typing never jumps around. */
+          var lines=oldVal.split("\n"), pos=0, lineIdx=0, col=caret;
+          for(var i=0;i<lines.length;i++){ if(caret<=pos+lines[i].length){ lineIdx=i; col=caret-pos; break; } pos+=lines[i].length+1; if(i===lines.length-1){ lineIdx=i; col=lines[i].length; } }
+          var line=lines[lineIdx]||"", colon=line.indexOf(":");
+          var newCaret=null;
+          if(colon>0 && col>colon){
+            var vStart=colon+1; while(vStart<line.length && line[vStart]===" ") vStart++;
+            var digitsBefore=line.slice(vStart, Math.max(vStart,col)).replace(/\D/g,"").length;
+            var newLines=newVal.split("\n"), nLine=newLines[lineIdx]||"", nColon=nLine.indexOf(":");
+            if(nColon>0){
+              var nvStart=nColon+1; while(nvStart<nLine.length && nLine[nvStart]===" ") nvStart++;
+              var seen=0, p=nvStart;
+              while(p<nLine.length && seen<digitsBefore){ if(/\d/.test(nLine[p])) seen++; p++; }
+              var base=0; for(var j=0;j<lineIdx;j++) base+=newLines[j].length+1;
+              newCaret=base+p;
+            }
+          }
+          el.value=newVal;
+          if(newCaret!==null){ try{ el.setSelectionRange(newCaret,newCaret); }catch(e){} }
+        }); }
         if($("cardForm")){ $("cardForm").addEventListener("submit", function(e){
           e.preventDefault();
           var name=$("cCardName").value.trim();
