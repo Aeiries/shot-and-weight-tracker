@@ -395,6 +395,12 @@
       .field textarea{padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:.95rem;width:100%;resize:vertical;line-height:1.45}
       .note-card{border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px;background:var(--surface)}
       .note-card-head{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+      .note-toggle{flex:0 0 auto;min-width:40px;font-size:.8rem;line-height:1}
+      .note-details[hidden]{display:none !important}
+      .note-group{margin-top:20px}
+      .note-group:first-child{margin-top:6px}
+      .note-group-name{font-family:"Sora",sans-serif;font-weight:800;font-size:1.02rem;margin:0}
+      .note-group-sub{font-size:.85rem;color:var(--ink-2);margin-top:2px}
       .note-date-badge{flex:0 0 auto;background:var(--blue-soft);color:var(--blue-dark);border-radius:12px;padding:8px 10px;text-align:center;min-width:62px}
       .note-date-badge .nd-month{font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
       .note-date-badge .nd-day{font-family:"Sora",sans-serif;font-weight:800;font-size:1.3rem;line-height:1}
@@ -1148,6 +1154,10 @@
         <section class="card" aria-labelledby="notesListH">
           <div class="section-head"><h2 id="notesListH">Your visit notes</h2><span class="muted small" id="notesCount"></span></div>
           <div class="field" style="margin-top:10px"><label for="noteSearch">Search your notes</label><input id="noteSearch" type="search" placeholder="Search by doctor, clinic, issue, lab…" autocomplete="off" /></div>
+          <div class="form-row" id="notesExpandRow" style="margin-top:10px" hidden>
+            <button class="btn quiet" type="button" id="notesExpandAll" style="flex:1">Expand all</button>
+            <button class="btn quiet" type="button" id="notesCollapseAll" style="flex:1">Collapse all</button>
+          </div>
           <div id="notesList"></div>
           <p class="muted tiny" style="margin-top:12px">These notes are your personal record to help you remember and prepare — they don't replace your official chart or portal. If a note and your portal disagree, the portal and your care team win.</p>
         </section>
@@ -2276,6 +2286,7 @@
         /* ---------------- Dr. Notes ---------------- */
         var editingNoteId = null;
         var noteSearchQuery = "";
+        var noteExpanded = {};   /* UI-only: which visit-note cards are expanded (never saved in state/backups) */
         function sortedDoctorNotes(){
           return (state.doctorNotes||[]).slice().sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:0; });
         }
@@ -2324,8 +2335,11 @@
           if(recs.length){
             recHtml='<div class="note-section"><div class="note-sec-label">Recommended care due</div><ul class="lab-list">'+recs.map(function(r){return '<li>'+esc(r)+'</li>';}).join("")+'</ul></div>';
           }
+          var noteOpen=!!noteExpanded[n.id];
           return '<article class="note-card"><div class="note-card-head"><div class="note-date-badge" aria-hidden="true"><div class="nd-month">'+months[d.getMonth()]+'</div><div class="nd-day">'+d.getDate()+'</div><div class="nd-year">'+d.getFullYear()+'</div></div>'
-            +'<div style="flex:1;min-width:180px"><div class="note-title">'+esc(title)+'</div>'+(subParts.length?'<div class="note-sub">'+subParts.join(" · ")+phoneHtml+'</div>':"")+'<div class="note-sub">'+esc(fmtLong(n.date))+'</div></div></div>'
+            +'<div style="flex:1;min-width:180px"><div class="note-title">'+esc(title)+'</div>'+(subParts.length?'<div class="note-sub">'+subParts.join(" · ")+phoneHtml+'</div>':"")+'<div class="note-sub">'+esc(fmtLong(n.date))+'</div></div>'
+            +'<button class="icon-btn note-toggle" data-note-toggle="'+n.id+'" type="button" aria-expanded="'+(noteOpen?"true":"false")+'" aria-label="'+(noteOpen?"Hide":"Show")+' details for '+esc(title)+'">'+(noteOpen?"▲":"▼")+'</button></div>'
+            +'<div class="note-details"'+(noteOpen?"":" hidden")+'>'
             + sec("Issues addressed", n.issues)
             + vitals
             + sec("Instructions from your doctor", n.instructions)
@@ -2334,7 +2348,8 @@
             + sec("Medication list / changes at this visit", n.medChanges)
             + recHtml
             + sec("Your own notes", n.personal)
-            + '<div class="med-actions" style="margin-top:14px"><button class="icon-btn" data-note-edit="'+n.id+'" type="button">Edit</button><button class="icon-btn" data-note-del="'+n.id+'" type="button" style="color:var(--danger)">Delete</button></div></article>';
+            + '<div class="med-actions" style="margin-top:14px"><button class="icon-btn" data-note-edit="'+n.id+'" type="button">Edit</button><button class="icon-btn" data-note-del="'+n.id+'" type="button" style="color:var(--danger)">Delete</button></div>'
+            + '</div></article>';
         }
         function renderDoctorNotes(){
           var summary=$("notesSummaryBox"); if(!summary) return;
@@ -2377,10 +2392,25 @@
           var list=$("notesList"); var cnt=$("notesCount");
           var filtered=notes.filter(function(n){return noteMatchesSearch(n,noteSearchQuery);});
           if(cnt) cnt.textContent=notes.length?(noteSearchQuery?filtered.length+" of "+notes.length+" notes":notes.length+(notes.length===1?" note":" notes")):"";
+          var erow=$("notesExpandRow"); if(erow) erow.hidden=!notes.length;
           if(!list) return;
           if(!notes.length){ list.innerHTML='<div class="empty">No visit notes yet. After your next appointment, add the summary here — instructions, labs, and follow-up — so it\'s all in one place.</div>'; return; }
           if(!filtered.length){ list.innerHTML='<div class="empty">No notes match “'+esc(noteSearchQuery)+'”. Try a different search.</div>'; return; }
-          list.innerHTML=filtered.map(noteCardHTML).join("");
+          // File the notes under the doctor each one is from. `filtered` is
+          // already newest-first, so a provider's first appearance is its
+          // most recent note — groups come out ordered by that date.
+          var groups=[]; var groupByKey=Object.create(null);
+          filtered.forEach(function(n){
+            var key=String(n.provider||"").trim()||"No doctor listed";
+            var g=groupByKey[key];
+            if(!g){ g={label:key,notes:[]}; groupByKey[key]=g; groups.push(g); }
+            g.notes.push(n);
+          });
+          list.innerHTML=groups.map(function(g){
+            var gClinic=g.notes.length?String(g.notes[0].clinic||"").trim():"";
+            var gSub=(gClinic?esc(gClinic)+" · ":"")+g.notes.length+(g.notes.length===1?" note":" notes");
+            return '<div class="note-group"><h3 class="note-group-name">'+esc(g.label)+'</h3><div class="note-group-sub">'+gSub+'</div>'+g.notes.map(noteCardHTML).join("")+'</div>';
+          }).join("");
           list.querySelectorAll("[data-note-del]").forEach(function(b){
             b.addEventListener("click",function(){
               var id=b.getAttribute("data-note-del");
@@ -2393,6 +2423,13 @@
           });
           list.querySelectorAll("[data-note-edit]").forEach(function(b){
             b.addEventListener("click",function(){ startEditNote(b.getAttribute("data-note-edit")); });
+          });
+          list.querySelectorAll("[data-note-toggle]").forEach(function(b){
+            b.addEventListener("click",function(){
+              var id=b.getAttribute("data-note-toggle");
+              if(noteExpanded[id]) delete noteExpanded[id]; else noteExpanded[id]=true;
+              renderDoctorNotes();
+            });
           });
         }
         function resetNoteForm(){
@@ -3673,6 +3710,8 @@
         /* Dr. Notes wiring */
         if($("nVisitDate") && !$("nVisitDate").value) $("nVisitDate").value=todayKey();
         if($("noteSearch")){ $("noteSearch").addEventListener("input", function(){ noteSearchQuery=$("noteSearch").value.trim(); renderDoctorNotes(); }); }
+        if($("notesExpandAll")){ $("notesExpandAll").addEventListener("click", function(){ (state.doctorNotes||[]).forEach(function(n){ noteExpanded[n.id]=true; }); renderDoctorNotes(); }); }
+        if($("notesCollapseAll")){ $("notesCollapseAll").addEventListener("click", function(){ noteExpanded={}; renderDoctorNotes(); }); }
         if($("nNoteCancel")){ $("nNoteCancel").addEventListener("click", function(){ resetNoteForm(); }); }
         if($("careTeamForm")){ $("careTeamForm").addEventListener("submit", function(e){
           e.preventDefault();
