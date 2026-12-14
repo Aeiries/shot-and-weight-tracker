@@ -673,15 +673,15 @@
             <div class="field">
               <label for="aShotKind">How often</label>
               <select id="aShotKind">
-                <option value="interval">Every N days</option>
+                <option value="interval">Every other day / every few days</option>
                 <option value="weekly">Once a week</option>
                 <option value="monthly">Once a month</option>
                 <option value="once">One-time (vaccines, single shots)</option>
               </select>
             </div>
             <div class="field" id="aEveryWrap">
-              <label for="aShotEvery">Days between shots</label>
-              <input id="aShotEvery" type="number" inputmode="numeric" min="1" max="90" step="1" value="7" />
+              <label for="aShotEvery">Days between shots (2 = every other day)</label>
+              <input id="aShotEvery" type="number" inputmode="numeric" min="1" max="90" step="1" value="2" />
             </div>
             <div class="field" id="aDomWrap" hidden>
               <label for="aShotDom">Day of the month</label>
@@ -1008,6 +1008,7 @@
             <input id="foodSearch" type="search" placeholder="Try: egg, chicken, Nutella, Big Mac, oatmeal…" autocomplete="off" />
           </div>
           <div class="food-results" id="foodResults"></div>
+          <div id="foodQuickAdd"></div>
 
           <form id="foodForm" style="margin-top:16px">
             <div class="form-row">
@@ -3266,6 +3267,7 @@
 
         /* ---------------- Food log ---------------- */
         var foodViewDate = todayKey();
+        var mealUserPicked = false; /* UI-only: once Dusty picks a Meal himself, re-renders leave it alone */
         var MEALS = ["Breakfast","Lunch","Dinner","Snack"];
         function foodsForDate(k){ return (state.foods||[]).filter(function(f){ return f.date===k; }); }
         function foodTotalsForDate(k){
@@ -3280,6 +3282,14 @@
           if(h<15) return "Lunch";
           if(h<21) return "Dinner";
           return "Snack";
+        }
+        /* Set the Meal dropdown to the time-of-day default — unless the user
+           has picked a meal themselves this session, in which case their
+           pick is never overridden by a re-render. */
+        function applyMealDefault(){
+          if(mealUserPicked) return;
+          var sel=$("fFoodMeal"); if(!sel) return;
+          sel.value=defaultMealForNow();
         }
         function searchFoods(q){
           q=(q||"").trim().toLowerCase(); if(!q) return [];
@@ -3333,6 +3343,73 @@
             foodLive.results=[]; foodLive.status="error"; renderFoodSearch();
           });
         }
+        /* Shared fill path for the Add food form: search results and the
+           Quick add chips both land here so they can never drift apart.
+           f carries PER-SERVING values {n,c,p,cb,f,s}; opts may add
+           {meal, servings} (Quick add restores the logged entry's own
+           meal + servings, so the form's ×servings math reproduces the
+           original logged totals exactly). */
+        function fillFoodForm(f, opts){
+          if(!f) return;
+          if($("fFoodName")) $("fFoodName").value=f.n||"";
+          if($("fFoodCal")) $("fFoodCal").value=(f.c==null?"":f.c);
+          if($("fFoodProtein")) $("fFoodProtein").value=(f.p==null?"":f.p);
+          if($("fFoodCarbs")) $("fFoodCarbs").value=(f.cb==null?"":f.cb);
+          if($("fFoodFat")) $("fFoodFat").value=(f.f==null?"":f.f);
+          if($("fFoodNote")) $("fFoodNote").value=f.s||"";
+          if(opts&&opts.meal&&$("fFoodMeal")){
+            $("fFoodMeal").value=opts.meal;
+            mealUserPicked=true; /* a chip fill counts as the user's own pick */
+          }
+          if(opts&&opts.servings&&$("fFoodServings")){
+            var sv=String(opts.servings), sel=$("fFoodServings"), ok=false;
+            for(var oi=0; oi<sel.options.length; oi++){ if(sel.options[oi].value===sv){ ok=true; break; } }
+            if(ok) sel.value=sv;
+          }
+          // keep current meal/date unless opts said otherwise
+          toast((f.n||"Food")+" filled in — check servings and tap Add");
+          var nameEl=$("fFoodName"); if(nameEl) nameEl.focus();
+        }
+        /* Quick add: the user's own most recent distinct foods as one-tap
+           chips. Logged entries store TOTALS (already × servings), so a
+           chip converts back to per-serving values before filling. */
+        function recentFoods(limit){
+          var indexed=(state.foods||[]).map(function(f,i){ return {f:f,i:i}; });
+          indexed.sort(function(a,b){
+            if(a.f.date!==b.f.date) return a.f.date<b.f.date?1:-1;
+            return b.i-a.i;
+          });
+          var seen={}, out=[];
+          indexed.forEach(function(x){
+            var key=(x.f.name||"").trim().toLowerCase();
+            if(!key||seen[key]) return;
+            seen[key]=1; out.push(x.f);
+          });
+          return out.slice(0,limit||8);
+        }
+        function renderQuickAdd(){
+          var box=$("foodQuickAdd"); if(!box) return;
+          var recents=recentFoods(8);
+          box._items=recents;
+          if(!recents.length){ box.innerHTML=""; return; }
+          box.innerHTML='<p class="muted small" style="margin:14px 0 0">Quick add — your recent foods:</p><div class="daypick">'
+            +recents.map(function(f,idx){ return '<button type="button" data-quick-food="'+idx+'">'+esc(f.name)+'</button>'; }).join("")
+            +'</div>';
+          box.querySelectorAll("[data-quick-food]").forEach(function(b){
+            b.addEventListener("click",function(){
+              var entry=box._items[+b.getAttribute("data-quick-food")]; if(!entry) return;
+              var sv=parseFloat(entry.servings)||1;
+              fillFoodForm({
+                n:entry.name,
+                c:Math.round(((+entry.calories||0)/sv)*10)/10,
+                p:offRound1((+entry.protein||0)/sv),
+                cb:offRound1((+entry.carbs||0)/sv),
+                f:offRound1((+entry.fat||0)/sv),
+                s:entry.note||""
+              }, { meal:entry.meal, servings:sv });
+            });
+          });
+        }
         function renderFoodSearch(){
           var box=$("foodResults"); if(!box) return;
           var q=($("foodSearch")?$("foodSearch").value:"")||"";
@@ -3361,15 +3438,7 @@
           box.querySelectorAll("[data-food-pick]").forEach(function(b){
             b.addEventListener("click",function(){
               var f=box._results[+b.getAttribute("data-food-pick")]; if(!f) return;
-              $("fFoodName").value=f.n;
-              $("fFoodCal").value=f.c;
-              $("fFoodProtein").value=f.p;
-              $("fFoodCarbs").value=f.cb;
-              $("fFoodFat").value=f.f;
-              $("fFoodNote").value=f.s;
-              // keep current meal/date, scroll to form button area
-              toast(f.n+" filled in — check servings and tap Add");
-              var nameEl=$("fFoodName"); if(nameEl) nameEl.focus();
+              fillFoodForm(f);
             });
           });
         }
@@ -3474,6 +3543,7 @@
           if($("foodDateLabel")) $("foodDateLabel").textContent=viewLabel;
           if($("foodLogDateLabel")) $("foodLogDateLabel").textContent=fmtShort(foodViewDate);
           if($("fFoodDate") && !$("fFoodDate").value) $("fFoodDate").value=foodViewDate;
+          if(foodViewDate===todayKey()) applyMealDefault();
           if($("foodGoalInput") && document.activeElement!==$("foodGoalInput")) $("foodGoalInput").value=state.foodGoal||"2000";
 
           var goal=parseInt(state.foodGoal,10)||2000;
@@ -3559,6 +3629,7 @@
             });
           }
           renderFoodSearch();
+          renderQuickAdd();
         }
 
         /* Standalone build: restore entries saved on this device */
@@ -3853,7 +3924,7 @@
         }); }
         /* food log wiring */
         if($("fFoodDate")){ $("fFoodDate").value=todayKey(); }
-        if($("fFoodMeal")){ $("fFoodMeal").value=defaultMealForNow(); }
+        if($("fFoodMeal")){ applyMealDefault(); $("fFoodMeal").addEventListener("change", function(){ mealUserPicked=true; }); }
         if($("foodSearch")){ $("foodSearch").addEventListener("input", function(){ renderFoodSearch(); scheduleFoodLiveSearch(); }); }
         if($("foodPrevDay")){ $("foodPrevDay").addEventListener("click", function(){ foodViewDate=addDays(foodViewDate,-1); if($("fFoodDate")) $("fFoodDate").value=foodViewDate; renderFood(); }); }
         if($("foodNextDay")){ $("foodNextDay").addEventListener("click", function(){ foodViewDate=addDays(foodViewDate,1); if($("fFoodDate")) $("fFoodDate").value=foodViewDate; renderFood(); }); }
@@ -4120,7 +4191,7 @@
           if ($("aShotName")) $("aShotName").value = "";
           if ($("aShotDose")) $("aShotDose").value = "";
           if ($("aShotKind")) $("aShotKind").value = "interval";
-          if ($("aShotEvery")) $("aShotEvery").value = "7";
+          if ($("aShotEvery")) $("aShotEvery").value = "2";
           if ($("aShotStart")) $("aShotStart").value = todayKey();
           updateShotFormChrome();
         }
@@ -4184,7 +4255,7 @@
           $("aShotName").value = sh.name;
           $("aShotDose").value = sh.dose || "";
           $("aShotKind").value = sh.kind;
-          if (sh.kind === "interval") $("aShotEvery").value = sh.every || 7;
+          if (sh.kind === "interval") $("aShotEvery").value = sh.every || 2;
           if (sh.kind === "monthly") $("aShotDom").value = sh.dom || 1;
           if (sh.kind === "weekly") shotFormDow = typeof sh.dow === "number" ? sh.dow : 0;
           $("aShotStart").value = sh.startDate || "";
