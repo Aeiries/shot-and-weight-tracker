@@ -1311,7 +1311,7 @@
     <div class="cropper" id="cardCropper" hidden>
       <div class="crop-panel" role="dialog" aria-modal="true" aria-labelledby="cropH">
         <h3 id="cropH">Crop to the card</h3>
-        <p class="muted small" style="margin-top:4px">Drag the box — or its blue corners — so it hugs the card. Only what's inside the box is kept; the table and background are cut away.</p>
+        <p class="muted small" id="cropHint" style="margin-top:4px">Drag the box — or its blue corners — so it hugs the card. Only what's inside the box is kept; the table and background are cut away.</p>
         <div class="crop-stage" id="cropStage">
           <img id="cropImg" alt="Photo to crop" draggable="false" />
           <div class="crop-rect" id="cropRect">
@@ -2641,24 +2641,47 @@
           var reader=new FileReader();
           reader.onload=function(){
             var probe=new Image();
-            probe.onload=function(){ openCardCropper(reader.result, probe.naturalWidth||reader.result.length, probe.naturalHeight||800, sourceInput); };
+            probe.onload=function(){
+              /* First try to find the card on its own and straighten it; the
+                 crop screen then opens pre-fitted. Any failure at all falls
+                 back to the plain photo in the crop screen, as before. */
+              var warped=null;
+              try{ warped=autoCropCardImage(probe); }catch(e){ warped=null; }
+              if(warped){ openCardCropper(warped.url, warped.w, warped.h, sourceInput, true); }
+              else openCardCropper(reader.result, probe.naturalWidth||reader.result.length, probe.naturalHeight||800, sourceInput);
+            };
             probe.onerror=function(){ toast("Couldn't read that photo — try a different one."); };
             probe.src=reader.result;
           };
           reader.onerror=function(){ toast("Couldn't read that photo — try a different one."); };
           reader.readAsDataURL(file);
         }
-        function openCardCropper(src, natW, natH, sourceInput){
+        function openCardCropper(src, natW, natH, sourceInput, autoFitted){
           var overlay=$("cardCropper"), stage=$("cropStage"), img=$("cropImg");
           if(!overlay||!stage||!img||!natW||!natH){ attachCardPhotoDirect(src); return; }
           var maxW=Math.min((window.innerWidth||360)-56, 560), maxH=Math.round((window.innerHeight||640)*0.58);
           var scale=Math.min(maxW/natW, maxH/natH, 1);
           var dispW=Math.max(60,Math.round(natW*scale)), dispH=Math.max(40,Math.round(natH*scale));
-          /* Default box: centred, card-shaped (85.6 × 54 mm), inset from the edges */
-          var bw=dispW*0.88, bh=bw/1.586;
-          if(bh>dispH*0.88){ bh=dispH*0.88; bw=bh*1.586; }
+          var startRect;
+          if(autoFitted){
+            /* Auto-crop found and straightened the card, so the picture on
+               screen IS the card: start with the box hugging the whole
+               frame (a hair inset) — it can still be dragged if the fit
+               looks off. */
+            var inset=Math.max(2, Math.round(Math.min(dispW,dispH)*0.012));
+            startRect={ x:inset, y:inset, w:dispW-2*inset, h:dispH-2*inset };
+          } else {
+            /* Default box: centred, card-shaped (85.6 × 54 mm), inset from the edges */
+            var bw=dispW*0.88, bh=bw/1.586;
+            if(bh>dispH*0.88){ bh=dispH*0.88; bw=bh*1.586; }
+            startRect={ x:Math.round((dispW-bw)/2), y:Math.round((dispH-bh)/2), w:Math.round(bw), h:Math.round(bh) };
+          }
+          var hint=$("cropHint");
+          if(hint) hint.textContent=autoFitted
+            ? "Vita found the card in your photo and straightened it — the box already hugs it. Drag the box or its blue corners only if the fit looks off."
+            : "Drag the box — or its blue corners — so it hugs the card. Only what's inside the box is kept; the table and background are cut away.";
           cropState={ src:src, natW:natW, natH:natH, dispW:dispW, dispH:dispH,
-            rect:{ x:Math.round((dispW-bw)/2), y:Math.round((dispH-bh)/2), w:Math.round(bw), h:Math.round(bh) },
+            rect:startRect,
             sourceInput:sourceInput||null };
           img.src=src;
           img.style.width=dispW+"px"; img.style.height=dispH+"px";
@@ -2764,6 +2787,268 @@
           img.onerror=function(){ pendingCardImage=dataUrl; updateCardPhotoPreview(); };
           img.src=dataUrl;
         }
+        /* ---- Auto card detection: find the card in the photo and straighten it ----
+           When a photo is picked, Vita first looks for the card on its own.
+           The photo is shrunk to a small working copy; the background colour
+           is estimated from the photo's own edges; the biggest blob that is
+           not background is treated as the card; its four corners are
+           perspective-warped flat. The normal crop screen then opens on the
+           straightened card with the box already fitted, so it can still be
+           adjusted by hand. Anything unexpected — no clear card, a strange
+           shape, any error — returns null and the photo opens in the crop
+           screen exactly as before. All of it runs on this device; the photo
+           is never uploaded anywhere. */
+        function autoCropCardImage(img){
+          var natW=img.naturalWidth||0, natH=img.naturalHeight||0;
+          if(natW<200||natH<200) return null;
+          var sc=Math.min(1, 640/natW);
+          var aw=Math.max(2,Math.round(natW*sc)), ah=Math.max(2,Math.round(natH*sc));
+          if(aw<120||ah<120) return null;
+          var cv=document.createElement("canvas"); cv.width=aw; cv.height=ah;
+          var cx=cv.getContext("2d"); if(!cx) return null;
+          cx.drawImage(img,0,0,aw,ah);
+          var data=null;
+          try{ data=cx.getImageData(0,0,aw,ah).data; }catch(e){ return null; }
+          var quad=detectCardQuad(data,aw,ah);
+          if(!quad) return null;
+          var inv=1/sc, pts=[];
+          for(var i=0;i<4;i++) pts.push({ x:quad[i].x*inv, y:quad[i].y*inv });
+          return warpCardToRect(img, pts);
+        }
+        function detectCardQuad(data,w,h){
+          var n=w*h, i, x, y;
+          /* Background colour: per-channel median of the border ring */
+          var rs=[], gs=[], bs=[];
+          function pushPx(idx){ rs.push(data[idx]); gs.push(data[idx+1]); bs.push(data[idx+2]); }
+          for(x=0;x<w;x++){ pushPx(x*4); pushPx(((h-1)*w+x)*4); }
+          for(y=0;y<h;y++){ pushPx((y*w)*4); pushPx((y*w+(w-1))*4); }
+          function med(a){ a.sort(function(p,q){ return p-q; }); return a[Math.floor(a.length/2)]; }
+          var br=med(rs), bgc=med(gs), bb=med(bs);
+          /* Distance of every pixel from that background colour */
+          var dist=new Float32Array(n), hist=new Uint32Array(256);
+          for(i=0;i<n;i++){
+            var dr=data[i*4]-br, dg=data[i*4+1]-bgc, db=data[i*4+2]-bb;
+            var d=Math.sqrt(dr*dr+dg*dg+db*db)/1.732;
+            dist[i]=d;
+            hist[Math.max(0,Math.min(255,Math.round(d)))]++;
+          }
+          /* Threshold over the distance map. Otsu alone can split too high
+             when the card has several colours — it would cut a dark printed
+             band (a card's header stripe) clean off the card. So Otsu is
+             capped by a ceiling derived from the border ring itself: the
+             border is all background, so its own distances say how far
+             background pixels stray from the background colour. */
+          var sum=0; for(i=0;i<256;i++) sum+=i*hist[i];
+          var sumB=0, wB=0, best=-1, thr=42;
+          for(i=0;i<256;i++){
+            wB+=hist[i]; if(!wB) continue;
+            var wF=n-wB; if(!wF) break;
+            sumB+=i*hist[i];
+            var diff=(sumB/wB)-((sum-sumB)/wF), between=wB*wF*diff*diff;
+            if(between>best){ best=between; thr=i; }
+          }
+          var borderDist=[];
+          for(x=0;x<w;x++){ borderDist.push(dist[x]); borderDist.push(dist[(h-1)*w+x]); }
+          for(y=0;y<h;y++){ borderDist.push(dist[y*w]); borderDist.push(dist[y*w+(w-1)]); }
+          borderDist.sort(function(p,q){ return p-q; });
+          var p95=borderDist[Math.floor(borderDist.length*0.95)]||0;
+          var ceiling=Math.max(34, p95*2.2);
+          thr=Math.max(20, Math.min(64, Math.min(thr, ceiling)));
+          var mask=new Uint8Array(n), fg=0;
+          for(i=0;i<n;i++){ if(dist[i]>thr){ mask[i]=1; fg++; } }
+          if(fg<n*0.10||fg>n*0.94) return null;
+          /* One 3x3 majority pass: drops speckles, fills pinholes */
+          var clean=new Uint8Array(n);
+          for(y=0;y<h;y++) for(x=0;x<w;x++){
+            var c=0, xx, yy;
+            for(var dy=-1;dy<=1;dy++){ yy=y+dy; if(yy<0||yy>=h) continue;
+              for(var dx=-1;dx<=1;dx++){ xx=x+dx; if(xx<0||xx>=w) continue; c+=mask[yy*w+xx]; } }
+            clean[y*w+x]=(c>=5)?1:0;
+          }
+          mask=clean;
+          /* Largest connected blob (4-neighbour flood fill) */
+          var label=new Int32Array(n).fill(-1);
+          var bestLabel=-1, bestCount=0, cur=0, stack=[];
+          for(i=0;i<n;i++){
+            if(!mask[i]||label[i]>=0) continue;
+            var count=0; stack.length=0; stack.push(i); label[i]=cur;
+            while(stack.length){
+              var p=stack.pop(); count++;
+              var px=p%w, py=(p/w)|0, q;
+              if(px>0){ q=p-1; if(mask[q]&&label[q]<0){ label[q]=cur; stack.push(q); } }
+              if(px<w-1){ q=p+1; if(mask[q]&&label[q]<0){ label[q]=cur; stack.push(q); } }
+              if(py>0){ q=p-w; if(mask[q]&&label[q]<0){ label[q]=cur; stack.push(q); } }
+              if(py<h-1){ q=p+w; if(mask[q]&&label[q]<0){ label[q]=cur; stack.push(q); } }
+            }
+            if(count>bestCount){ bestCount=count; bestLabel=cur; }
+            cur++;
+          }
+          if(bestLabel<0||bestCount<n*0.10||bestCount>n*0.94) return null;
+          /* If most of the photo's border ring is inside the blob, the blob
+             is probably the background around a card that fills the frame —
+             not a card we can frame, so leave it to the manual crop. */
+          var bTot=0, bIn=0;
+          for(x=0;x<w;x++){ bTot+=2; if(label[x]===bestLabel) bIn++; if(label[(h-1)*w+x]===bestLabel) bIn++; }
+          for(y=0;y<h;y++){ bTot+=2; if(label[y*w]===bestLabel) bIn++; if(label[y*w+w-1]===bestLabel) bIn++; }
+          if(bTot&&bIn/bTot>0.42) return null;
+          /* Boundary points of the blob, then their convex hull */
+          var pts=[];
+          for(y=0;y<h;y++) for(x=0;x<w;x++){
+            var idx=y*w+x; if(label[idx]!==bestLabel) continue;
+            if((x>0&&label[idx-1]!==bestLabel)||(x<w-1&&label[idx+1]!==bestLabel)||(y>0&&label[idx-w]!==bestLabel)||(y<h-1&&label[idx+w]!==bestLabel)) pts.push({x:x,y:y});
+          }
+          if(pts.length<40) return null;
+          var hull=convexHullPoints(pts);
+          if(hull.length<4) return null;
+          /* Corners of a (possibly rotated) rectangle are the hull's extremes
+             in the four diagonal directions */
+          var tl=null, tr=null, brp=null, bl=null, sMin=Infinity, sMax=-Infinity, dMin=Infinity, dMax=-Infinity;
+          for(i=0;i<hull.length;i++){
+            var hp=hull[i], s=hp.x+hp.y, d=hp.x-hp.y;
+            if(s<sMin){ sMin=s; tl=hp; }
+            if(s>sMax){ sMax=s; brp=hp; }
+            if(d>dMax){ dMax=d; tr=hp; }
+            if(d<dMin){ dMin=d; bl=hp; }
+          }
+          if(!tl||!tr||!brp||!bl) return null;
+          var quad=[tl,tr,brp,bl];
+          for(i=0;i<4;i++) for(var j=i+1;j<4;j++) if(quad[i]===quad[j]) return null;
+          /* A "card" whose corners sit on the photo's own corners is the
+             photo's background framing itself (a sky, a wall), not a card */
+          var cornerHits=0;
+          for(i=0;i<4;i++){
+            var qx=quad[i].x, qy=quad[i].y;
+            if((qx<=3||qx>=w-4)&&(qy<=3||qy>=h-4)) cornerHits++;
+          }
+          if(cornerHits>=2) return null;
+          /* Shape checks: convex, big enough, plausible card proportions */
+          function cross3(o,a,b){ return (a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x); }
+          var pos=0, neg=0;
+          for(i=0;i<4;i++){ var cr=cross3(quad[i],quad[(i+1)%4],quad[(i+2)%4]); if(cr>0) pos++; else if(cr<0) neg++; }
+          if(pos!==4&&neg!==4) return null;
+          var a2=0;
+          for(i=0;i<4;i++){ var p1=quad[i], p2=quad[(i+1)%4]; a2+=p1.x*p2.y-p2.x*p1.y; }
+          var area=Math.abs(a2)/2;
+          if(area<n*0.12||area>n*0.97) return null;
+          function dlen(p,q){ var ux=p.x-q.x, uy=p.y-q.y; return Math.sqrt(ux*ux+uy*uy); }
+          var eT=dlen(tl,tr), eR=dlen(tr,brp), eB=dlen(bl,brp), eL=dlen(tl,bl);
+          if(Math.min(eT,eR,eB,eL)<Math.min(w,h)*0.18) return null;
+          if(Math.max(eT,eB)/Math.min(eT,eB)>1.9||Math.max(eL,eR)/Math.min(eL,eR)>1.9) return null;
+          for(i=0;i<4;i++){
+            var pv=quad[(i+3)%4], cp=quad[i], nx=quad[(i+1)%4];
+            var v1x=pv.x-cp.x, v1y=pv.y-cp.y, v2x=nx.x-cp.x, v2y=nx.y-cp.y;
+            var m1=Math.sqrt(v1x*v1x+v1y*v1y), m2=Math.sqrt(v2x*v2x+v2y*v2y);
+            if(!m1||!m2) return null;
+            var ang=Math.acos(Math.max(-1,Math.min(1,(v1x*v2x+v1y*v2y)/(m1*m2))))*180/Math.PI;
+            if(ang<50||ang>130) return null;
+          }
+          return quad;
+        }
+        function convexHullPoints(points){
+          var pts=points.slice().sort(function(a,b){ return a.x-b.x||a.y-b.y; });
+          if(pts.length<3) return pts;
+          function cross(o,a,b){ return (a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x); }
+          var lower=[], upper=[], i;
+          for(i=0;i<pts.length;i++){
+            while(lower.length>=2&&cross(lower[lower.length-2],lower[lower.length-1],pts[i])<=0) lower.pop();
+            lower.push(pts[i]);
+          }
+          for(i=pts.length-1;i>=0;i--){
+            while(upper.length>=2&&cross(upper[upper.length-2],upper[upper.length-1],pts[i])<=0) upper.pop();
+            upper.push(pts[i]);
+          }
+          lower.pop(); upper.pop();
+          return lower.concat(upper);
+        }
+        /* Perspective-warp the quad flat: the output rectangle is filled cell
+           by cell, each cell drawn as two triangles with an affine map (the
+           standard canvas way to fake a projective transform). */
+        function warpCardToRect(img, pts){
+          var tl=pts[0], tr=pts[1], br=pts[2], bl=pts[3];
+          function dlen(p,q){ var ux=p.x-q.x, uy=p.y-q.y; return Math.sqrt(ux*ux+uy*uy); }
+          var outW=Math.round(Math.max(dlen(tl,tr), dlen(bl,br)));
+          var outH=Math.round(Math.max(dlen(tl,bl), dlen(tr,br)));
+          if(outW<240||outH<150) return null;
+          if(outW>1600){ outH=Math.round(outH*1600/outW); outW=1600; }
+          if(outH>1600){ outW=Math.round(outW*1600/outH); outH=1600; }
+          var sw=img.naturalWidth, sh=img.naturalHeight;
+          var ssc=Math.min(1, 1600/Math.max(sw,sh));
+          var scv=document.createElement("canvas");
+          scv.width=Math.max(2,Math.round(sw*ssc)); scv.height=Math.max(2,Math.round(sh*ssc));
+          var sctx=scv.getContext("2d"); if(!sctx) return null;
+          sctx.drawImage(img,0,0,scv.width,scv.height);
+          var sp=[];
+          for(var i=0;i<4;i++) sp.push({ x:pts[i].x*ssc, y:pts[i].y*ssc });
+          var H=homographyFromQuad([{x:0,y:0},{x:outW,y:0},{x:outW,y:outH},{x:0,y:outH}], sp);
+          if(!H) return null;
+          var out=document.createElement("canvas"); out.width=outW; out.height=outH;
+          var octx=out.getContext("2d"); if(!octx) return null;
+          octx.fillStyle="#000"; octx.fillRect(0,0,outW,outH);
+          function mapPt(px,py){
+            var den=H[6]*px+H[7]*py+1;
+            return { x:(H[0]*px+H[1]*py+H[2])/den, y:(H[3]*px+H[4]*py+H[5])/den };
+          }
+          var COLS=22, ROWS=14, grid=[], gx, gy;
+          for(gy=0;gy<=ROWS;gy++){ grid.push([]); for(gx=0;gx<=COLS;gx++) grid[gy].push(mapPt(gx*outW/COLS, gy*outH/ROWS)); }
+          for(gy=0;gy<ROWS;gy++) for(gx=0;gx<COLS;gx++){
+            var dx0=gx*outW/COLS, dy0=gy*outH/ROWS, dx1=(gx+1)*outW/COLS, dy1=(gy+1)*outH/ROWS;
+            var s00=grid[gy][gx], s10=grid[gy][gx+1], s01=grid[gy+1][gx], s11=grid[gy+1][gx+1];
+            drawWarpTri(octx, scv, s00, s10, s11, {x:dx0,y:dy0}, {x:dx1,y:dy0}, {x:dx1,y:dy1});
+            drawWarpTri(octx, scv, s00, s11, s01, {x:dx0,y:dy0}, {x:dx1,y:dy1}, {x:dx0,y:dy1});
+          }
+          var url=null;
+          try{ url=out.toDataURL("image/jpeg",0.92); }catch(e){ return null; }
+          if(!url) return null;
+          return { url:url, w:outW, h:outH };
+        }
+        function homographyFromQuad(from, to){
+          var A=[], b=[], i, j;
+          for(i=0;i<4;i++){
+            var x=from[i].x, y=from[i].y, X=to[i].x, Y=to[i].y;
+            A.push([x,y,1,0,0,0,-X*x,-X*y]); b.push(X);
+            A.push([0,0,0,x,y,1,-Y*x,-Y*y]); b.push(Y);
+          }
+          for(var col=0,row=0; col<8&&row<8; col++, row++){
+            var piv=row;
+            for(i=row+1;i<8;i++) if(Math.abs(A[i][col])>Math.abs(A[piv][col])) piv=i;
+            if(Math.abs(A[piv][col])<1e-10) return null;
+            if(piv!==row){ var tA=A[piv]; A[piv]=A[row]; A[row]=tA; var tB=b[piv]; b[piv]=b[row]; b[row]=tB; }
+            for(i=0;i<8;i++){
+              if(i===row) continue;
+              var f=A[i][col]/A[row][col];
+              if(!f) continue;
+              for(j=col;j<8;j++) A[i][j]-=f*A[row][j];
+              b[i]-=f*b[row];
+            }
+          }
+          var H=[];
+          for(i=0;i<8;i++) H.push(b[i]/A[i][i]);
+          return H;
+        }
+        function drawWarpTri(ctx, img, s0, s1, s2, d0, d1, d2){
+          var denom=(s1.x-s0.x)*(s2.y-s0.y)-(s2.x-s0.x)*(s1.y-s0.y);
+          if(!denom) return;
+          /* Nudge the destination corners a hair outward so neighbouring
+             cells overlap slightly and no hairline gaps show between them */
+          var cxp=(d0.x+d1.x+d2.x)/3, cyp=(d0.y+d1.y+d2.y)/3;
+          function nudge(d){
+            var vx=d.x-cxp, vy=d.y-cyp, m=Math.sqrt(vx*vx+vy*vy);
+            if(!m) return { x:d.x, y:d.y };
+            var k=0.7/m;
+            return { x:d.x+vx*k, y:d.y+vy*k };
+          }
+          var e0=nudge(d0), e1=nudge(d1), e2=nudge(d2);
+          var a=((e1.x-e0.x)*(s2.y-s0.y)-(e2.x-e0.x)*(s1.y-s0.y))/denom;
+          var b=((e1.y-e0.y)*(s2.y-s0.y)-(e2.y-e0.y)*(s1.y-s0.y))/denom;
+          var c=((e2.x-e0.x)*(s1.x-s0.x)-(e1.x-e0.x)*(s2.x-s0.x))/denom;
+          var d=((e2.y-e0.y)*(s1.x-s0.x)-(e1.y-e0.y)*(s2.x-s0.x))/denom;
+          var e=e0.x-a*s0.x-c*s0.y, f=e0.y-b*s0.x-d*s0.y;
+          ctx.save();
+          ctx.beginPath(); ctx.moveTo(e0.x,e0.y); ctx.lineTo(e1.x,e1.y); ctx.lineTo(e2.x,e2.y); ctx.closePath(); ctx.clip();
+          ctx.setTransform(a,b,c,d,e,f);
+          ctx.drawImage(img,0,0);
+          ctx.restore();
+        }
         /* ---- Reading the card (OCR): best-effort, on-device, editable ---- */
         var tesseractPromise=null;
         function loadTesseract(){
@@ -2793,7 +3078,9 @@
           var timeout=new Promise(function(resolve,reject){ setTimeout(function(){ reject(new Error("ocr timeout")); }, 90000); });
           Promise.race([work,timeout]).then(function(res){
             var text=(res&&res.data&&res.data.text)||"";
-            var got=fillCardFieldsFromText(text);
+            var spatial=null;
+            try{ spatial=extractCardFieldsSpatial(res&&res.data); }catch(e){ spatial=null; }
+            var got=fillCardFieldsFromText(text, spatial);
             if(got>0) setCardOcrStatus("Read "+got+(got===1?" detail":" details")+" from the photo into the list below — check them over and fix anything that looks wrong before you save.");
             else setCardOcrStatus("Couldn't read any details from that photo — type them into the list below.");
           }).catch(function(){
@@ -2805,7 +3092,7 @@
           { re:/^(rx\s*)?pcn$/i, label:"Rx PCN" },
           { re:/^(rx\s*)?group$/i, label:"Rx Group" },
           { re:/^group(\s*(no|#|id|number))?$/i, label:"Group" },
-          { re:/^(member|subscriber|cardholder)\s*(id|no|number|#)?$/i, label:"Member ID" },
+          { re:/^(member|subscriber|cardholder)\s+(id|no|number|#)$/i, label:"Member ID" },
           { re:/^(member|subscriber|cardholder)$/i, label:"Member" },
           { re:/^(id|id\s*no|id\s*number)$/i, label:"ID" },
           { re:/^payer\s*id$/i, label:"Payer ID" },
@@ -2849,8 +3136,225 @@
           }
           return out.slice(0,14);
         }
-        function fillCardFieldsFromText(text){
-          var found=extractCardFields(text);
+        /* ---- Spatial card reading ----
+           The plain-text reader above works from reading order alone, which
+           mixes neighbours up: on a VA enrollee card the name printed under
+           "Member" landed in the "Member ID" field, and "Plan ID (80840)"
+           was never picked up at all. This reader uses the word positions
+           the OCR engine reports: a label's value is the text beside it on
+           the same line or in the column directly underneath it — so an ID
+           label gets the number printed under IT. Labels Vita doesn't know
+           are still kept under their printed wording with the value found
+           under them, so nothing printed on the card is silently dropped.
+           If the engine returns no word positions, this returns null and
+           the plain-text reader above runs instead, exactly as before. */
+        var CARD_LABEL_PHRASES=[
+          { re:/^rx\s*bin\b/i, label:"Rx BIN", idLike:true },
+          { re:/^rx\s*pcn\b/i, label:"Rx PCN", idLike:true },
+          { re:/^rx\s*group\b/i, label:"Rx Group", idLike:true },
+          { re:/^bin\b/i, label:"Rx BIN", idLike:true },
+          { re:/^pcn\b/i, label:"Rx PCN", idLike:true },
+          { re:/^(member|subscriber|cardholder)\s+(id|no\.?|number|#)\b/i, label:"Member ID", idLike:true },
+          { re:/^(member|subscriber|cardholder)\b/i, label:"Member" },
+          { re:/^plan\s+id\b/i, label:"Plan ID", idLike:true },
+          { re:/^payer\s+id\b/i, label:"Payer ID", idLike:true },
+          { re:/^person\s+code\b/i, label:"Person Code", idLike:true },
+          { re:/^card\s+expires\b/i, label:"Card Expires" },
+          { re:/^(expiration|expires|exp)\b/i, label:"Expires" },
+          { re:/^(effective|eff)\b/i, label:"Effective" },
+          { re:/^date\s+of\s+birth\b/i, label:"Birthday" },
+          { re:/^(dob|birthday|born)\b/i, label:"Birthday" },
+          { re:/^social\s+security\b/i, label:"Social Security", idLike:true },
+          { re:/^(ssn|social)\b/i, label:"Social Security", idLike:true },
+          { re:/^group\s+(no\.?|number|id|#)\b/i, label:"Group", idLike:true },
+          { re:/^group\b/i, label:"Group", idLike:true },
+          { re:/^id\s+(no\.?|number|#)\b/i, label:"ID", idLike:true },
+          { re:/^id\b/i, label:"ID", idLike:true },
+          { re:/^issuer\b/i, label:"Issuer" },
+          { re:/^plan\b/i, label:"Plan" },
+          { re:/^(phone|customer\s+service)\b/i, label:"Phone" }
+        ];
+        function matchCardLabelAt(text){
+          var t=String(text||"");
+          for(var i=0;i<CARD_LABEL_PHRASES.length;i++){
+            var m=t.match(CARD_LABEL_PHRASES[i].re);
+            if(!m) continue;
+            var used=m[0].length, label=CARD_LABEL_PHRASES[i].label, rest=t.slice(used);
+            var pm=rest.match(/^\s*(\([^)]{1,24}\)?)/);
+            if(pm){ label=label+" "+pm[1]; used+=pm[0].length; rest=t.slice(used); }
+            var cm=rest.match(/^\s*[:#]\s*/);
+            if(cm) used+=cm[0].length;
+            return { label:label, idLike:!!CARD_LABEL_PHRASES[i].idLike, used:used };
+          }
+          return null;
+        }
+        function ocrWordsFromData(data){
+          var words=[];
+          function take(w){
+            if(!w||!w.bbox) return;
+            var t=String(w.text||"").trim(); if(!t) return;
+            var conf=(typeof w.confidence==="number")?w.confidence:100;
+            words.push({ text:t, x0:+w.bbox.x0||0, y0:+w.bbox.y0||0, x1:+w.bbox.x1||0, y1:+w.bbox.y1||0, conf:conf, used:false });
+          }
+          if(data&&Array.isArray(data.words)) data.words.forEach(take);
+          if(!words.length&&data&&Array.isArray(data.blocks)){
+            data.blocks.forEach(function(b){ ((b&&b.paragraphs)||[]).forEach(function(p){ ((p&&p.lines)||[]).forEach(function(l){ ((l&&l.words)||[]).forEach(take); }); }); });
+          }
+          if(!words.length&&data&&typeof data.tsv==="string"&&data.tsv){
+            var rows=data.tsv.split(/\n/);
+            for(var i=1;i<rows.length;i++){
+              var c=rows[i].split(/\t/);
+              if(c.length<12||parseInt(c[0],10)!==5) continue;
+              var txt=c.slice(11).join("\t").trim(); if(!txt) continue;
+              var lf=parseFloat(c[6]), tp=parseFloat(c[7]), wd=parseFloat(c[8]), ht=parseFloat(c[9]), cf=parseFloat(c[10]);
+              if(isNaN(lf)||isNaN(tp)||isNaN(wd)||isNaN(ht)) continue;
+              words.push({ text:txt, x0:lf, y0:tp, x1:lf+wd, y1:tp+ht, conf:isNaN(cf)?100:cf, used:false });
+            }
+          }
+          return words.filter(function(w){ return w.conf>=25&&w.x1>w.x0&&w.y1>w.y0; });
+        }
+        function groupOcrLines(words){
+          var ws=words.slice().sort(function(a,b){
+            var d=((a.y0+a.y1)/2)-((b.y0+b.y1)/2);
+            return d||(a.x0-b.x0);
+          });
+          var heights=ws.map(function(w){ return w.y1-w.y0; }).sort(function(a,b){ return a-b; });
+          var medH=heights.length?heights[Math.floor(heights.length/2)]:12;
+          var lines=[];
+          ws.forEach(function(w){
+            var cy=(w.y0+w.y1)/2, placed=null;
+            for(var i=0;i<lines.length;i++){
+              var L=lines[i], lcy=(L.y0+L.y1)/2;
+              if(Math.abs(cy-lcy)<=Math.max(4, medH*0.55)){ placed=L; break; }
+            }
+            if(!placed){ placed={ words:[], x0:w.x0, y0:w.y0, x1:w.x1, y1:w.y1, hasLabel:false }; lines.push(placed); }
+            placed.words.push(w);
+            placed.x0=Math.min(placed.x0,w.x0); placed.y0=Math.min(placed.y0,w.y0);
+            placed.x1=Math.max(placed.x1,w.x1); placed.y1=Math.max(placed.y1,w.y1);
+          });
+          lines.forEach(function(L){
+            L.words.sort(function(a,b){ return a.x0-b.x0; });
+            L.text=L.words.map(function(w){ return w.text; }).join(" ");
+          });
+          lines.sort(function(a,b){ return (a.y0-b.y0)||(a.x0-b.x0); });
+          return { lines:lines, medH:medH };
+        }
+        function extractCardFieldsSpatial(data){
+          var words=ocrWordsFromData(data);
+          if(words.length<3) return null;
+          var grouped=groupOcrLines(words), lines=grouped.lines, medH=grouped.medH||12;
+          if(!lines.length) return null;
+          var imgW=0;
+          words.forEach(function(w){ if(w.x1>imgW) imgW=w.x1; });
+          if(!imgW) return null;
+          function wordsText(ws){ return ws.map(function(w){ return w.text; }).join(" ").replace(/\s+/g," ").trim(); }
+          /* Split lines into label segments: a known label plus the value
+             words that follow it on the same line (up to the next label). */
+          var segments=[];
+          lines.forEach(function(L, li){
+            var wi=0;
+            while(wi<L.words.length){
+              var rest=L.words.slice(wi).map(function(w){ return w.text; }).join(" ");
+              var m=matchCardLabelAt(rest);
+              if(!m){ wi++; continue; }
+              var acc=0, lw=0;
+              while(lw<L.words.length-wi&&acc<m.used){ acc+=L.words[wi+lw].text.length+1; lw++; }
+              if(!lw) lw=1;
+              var vw=[];
+              for(var k=wi+lw;k<L.words.length;k++){
+                var restK=L.words.slice(k).map(function(w){ return w.text; }).join(" ");
+                if(matchCardLabelAt(restK)) break;
+                vw.push(L.words[k]);
+              }
+              var labelWords=L.words.slice(wi, wi+lw);
+              labelWords.forEach(function(w){ w.used=true; });
+              vw.forEach(function(w){ w.used=true; });
+              L.hasLabel=true;
+              segments.push({ label:m.label, idLike:m.idLike, lineIdx:li,
+                colX0:labelWords[0].x0, colX1:labelWords[labelWords.length-1].x1,
+                y0:L.y0, y1:L.y1, valueWords:vw });
+              wi=wi+lw+vw.length;
+            }
+          });
+          function findValueBelow(seg, needDigit){
+            var best=null, bestScore=Infinity;
+            for(var li=seg.lineIdx+1; li<lines.length; li++){
+              var L=lines[li];
+              var gap=L.y0-seg.y1;
+              if(gap>medH*2.6) break;
+              if(L.hasLabel) continue;
+              var lo=seg.colX0-0.10*imgW, hi=seg.colX1+0.30*imgW;
+              var cand=L.words.filter(function(w){
+                if(w.used) return false;
+                var cx=(w.x0+w.x1)/2;
+                return cx>=lo&&cx<=hi;
+              });
+              if(!cand.length) continue;
+              if(needDigit&&!/\d/.test(wordsText(cand))) continue;
+              var ccx=(cand[0].x0+cand[cand.length-1].x1)/2, segCx=(seg.colX0+seg.colX1)/2;
+              var score=Math.max(0,gap)*4+Math.abs(ccx-segCx);
+              if(score<bestScore){ bestScore=score; best=cand; }
+            }
+            return best;
+          }
+          function valueFromWords(seg, ws){
+            if(!ws||!ws.length) return "";
+            var use=ws;
+            if(seg.idLike){
+              var dw=ws.filter(function(w){ return /\d/.test(w.text); });
+              if(dw.length) use=dw;
+            }
+            return wordsText(use);
+          }
+          var fields=[], seen={};
+          function pushField(label, value){
+            var lbl=String(label||"").replace(/\s+/g," ").trim(); if(!lbl) return;
+            var v=String(value||"").replace(/\s+/g," ").trim(); if(!v) return;
+            if(v.length>60) v=v.slice(0,60);
+            var key=lbl.toLowerCase(); if(seen[key]) return;
+            seen[key]=1; fields.push({ label:lbl, value:v });
+          }
+          segments.forEach(function(seg){
+            /* A same-line "value" that is only a bracketed number is really
+               part of the label (the "(80840)" in "Plan ID (80840)") — if it
+               slipped past the label match, don't let it pose as the value;
+               the real value is the number underneath. */
+            if(seg.idLike&&seg.valueWords.length&&seg.valueWords.every(function(w){ return /^[\(\)\d]+$/.test(w.text)&&/[\(\)]/.test(w.text); })) seg.valueWords=[];
+            var v=valueFromWords(seg, seg.valueWords);
+            if(!v){
+              var cand=findValueBelow(seg, false);
+              if(cand){ cand.forEach(function(w){ w.used=true; }); v=valueFromWords(seg, cand); }
+            }
+            if(seg.idLike&&v&&!/\d/.test(v)){
+              /* Words sitting in an ID field means the pairing is wrong —
+                 an ID is a number. Look further down the column for one;
+                 if there is none, leave the field out rather than file a
+                 name as an ID number. */
+              var cand2=findValueBelow(seg, true);
+              if(cand2){ cand2.forEach(function(w){ w.used=true; }); v=valueFromWords(seg, cand2); }
+              else v="";
+            }
+            pushField(seg.label, v);
+          });
+          /* Generic pass: printed labels Vita doesn't know still get kept,
+             paired with the unused line underneath them. */
+          lines.forEach(function(L, li){
+            if(L.hasLabel) return;
+            var free=L.words.filter(function(w){ return !w.used; });
+            if(!free.length||free.length>5) return;
+            var lt=wordsText(free);
+            if(lt.length<2||lt.length>36||/\d{3,}/.test(lt)||/\./.test(lt)||!/[A-Za-z]/.test(lt)) return;
+            var seg={ lineIdx:li, colX0:L.x0, colX1:L.x1, y0:L.y0, y1:L.y1, idLike:false };
+            var cand=findValueBelow(seg, false);
+            if(!cand) return;
+            cand.forEach(function(w){ w.used=true; });
+            free.forEach(function(w){ w.used=true; });
+            pushField(tidyCardLabel(lt), wordsText(cand));
+          });
+          return fields.length?fields.slice(0,14):null;
+        }
+        function fillCardFieldsFromText(text, preFields){
+          var found=(preFields&&preFields.length)?preFields:extractCardFields(text);
           var ta=$("cCardFields"); if(!ta) return 0;
           var existingLabels={};
           parseCardFields(ta.value).forEach(function(f){ existingLabels[f.label.toLowerCase()]=1; });
