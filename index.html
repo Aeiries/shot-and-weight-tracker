@@ -173,6 +173,7 @@
       .badge.due { background: var(--blue); color: #fff; }
       .badge.done { background: var(--surface); color: var(--ok); border: 1.5px solid var(--ok); }
       .badge.later { background: var(--surface-2); color: var(--ink-2); }
+      .badge.hold { background: #b45309; color: #fff; }
       @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .badge.due { color: #0a1c33; } }
       html[data-theme="dark"] .badge.due { color: #0a1c33; }
       .dose-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -658,7 +659,7 @@
       <!-- YOUR SHOTS -->
       <section class="card" aria-labelledby="shotsManageH" data-sec="shotsManage">
         <h2 id="shotsManageH">Your shots</h2>
-        <p class="muted small help-text">Tracking a shot that isn't listed? Add it here — any injection or vaccine can be tracked: another weekly shot, a monthly B12, a one-time flu shot. Give it a name, pick how often it happens, and it gets its own card above, its own dots on the week strip and calendar, and a place in your history.</p>
+        <p class="muted small help-text">Tracking a shot that isn't listed? Add it here — any injection or vaccine can be tracked: another weekly shot, a monthly B12, a one-time flu shot. Give it a name, pick how often it happens, and it gets its own card above, its own dots on the week strip and calendar, and a place in your history. Ran out of one, or waiting on a refill? Tap <strong>Hold</strong> on its row below — it stops coming due until you tap <strong>Resume</strong>, and an every-few-days shot restarts its count from the day you resume.</p>
         <p class="small" style="margin-top:12px"><strong>Quick add</strong> — tap one to fill the form, adjust anything, then Add:</p>
         <div class="daypick" id="shotPresets"></div>
         <form id="shotForm" style="margin-top:14px">
@@ -1744,9 +1745,26 @@
           if (e === 2) return "Every other day";
           return "Every " + e + " days";
         }
+        /* On hold: an ongoing regimen can be paused (e.g. out of stock until
+           a refill arrives). While held it never comes due. `onHold` +
+           `holdSince` mark the current pause; past pauses are kept in
+           `holdRanges` ({from, to} inclusive) so those days stay not-due
+           after a resume too. One-time shots can't be held. Dose history
+           is never changed by holding or resuming. */
+        function isOnHoldOn(sh, k) {
+          if (!sh || sh.kind === "once") return false;
+          if (sh.onHold && sh.holdSince && k >= sh.holdSince) return true;
+          if (sh.holdRanges) {
+            for (var i = 0; i < sh.holdRanges.length; i++) {
+              if (k >= sh.holdRanges[i].from && k <= sh.holdRanges[i].to) return true;
+            }
+          }
+          return false;
+        }
         function isDueShot(sh, k) {
           if (!sh) return false;
           if (sh.kind === "once") return !!sh.startDate && k === sh.startDate;
+          if (isOnHoldOn(sh, k)) return false;
           if (!sh.startDate || k < sh.startDate) return false;
           if (sh.kind === "weekly") return parseKey(k).getDay() === (sh.dow || 0);
           if (sh.kind === "monthly") return parseKey(k).getDate() === (sh.dom || 1);
@@ -1862,6 +1880,19 @@
             body + "</div>";
         }
 
+        /* Card shown in Today's shots while a regimen is on hold: badged,
+           no mark-taken controls, one tap to resume. */
+        function holdCardHTML(sh) {
+          var desc = scheduleDesc(sh) + (sh.dose ? " · " + esc(sh.dose) : "");
+          var styleAttr = ' style="--shotc:' + esc(shotColor(sh)) + '"';
+          return '<div class="dose custom"' + styleAttr + '>' +
+            '<div class="dose-top"><div><div class="dose-name">' + esc(sh.name) + '</div><div class="dose-desc">' + desc + "</div></div>" +
+            '<span class="badge hold">⏸ On hold</span></div>' +
+            '<p class="muted small">On hold since ' + esc(fmtShort(sh.holdSince || todayKey())) + " — it won't come due again until you resume it." +
+            (sh.kind === "interval" ? " Its schedule restarts from the day you resume." : "") + "</p>" +
+            '<div class="dose-controls"><button class="btn quiet small-btn" data-resume-shot="' + sh.id + '" type="button">▶ Resume ' + esc(sh.name) + "</button></div></div>";
+        }
+
         /* One dot per shot for the week strip / calendar, in that shot's own
            color; weekly shots get a square dot so they read differently. */
         function dotHTML(sh, k, past) {
@@ -1899,6 +1930,7 @@
               var anyDose = state.doses.some(function (d) { return d.med === sh.id; });
               if (anyDose && !doseOn(sh.id, t)) return;
             }
+            if (sh.onHold) { html += holdCardHTML(sh); return; }
             html += doseCardHTML(sh, t);
           });
           $("todayDoses").innerHTML = html;
@@ -1908,6 +1940,7 @@
           var bf = "";
           var missedFirst = [];
           state.shots.forEach(function (sh) {
+            if (sh.onHold) return; /* held regimens raise no missed-shot nudges */
             var fd = firstDueShot(sh, sh.startDate || state.startDate);
             if (fd && fd < t && !doseOn(sh.id, fd)) missedFirst.push({ med: sh.id, name: sh.name, date: fd });
           });
@@ -1938,6 +1971,9 @@
           });
           document.querySelectorAll("[data-undo-dose]").forEach(function (b) {
             b.addEventListener("click", function () { removeDose(b.getAttribute("data-undo-dose")); });
+          });
+          document.querySelectorAll("[data-resume-shot]").forEach(function (b) {
+            b.addEventListener("click", function () { resumeShot(b.getAttribute("data-resume-shot")); });
           });
         }
 
@@ -4732,17 +4768,25 @@
               nextTxt = doneDose ? "Done — logged " + fmtShort(doneDose.date)
                 : sh.startDate ? (sh.startDate <= t ? "Planned " + fmtShort(sh.startDate) + " — not logged yet" : "Planned " + fmtShort(sh.startDate))
                 : "Not logged yet — log it whenever you get it";
+            } else if (sh.onHold) {
+              nextTxt = "On hold since " + fmtLong(sh.holdSince || t) + " — not due until you resume it";
             } else {
               var n = nextDueShot(sh, t);
               nextTxt = "Next due: " + (n ? (n === t ? "today" : fmtLong(n)) : "—");
             }
             var armed = removeArmId === sh.id;
+            var holdBtn = "";
+            if (sh.kind !== "once") {
+              holdBtn = sh.onHold
+                ? '<button class="icon-btn" data-shot-resume="' + sh.id + '" type="button">▶ Resume</button>'
+                : '<button class="icon-btn" data-shot-hold="' + sh.id + '" type="button">⏸ Hold</button>';
+            }
             return '<div class="shot-row"><div class="sr-top">' +
               '<span class="dot sr-dot" style="border-color:' + c + ';width:12px;height:12px"></span>' +
-              '<div style="flex:1;min-width:0"><div class="sr-name">' + esc(sh.name) + '</div>' +
+              '<div style="flex:1;min-width:0"><div class="sr-name">' + esc(sh.name) + (sh.onHold ? ' <span class="badge hold">⏸ On hold</span>' : "") + '</div>' +
               '<div class="muted small">' + meta + '</div>' +
               '<div class="muted small">' + esc(nextTxt) + '</div></div></div>' +
-              '<div class="med-actions">' +
+              '<div class="med-actions">' + holdBtn +
               '<button class="icon-btn" data-shot-edit="' + sh.id + '" type="button">Edit</button>' +
               '<button class="icon-btn" data-shot-del="' + sh.id + '" type="button" style="color:var(--danger)">' + (armed ? "Tap again to remove" : "Remove") + "</button>" +
               "</div></div>";
@@ -4758,6 +4802,43 @@
               removeShot(id);
             });
           });
+          box.querySelectorAll("[data-shot-hold]").forEach(function (b) {
+            b.addEventListener("click", function () { holdShot(b.getAttribute("data-shot-hold")); });
+          });
+          box.querySelectorAll("[data-shot-resume]").forEach(function (b) {
+            b.addEventListener("click", function () { resumeShot(b.getAttribute("data-shot-resume")); });
+          });
+        }
+        /* Put an ongoing regimen on hold (ran out, waiting on a refill…):
+           it stops coming due from today until resumed. Dose history is
+           untouched. Resuming an every-N-days shot re-anchors its start to
+           the resume day, so the cadence restarts cleanly with no pile-up
+           of missed days; a weekly shot just becomes due on its weekday
+           again. The held stretch is remembered in holdRanges so those
+           days stay not-due on the calendar and in the stats afterwards. */
+        function holdShot(id) {
+          var sh = shotById(id);
+          if (!sh || sh.kind === "once" || sh.onHold) return;
+          sh.onHold = true;
+          sh.holdSince = todayKey();
+          removeArmId = null;
+          toast(sh.name + " on hold ⏸ — it won't come due until you resume it.");
+          renderAll();
+        }
+        function resumeShot(id) {
+          var sh = shotById(id);
+          if (!sh || !sh.onHold) return;
+          var t = todayKey();
+          var since = sh.holdSince || t;
+          if (since < t) {
+            sh.holdRanges = sh.holdRanges || [];
+            sh.holdRanges.push({ from: since, to: addDays(t, -1) });
+          }
+          delete sh.onHold;
+          delete sh.holdSince;
+          if (sh.kind === "interval") sh.startDate = t;
+          toast(sh.name + " resumed ✓ — " + (sh.kind === "interval" ? "its schedule restarts from today." : "due again on its next scheduled day."));
+          renderAll();
         }
         function startEditShot(id) {
           var sh = shotById(id);
