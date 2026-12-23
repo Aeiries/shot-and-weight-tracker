@@ -3642,9 +3642,15 @@
         }
         function addMedicine(generic,brands){
           if(state.medicines.some(function(x){return x.generic.toLowerCase()===generic.toLowerCase();})){ toast(generic+" is already in your medicines."); return; }
+          /* A partial bottle scan (name unread, strength/directions
+             read) rides along: whatever the label gave up lands on
+             the medicine he picks here. */
+          var scanPartial=(medScanStage && medScanStage.partial) ? medScanStage : null;
           clearMedScan();
           var med={id:uid(),generic:generic,brands:brands||"",dosage:"",tablets:"1",freq:"Once daily",times:["08:00"],food:medFoodFor(generic),note:""};
-          state.medicines.push(med); medExpanded[med.id]=true; sectionOpen["medAdd"]=true; lastAction={type:"med-add",id:med.id}; if($("medSearch")) $("medSearch").value=""; medLive.query=""; medLive.results=[]; medLive.status=""; medLive.token++; if(medLive.timer){ clearTimeout(medLive.timer); medLive.timer=null; } toast(generic+" added ✓ — set strength, tablets & time in Your medicines",true); renderAll();
+          state.medicines.push(med);
+          if(scanPartial) applyMedScan(med, scanPartial);
+          medExpanded[med.id]=true; sectionOpen["medAdd"]=true; lastAction={type:"med-add",id:med.id}; if($("medSearch")) $("medSearch").value=""; medLive.query=""; medLive.results=[]; medLive.status=""; medLive.token++; if(medLive.timer){ clearTimeout(medLive.timer); medLive.timer=null; } toast(scanPartial ? generic+" added ✓ — the strength & directions from the bottle scan are filled in; give its card a quick check" : generic+" added ✓ — set strength, tablets & time in Your medicines",true); renderAll();
           // jump to list
           var el=document.getElementById("medList"); if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
         }
@@ -3694,19 +3700,152 @@
           reader.onerror=function(){ setMedScanStatus("Couldn't read that photo — try a different one."); };
           reader.readAsDataURL(file);
         }
-        function runMedScanOCR(canvas){
-          var src=canvas, maxDim=1600;
-          if(Math.max(canvas.width,canvas.height)>maxDim){
-            var sc=maxDim/Math.max(canvas.width,canvas.height);
-            var small=document.createElement("canvas");
-            small.width=Math.max(1,Math.round(canvas.width*sc)); small.height=Math.max(1,Math.round(canvas.height*sc));
-            var sctx=small.getContext("2d");
-            if(sctx){ sctx.drawImage(canvas,0,0,small.width,small.height); src=small; }
+        /* ---- Bottle-scan OCR: several looks at the photo ----
+           A curved pharmacy label is hard on a single read: edge
+           letters fall off, the barcode strip adds noise, and the
+           old one-shot read at 1600px with the default page mode
+           mangled real bottles (a clear SIMVASTATIN photo came back
+           as "…VASTATIN" plus symbol garbage and staged nothing).
+           So the bottle path now keeps more resolution, tidies the
+           image up first, and takes up to three looks — the full
+           photo, a contrast-enhanced copy, and a centre crop that
+           cuts away the barcode strip and the far edges, enlarged.
+           Each read is parsed and scored (a matched name counts
+           most, then strength, then directions, then how clean the
+           text is); the best parse wins, and the scan stops early
+           the moment a read is confidently complete. The engine is
+           the same shared on-device Tesseract the card reader uses,
+           just told the photo is a block of label text (PSM 6). */
+        function medScanCanvas(w,h){
+          var c=document.createElement("canvas");
+          c.width=Math.max(1,Math.round(w)); c.height=Math.max(1,Math.round(h));
+          return c;
+        }
+        function medScanScaleTo(src, maxDim, allowUp){
+          var w=src.width, h=src.height, m=Math.max(w,h);
+          if(!w||!h||!m) return src;
+          var sc=allowUp ? maxDim/m : Math.min(1, maxDim/m);
+          if(Math.abs(sc-1)<0.01) return src;
+          var c=medScanCanvas(w*sc, h*sc), x=c.getContext("2d");
+          if(!x) return src;
+          try{ x.imageSmoothingEnabled=true; x.imageSmoothingQuality="high"; }catch(e){}
+          x.drawImage(src,0,0,c.width,c.height);
+          return c;
+        }
+        function medScanEnhance(src){
+          /* Greyscale + contrast stretch: flattens the glare and
+             shading a curved bottle throws across the label so the
+             letters stand out evenly. */
+          var c=medScanCanvas(src.width, src.height), x=c.getContext("2d");
+          if(!x) return src;
+          x.drawImage(src,0,0);
+          var img=null;
+          try{ img=x.getImageData(0,0,c.width,c.height); }catch(e){ return c; }
+          var d=img.data, n=d.length/4;
+          var lo=255, hi=0, step=Math.max(1, Math.floor(n/200000)), i, p, lum;
+          for(i=0;i<n;i+=step){ p=i*4; lum=0.299*d[p]+0.587*d[p+1]+0.114*d[p+2]; if(lum<lo) lo=lum; if(lum>hi) hi=lum; }
+          if(hi-lo<30){ lo=0; hi=255; }
+          var range=hi-lo, j, q, v;
+          for(j=0;j<n;j++){ q=j*4; v=(0.299*d[q]+0.587*d[q+1]+0.114*d[q+2]-lo)*255/range; v=v<0?0:(v>255?255:v); d[q]=v; d[q+1]=v; d[q+2]=v; }
+          try{ x.putImageData(img,0,0); }catch(e){}
+          return c;
+        }
+        function medScanVariants(canvas){
+          var full=medScanScaleTo(canvas, 2000, false);
+          var list=[full, medScanEnhance(full)];
+          /* Centre crop: the label's text block, without the barcode
+             strip down the left or the photo's far edges, enlarged
+             so small print gets more pixels. */
+          var W=canvas.width, H=canvas.height;
+          var sx=Math.round(W*0.13), sy=Math.round(H*0.04), sw=Math.round(W*0.85), sh=Math.round(H*0.92);
+          if(sw>240 && sh>240){
+            var crop=medScanCanvas(sw, sh), cx=crop.getContext("2d");
+            if(cx){
+              cx.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
+              list.push(medScanEnhance(medScanScaleTo(crop, 2200, true)));
+            }
           }
-          var work=loadTesseract().then(function(T){ return T.recognize(src,"eng"); });
-          var timeout=new Promise(function(resolve,reject){ setTimeout(function(){ reject(new Error("ocr timeout")); }, 90000); });
-          Promise.race([work,timeout]).then(function(res){
-            stageMedScan((res&&res.data&&res.data.text)||"");
+          return list;
+        }
+        function medScanOcrEngine(T){
+          /* One worker for the whole scan, set to "uniform block of
+             text" (PSM 6) — the right shape for a label. Any failure
+             (or an engine without workers) falls back to the plain
+             one-shot recognize the card reader uses. */
+          var plain={ recognize:function(img){ return T.recognize(img,"eng"); }, close:function(){} };
+          if(!T || typeof T.createWorker!=="function") return Promise.resolve(plain);
+          return T.createWorker("eng").then(function(worker){
+            var ready=Promise.resolve();
+            try{ ready=Promise.resolve(worker.setParameters({ tessedit_pageseg_mode:"6" })); }catch(e){}
+            return ready.then(function(){
+              return { recognize:function(img){ return worker.recognize(img); },
+                       close:function(){ try{ if(worker.terminate) worker.terminate(); }catch(e){} } };
+            });
+          }).catch(function(){ return plain; });
+        }
+        function medScanCleanRatio(text){
+          var s=String(text||""); if(!s.trim()) return 0;
+          var clean=0, total=0, i, ch;
+          for(i=0;i<s.length;i++){ ch=s.charAt(i); if(/\s/.test(ch)) continue; total++; if(/[A-Za-z0-9]/.test(ch)) clean++; }
+          return total ? clean/total : 0;
+        }
+        function medScanScore(p, text){
+          var s=0;
+          if(p){
+            if(p.name && p.fromDb) s+= p.fuzzy ? 85 : 100;
+            else if(p.candidates && p.candidates.length) s+=60;
+            else if(p.name) s+=40;
+            if(p.strength) s+=25;
+            if(p.freq) s+=20;
+            if(p.tablets) s+=10;
+          }
+          return s+Math.round(medScanCleanRatio(text)*10);
+        }
+        function medScanConfident(p){
+          return !!(p && p.name && p.fromDb && p.strength && p.freq);
+        }
+        function runMedScanOCR(canvas){
+          var variants;
+          try{ variants=medScanVariants(canvas); }catch(e){ variants=[canvas]; }
+          if(!variants.length) variants=[canvas];
+          loadTesseract().then(function(T){ return medScanOcrEngine(T); }).then(function(engine){
+            var best=null, idx=0, strengthsSeen={};
+            function finish(){
+              try{ engine.close(); }catch(e){}
+              if(best){
+                /* Strengths vote: if two looks at the photo agreed
+                   on a strength, it outranks a lone differing read
+                   (one enhanced pass turned a clear "20" into "50"). */
+                var topStr=null, topN=0;
+                for(var k in strengthsSeen){ if(strengthsSeen[k]>topN){ topN=strengthsSeen[k]; topStr=k; } }
+                if(topStr && topN>=2 && best.parsed.strength!==topStr) best.parsed.strength=topStr;
+                stageMedScanParsed(best.parsed, best.raw);
+              }
+              else {
+                medScanStage=null; medScanRaw=""; renderMedScanResult();
+                setMedScanStatus("Couldn't read that photo — try again in good light, or add the medicine with the search below.");
+              }
+            }
+            function next(){
+              if(idx>=variants.length){ finish(); return; }
+              var v=variants[idx]; idx++;
+              if(idx>1) setMedScanStatus("That read was fuzzy — trying a closer look ("+idx+" of "+variants.length+")…");
+              var timed=new Promise(function(resolve,reject){ setTimeout(function(){ reject(new Error("ocr timeout")); }, 75000); });
+              Promise.race([engine.recognize(v), timed]).then(function(res){
+                var text=(res&&res.data&&res.data.text)||"";
+                var parsed=parseMedLabel(text);
+                var score=medScanScore(parsed, text);
+                if(parsed.strength) strengthsSeen[parsed.strength]=(strengthsSeen[parsed.strength]||0)+1;
+                if(!best || score>best.score) best={ score:score, parsed:parsed, raw:text };
+                /* Stop early on a confident read — unless another
+                   look disagreed about the strength, in which case
+                   the remaining look gets the deciding vote. */
+                var strengthAgrees=Object.keys(strengthsSeen).length<=1;
+                if(medScanConfident(parsed) && strengthAgrees){ finish(); return; }
+                next();
+              }).catch(function(){ next(); });
+            }
+            next();
           }).catch(function(){
             medScanStage=null; medScanRaw=""; renderMedScanResult();
             setMedScanStatus("Couldn't read that photo — try again in good light, or add the medicine with the search below.");
@@ -3723,9 +3862,13 @@
         var MED_SALT_WORDS=["HCL","HYDROCHLORIDE","SODIUM","POTASSIUM","SULFATE","PHOSPHATE","MALEATE","MESYLATE","FUMARATE","TARTRATE","SUCCINATE","BESYLATE","HYDROBROMIDE"];
         var MED_FORM_WORDS=["TABLETS","TABLET","TABS","TAB","CAPSULES","CAPSULE","CAPS","CAP","ORAL","FILM","COATED","CHEWABLE","DELAYED","EXTENDED","RELEASE"];
         function medScanStrengthIn(text){
-          var m=String(text||"").toUpperCase().match(/(\d+(?:\.\d+)?)\s*(MG|MCG|UG|G|ML|UNITS?)\s*(?:\/\s*(ML|G))?/);
+          var up=String(text||"").toUpperCase();
+          var m=up.match(/(\d+(?:\.\d+)?)\s*(MG|MCG|UG|G|ML|UNITS?)\s*(?:\/\s*(ML|G))?/);
           if(!m) return "";
           var unit=m[2]==="UG"?"mcg":m[2].toLowerCase();
+          /* A bare "G" on a tablet/capsule label is a mangled "MG"
+             (the M fell off) — a 20-gram tablet doesn't exist. */
+          if(unit==="g" && !m[3] && /\b(?:TABLETS?|CAPSULES?|CAPS?)\b/.test(up)) unit="mg";
           if(unit==="unit") unit="units";
           var s=m[1]+" "+unit;
           if(m[3]) s+="/"+m[3].toLowerCase();
@@ -3734,8 +3877,80 @@
         function medScanTitle(s){
           return String(s||"").toLowerCase().replace(/(^|[\s\-\/])([a-z])/g,function(a,p,c){ return p+c.toUpperCase(); });
         }
+        /* Fuzzy name matching for real-world reads. Curved labels
+           eat leading letters ("SIMVASTATIN" comes back "VASTATIN")
+           and the reader swaps look-alike characters, so names are
+           compared in a confusion-folded space (0→O, 1→I, 5→S,
+           8→B, RN→M), by suffix and by edit distance. A fit that
+           lands on exactly one medicine is used; a fit that lands
+           on several is NEVER guessed — it comes back as candidates
+           for the user to tap. */
+        var MED_FUZZY_STOP={ NATURE:1, MADE:1, VITAMIN:1 };
+        function medNormName(s){
+          return String(s||"").toUpperCase().replace(/[^A-Z0-9]+/g," ").replace(/\s+/g," ").trim();
+        }
+        function medConfuse(s){
+          return String(s||"").replace(/0/g,"O").replace(/1/g,"I").replace(/5/g,"S").replace(/8/g,"B").replace(/RN/g,"M");
+        }
+        function medEditDist(a,b){
+          if(a===b) return 0;
+          if(Math.abs(a.length-b.length)>3) return 99;
+          var prev=[], cur=[], i, j, tmp, rowMin, cost;
+          for(j=0;j<=b.length;j++) prev[j]=j;
+          for(i=1;i<=a.length;i++){
+            cur[0]=i; rowMin=cur[0];
+            for(j=1;j<=b.length;j++){
+              cost=a.charAt(i-1)===b.charAt(j-1)?0:1;
+              cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost);
+              if(cur[j]<rowMin) rowMin=cur[j];
+            }
+            if(rowMin>3) return 99;
+            tmp=prev; prev=cur; cur=tmp;
+          }
+          return prev[b.length];
+        }
+        function medFuzzyMatch(flat){
+          var words=medNormName(flat).split(" ").filter(function(w){ return w.length>=5; });
+          if(!words.length) return null;
+          var hits={}; /* entry index -> {pri, word} — pri 3: folded-exact word, 2: suffix, 1: edit distance */
+          MED_DB.forEach(function(entry, ei){
+            var nameWords=[];
+            function collect(nm){
+              medNormName(String(nm||"").replace(/\s*\([^)]*\)/g," ")).split(" ").forEach(function(w){
+                if(w.length>=5 && !MED_FUZZY_STOP[w] && MED_SALT_WORDS.indexOf(w)===-1 && MED_FORM_WORDS.indexOf(w)===-1) nameWords.push(w);
+              });
+            }
+            collect(entry.g);
+            entry.b.forEach(collect);
+            if(!nameWords.length) return;
+            words.forEach(function(ow){
+              var oc=medConfuse(ow);
+              nameWords.forEach(function(nw){
+                var nc=medConfuse(nw), pri=0;
+                if(oc===nc) pri=3;
+                else if(nc.length>=6 && oc.length>=5 && oc.length<nc.length && nc.slice(nc.length-oc.length)===oc && (nc.length-oc.length)<=5) pri=2;
+                else if(oc.length>=6 && nc.length>=5 && nc.length<oc.length && oc.slice(oc.length-nc.length)===nc && (oc.length-nc.length)<=4) pri=2;
+                else if(nc.charAt(0)===oc.charAt(0)){
+                  var d=medEditDist(oc, nc), lim=nc.length>=8?2:1;
+                  if(d>=1 && d<=lim) pri=1;
+                }
+                if(pri && (!hits[ei] || pri>hits[ei].pri)) hits[ei]={ pri:pri, word:ow };
+              });
+            });
+          });
+          var idx=Object.keys(hits);
+          if(!idx.length) return null;
+          var topPri=0;
+          idx.forEach(function(k){ if(hits[k].pri>topPri) topPri=hits[k].pri; });
+          var top=idx.filter(function(k){ return hits[k].pri===topPri; });
+          if(top.length===1 && (idx.length===1 || topPri===3)){
+            return { entry:MED_DB[+top[0]], word:hits[top[0]].word };
+          }
+          var ordered=idx.slice().sort(function(a,b){ return (hits[b].pri-hits[a].pri) || ((+a)-(+b)); });
+          return { candidates:ordered.map(function(k){ return MED_DB[+k]; }), word:hits[ordered[0]].word };
+        }
         function parseMedLabel(rawText){
-          var out={name:"",generic:"",brands:"",fromDb:false,strength:"",tablets:null,freq:null,times:null,asDirected:false};
+          var out={name:"",generic:"",brands:"",fromDb:false,fuzzy:false,candidates:[],strength:"",tablets:null,freq:null,times:null,asDirected:false};
           var text=String(rawText||"");
           if(!text.trim()) return out;
           var lines=text.split(/\n+/).map(function(l){ return l.replace(/\s+/g," ").trim(); }).filter(Boolean);
@@ -3763,11 +3978,28 @@
               if(uLines[i].indexOf(gUp)>-1 || best.entry.b.some(function(b){ return uLines[i].indexOf(b.toUpperCase())>-1; })){ nameLine=i; break; }
             }
           }
+          /* 1b) Fuzzy name, when the exact pass found nothing */
+          if(!best){
+            var fz=medFuzzyMatch(flat);
+            if(fz && fz.entry){
+              best={ entry:fz.entry };
+              out.fromDb=true; out.fuzzy=true;
+              out.generic=fz.entry.g; out.brands=fz.entry.b.join(", "); out.name=fz.entry.g;
+            } else if(fz && fz.candidates){
+              out.candidates=fz.candidates.map(function(e){ return { generic:e.g, brands:e.b.join(", ") }; });
+            }
+            if(fz && fz.word){
+              var fw=" "+fz.word+" ";
+              for(var fi=0; fi<uLines.length; fi++){
+                if((" "+medNormName(uLines[fi])+" ").indexOf(fw)>-1){ nameLine=fi; break; }
+              }
+            }
+          }
           /* 2) Strength: the name's own line first, then anywhere */
           if(nameLine>-1) out.strength=medScanStrengthIn(lines[nameLine]);
           if(!out.strength) out.strength=medScanStrengthIn(text);
           /* 3) Fallback name: a line carrying a strength, minus salt and form words */
-          if(!best){
+          if(!best && !out.candidates.length){
             for(var j=0;j<lines.length;j++){
               var ul=uLines[j];
               if(/^(QTY|RX|NDC|REFILL|EXP|LOT|MFG|DIN)\b/.test(ul)) continue;
@@ -3790,13 +4022,19 @@
           else {
             var qm=sig.match(/\b(?:TAKE|USE)\s+(ONE|TWO|THREE|FOUR|FIVE|\d+(?:\.\d+)?)\s*(?:\(\d+\))?\s*(?:TABLETS?|CAPSULES?|PILLS?|TABS?|CAPS?\b)/);
             if(qm) out.tablets=WORD_NUM[qm[1]]||qm[1];
+            if(!out.tablets){
+              /* Salvage: "TAKE" itself got mangled away, but
+                 "1 tablet by mou…" still gives the dose away. */
+              var bm=flat.match(/\b(ONE|TWO|THREE|FOUR|FIVE|\d+(?:\.\d+)?)\s*(?:TABLETS?|CAPSULES?|PILLS?)\s+BY\s+MOU/);
+              if(bm) out.tablets=WORD_NUM[bm[1]]||bm[1];
+            }
           }
           if(/\bAS\s+NEEDED\b|\bPRN\b/.test(flat)) out.freq="As needed";
           else if(/\bEVERY\s+OTHER\s+DAY\b/.test(flat)) out.freq="Every other day";
           else if(/\bONCE\s+(?:A\s+)?WEEK(?:LY)?\b/.test(flat)) out.freq="Once weekly";
           else if(/\bTHREE\s+TIMES\s+(?:A\s+)?DAY\b|\bTID\b/.test(flat)) out.freq="Three times daily";
           else if(/\bTWICE\s+(?:A\s+)?DAY\b|\bTWICE\s+DAILY\b|\bBID\b|\bTWO\s+TIMES\s+(?:A\s+)?DAY\b|\b2\s+TIMES\s+(?:A\s+)?DAY\b/.test(flat)) out.freq="Twice daily";
-          else if(/\bONCE\s+(?:A\s+)?DAY\b|\bONCE\s+DAILY\b|\bEVERY\s+DAY\b|\bEVERY\s+MORNING\b|\bEVERY\s+EVENING\b|\bEVERY\s+NIGHT\b|\bAT\s+BEDTIME\b|\bDAILY\b|\bQHS\b|\bQD\b/.test(flat)) out.freq="Once daily";
+          else if(/\bONCE\s+(?:A\s+)?DAY\b|\bONCE\s+DAILY\b|\bEVERY\s+DAY\b|\bVERY\s+DAY\b|\bEVERY\s+MORNING\b|\bEVERY\s+EVENING\b|\bEVERY\s+NIGHT\b|\bAT\s+BEDTIME\b|\bDAILY\b|\bQHS\b|\bQD\b/.test(flat)) out.freq="Once daily";
           var morning=/\bMORNING\b|\bQAM\b/.test(flat), bed=/\bBEDTIME\b|\bQHS\b|\bAT\s+NIGHT\b|\bEVERY\s+NIGHT\b/.test(flat);
           if(out.freq==="Once daily"){ if(bed&&!morning) out.times=["21:00"]; else if(morning) out.times=["08:00"]; }
           else if(out.freq==="Twice daily"&&morning&&bed) out.times=["08:00","21:00"];
@@ -3816,9 +4054,37 @@
           if(st.freq || st.times) med.times=medScanEffectiveTimes(med.freq, st.times);
         }
         function stageMedScan(rawText){
+          stageMedScanParsed(parseMedLabel(rawText), rawText);
+        }
+        function stageMedScanParsed(parsed, rawText){
           medScanRaw=rawText||"";
-          var parsed=parseMedLabel(rawText);
+          /* Fuzzy name that fits several medicines: never guess —
+             stage the strength and directions and let him tap his. */
+          if(parsed.candidates && parsed.candidates.length){
+            var cnotes=[];
+            if(!parsed.strength) cnotes.push("Couldn't read the strength off the label — you can set it on the medicine's card after adding.");
+            if(parsed.asDirected) cnotes.push("The label says “take as directed”, so the schedule below is the usual default — set the real one on the card if it differs.");
+            else if(!parsed.freq) cnotes.push("Couldn't read the directions — the schedule below is the usual default (once daily at 8:00 AM). Check it against the bottle.");
+            else if(!parsed.tablets) cnotes.push("Couldn't tell how many tablets per dose — set to 1; change it on the card if the label says otherwise.");
+            medScanStage={ candidates:parsed.candidates, strength:parsed.strength||"",
+              tablets:parsed.tablets||"1", tabletsParsed:!!parsed.tablets,
+              freq:parsed.freq||"Once daily", freqParsed:!!parsed.freq, times:parsed.times, notes:cnotes };
+            setMedScanStatus("Vita read the bottle, but the name came out fuzzy — tap yours below.");
+            renderMedScanResult();
+            return;
+          }
           if(!parsed.name){
+            /* Salvage: no name at all, but the strength and/or
+               directions came through — keep them. When he picks
+               the medicine from the search, they land on it. */
+            if(parsed.strength || parsed.tablets || parsed.freq){
+              medScanStage={ partial:true, strength:parsed.strength||"",
+                tablets:parsed.tablets||null, tabletsParsed:!!parsed.tablets,
+                freq:parsed.freq||null, freqParsed:!!parsed.freq, times:parsed.times, notes:[] };
+              setMedScanStatus("Vita read part of the label — the name didn't come through, but what it got is kept below.");
+              renderMedScanResult();
+              return;
+            }
             medScanStage=null; renderMedScanResult();
             setMedScanStatus(medScanRaw.trim()
               ? "Vita read the photo but couldn't spot a medicine name on it — the text it read is below, or add the medicine with the search."
@@ -3826,6 +4092,7 @@
             return;
           }
           var notes=[];
+          if(parsed.fuzzy) notes.push("The name was a little fuzzy in the photo — this is Vita's best match. Check it against the bottle.");
           if(!parsed.fromDb) notes.push("Vita couldn't match this name to its built-in list — check the spelling against the bottle. The search below is looking it up in the full database too.");
           if(!parsed.strength) notes.push("Couldn't read the strength — you can pick it on the medicine's card after adding.");
           if(parsed.asDirected) notes.push("The label says “take as directed”, so the schedule below is the usual default — set the real one on the card if it differs.");
@@ -3847,8 +4114,46 @@
           var st=medScanStage;
           if(!st){
             if(medScanRaw && medScanRaw.trim()){
-              box.innerHTML='<div class="med-scan-confirm"><p class="small" style="margin:0">Here\u2019s the text Vita read:</p><pre class="med-scan-raw">'+esc(medScanRaw)+'</pre></div>';
+              box.innerHTML='<div class="med-scan-confirm"><p class="small" style="margin:0 0 6px">Photo tip: hold the bottle so the label faces the camera square-on, fills the frame, and sits in steady light — then scan again.</p><p class="small" style="margin:0">Here\u2019s the text Vita read:</p><pre class="med-scan-raw">'+esc(medScanRaw)+'</pre></div>';
             } else box.innerHTML="";
+            return;
+          }
+          if(st.candidates){
+            var ctimes=medScanEffectiveTimes(st.freq, st.times);
+            var csched=st.freq==="As needed" ? "As needed" : esc(st.freq)+(ctimes.length?" · "+ctimes.map(function(t){ return esc(fmtTime12(t)); }).join(", "):"");
+            var ch='<div class="med-scan-confirm"><p><strong>The name was fuzzy — it looks like one of these. Tap yours:</strong></p><ul>'
+              +'<li>Strength: <strong>'+(st.strength?esc(st.strength):'not read')+'</strong></li>'
+              +'<li>Per dose: <strong>'+esc(tabletLabel(st.tablets))+'</strong></li>'
+              +'<li>How often: <strong>'+csched+'</strong></li></ul>';
+            st.candidates.forEach(function(c, i){
+              ch+='<div class="form-row" style="margin-top:6px"><button class="btn" type="button" data-scan-cand="'+i+'" style="flex:1">'+esc(c.generic)+(c.brands?' ('+esc(c.brands)+')':'')+'</button></div>';
+            });
+            if(st.notes.length) ch+='<p class="small muted" style="margin-top:8px">'+st.notes.map(function(n){ return esc(n); }).join(" ")+'</p>';
+            ch+='<div class="form-row" style="margin-top:8px"><button class="btn quiet" type="button" data-scan-clear style="flex:1">None of these — clear</button></div>';
+            ch+='<button class="icon-btn" type="button" data-scan-raw style="margin-top:8px">See the text Vita read</button><pre class="med-scan-raw" data-scan-rawtext hidden>'+esc(medScanRaw)+'</pre></div>';
+            box.innerHTML=ch;
+            box.querySelectorAll("[data-scan-cand]").forEach(function(b){ b.addEventListener("click", function(){ pickMedScanCandidate(+b.getAttribute("data-scan-cand")); }); });
+            var cclr=box.querySelector("[data-scan-clear]"); if(cclr) cclr.addEventListener("click", function(){ clearMedScan(); toast("Bottle scan cleared — nothing was changed."); });
+            var crawB=box.querySelector("[data-scan-raw]"), crawPre=box.querySelector("[data-scan-rawtext]");
+            if(crawB&&crawPre) crawB.addEventListener("click", function(){ crawPre.hidden=!crawPre.hidden; });
+            return;
+          }
+          if(st.partial){
+            var prows=[];
+            if(st.strength) prows.push('<li>Strength: <strong>'+esc(st.strength)+'</strong></li>');
+            if(st.tabletsParsed) prows.push('<li>Per dose: <strong>'+esc(tabletLabel(st.tablets))+'</strong></li>');
+            if(st.freqParsed){
+              var ptimes=medScanEffectiveTimes(st.freq, st.times);
+              prows.push('<li>How often: <strong>'+esc(st.freq)+(st.freq!=="As needed"&&ptimes.length?" · "+ptimes.map(function(t){ return esc(fmtTime12(t)); }).join(", "):"")+'</strong></li>');
+            }
+            var ph='<div class="med-scan-confirm"><p><strong>Vita got part of the label:</strong></p><ul>'+prows.join("")+'</ul>'
+              +'<p class="small">The name didn\u2019t come through. Pick the medicine from the search below (or add it yourself) and Vita will fill these in on it.</p>'
+              +'<div class="form-row"><button class="btn quiet" type="button" data-scan-clear style="flex:1">Clear</button></div>'
+              +'<button class="icon-btn" type="button" data-scan-raw style="margin-top:8px">See the text Vita read</button><pre class="med-scan-raw" data-scan-rawtext hidden>'+esc(medScanRaw)+'</pre></div>';
+            box.innerHTML=ph;
+            var pclr=box.querySelector("[data-scan-clear]"); if(pclr) pclr.addEventListener("click", function(){ clearMedScan(); toast("Bottle scan cleared — nothing was changed."); });
+            var prawB=box.querySelector("[data-scan-raw]"), prawPre=box.querySelector("[data-scan-rawtext]");
+            if(prawB&&prawPre) prawB.addEventListener("click", function(){ prawPre.hidden=!prawPre.hidden; });
             return;
           }
           var times=medScanEffectiveTimes(st.freq, st.times);
@@ -3873,6 +4178,21 @@
           var clrB=box.querySelector("[data-scan-clear]"); if(clrB) clrB.addEventListener("click", function(){ clearMedScan(); toast("Bottle scan cleared — nothing was changed."); });
           var rawB=box.querySelector("[data-scan-raw]"), rawPre=box.querySelector("[data-scan-rawtext]");
           if(rawB&&rawPre) rawB.addEventListener("click", function(){ rawPre.hidden=!rawPre.hidden; });
+        }
+        function pickMedScanCandidate(i){
+          var st=medScanStage;
+          if(!st || !st.candidates || !st.candidates[i]) return;
+          var c=st.candidates[i];
+          medScanStage={ generic:c.generic, brands:c.brands, strength:st.strength,
+            tablets:st.tablets, tabletsParsed:st.tabletsParsed,
+            freq:st.freq, freqParsed:st.freqParsed, times:st.times,
+            notes:["You picked "+c.generic+" from the look-alikes — the strength and directions came off the label."].concat(st.notes||[]),
+            duplicate: state.medicines.some(function(x){ return x.generic.toLowerCase()===c.generic.toLowerCase(); }) };
+          /* Same as a clean read from here: name into the search too. */
+          if($("medSearch")) $("medSearch").value=c.generic;
+          medLive.query=""; renderMedSearch(); scheduleMedLiveSearch();
+          setMedScanStatus("Read the bottle ✓ — check what Vita found, then tap Add.");
+          renderMedScanResult();
         }
         function confirmMedScanAdd(){
           var st=medScanStage; if(!st) return;
