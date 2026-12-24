@@ -451,6 +451,11 @@
       html[data-theme="dark"] .wallet-band{color:#0a1c33}
       .wallet-name{font-family:"Sora",sans-serif;font-weight:800;font-size:1.05rem;line-height:1.25}
       .wallet-type{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.85;margin-top:2px}
+      .wallet-band{display:flex;align-items:center;gap:10px}
+      .wallet-head-text{flex:1;min-width:0}
+      .wallet-thumb{width:54px;height:36px;object-fit:cover;border-radius:6px;border:1px solid rgba(255,255,255,.5);flex:0 0 auto;display:block}
+      .wallet-toggle{flex:0 0 auto;min-width:40px;color:inherit;background:rgba(127,127,127,.28);border-color:transparent}
+      .wallet-photo-label{font-size:.74rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2);margin-bottom:5px}
       .wallet-body{padding:6px 16px 14px}
       .wallet-row{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--line)}
       .wallet-row:first-child{border-top:0}
@@ -1241,7 +1246,7 @@
             <div class="field" style="margin-top:10px"><label for="cCardFields">Card details — one per line, as “Label: Value”</label><textarea id="cCardFields" rows="5" placeholder="Member ID: 123456789&#10;Social Security: 123456789&#10;Birthday: 11301983&#10;Rx BIN: 123456&#10;Rx Group: EXAMPLE" maxlength="2000"></textarea><p class="muted tiny" style="margin-top:4px">For a Social Security number or a birthday, just type the numbers — the dashes (123-45-6789) and slashes (11/30/1983) are added for you as you type.</p></div>
             <div class="field" style="margin-top:10px"><label for="cCardNotes">Notes (optional)</label><textarea id="cCardNotes" rows="3" placeholder="Anything worth remembering about this card — when to use which group, who to call…" maxlength="1500"></textarea></div>
 
-            <h3 style="margin-top:16px">Photo of the card</h3>
+            <h3 style="margin-top:16px">Front of the card</h3>
             <p class="muted small">Snap the physical card, scan it with the camera guide, or pick a screenshot or photo you already have. You'll crop to just the card, and Vita will try to read the details into the list above — the reading happens on this phone, the photo is never sent anywhere. Always check the details over before saving.</p>
             <div class="form-row">
               <label class="btn" for="cardPhotoCamera" style="cursor:pointer">Take a photo</label>
@@ -1254,6 +1259,18 @@
             <div class="card-photo-preview" id="cardPhotoPreviewWrap" hidden><img id="cardPhotoPreview" alt="Photo attached to this card" /></div>
             <p class="muted small" id="cardOcrStatus" role="status" style="margin-top:8px" hidden></p>
             <details id="cardOcrRawWrap" hidden style="margin-top:6px"><summary class="muted small" style="cursor:pointer">See the text Vita read</summary><pre id="cardOcrRaw" class="small" style="white-space:pre-wrap;word-break:break-word;margin-top:6px"></pre></details>
+
+            <h3 style="margin-top:18px">Back of the card (optional)</h3>
+            <p class="muted small">If the back has phone numbers or fine print you want to keep, snap it too — same crop and scan tools as the front. The back is kept as a picture only; Vita doesn't read details off it.</p>
+            <div class="form-row">
+              <label class="btn" for="cardPhotoBackCamera" style="cursor:pointer">Take a photo</label>
+              <input id="cardPhotoBackCamera" type="file" accept="image/*" capture="environment" hidden />
+              <label class="btn quiet" for="cardPhotoBackFile" style="cursor:pointer">Choose a photo</label>
+              <input id="cardPhotoBackFile" type="file" accept="image/*" hidden />
+              <button class="btn quiet" type="button" id="cardScanBackBtn">Scan card</button>
+              <button class="btn danger-quiet" type="button" id="cardPhotoBackRemove" hidden>Remove photo</button>
+            </div>
+            <div class="card-photo-preview" id="cardPhotoBackPreviewWrap" hidden><img id="cardPhotoBackPreview" alt="Photo of the back of this card" /></div>
 
             <div class="form-row" style="margin-top:14px">
               <button class="btn" type="submit" id="cCardSubmit" style="flex:1">Save card</button>
@@ -2558,6 +2575,9 @@
         /* ---------------- Insurance & cards ---------------- */
         var editingCardId = null;
         var pendingCardImage = "";
+        var pendingCardImageBack = "";   /* back-of-card photo staged in the form (the front is pendingCardImage) */
+        var cardPhotoTarget = "front";   /* which photo slot the camera / crop / scan flow is feeding right now */
+        var cardExpanded = {};           /* UI-only: which saved cards are expanded (never saved in state/backups) */
         /* Auto-formatting for typed card details: a Social Security number
            gets its dashes (123-45-6789) and a birthday / date of birth gets
            its slashes (11/30/1983) as the numbers are typed — the user only
@@ -2589,6 +2609,39 @@
           if(isDOBLabel(label)) return formatDateValue(raw);
           return raw;
         }
+        function isPhoneLabel(label){
+          var l=String(label||"").toLowerCase();
+          return l.indexOf("phone")>=0 || l.indexOf("telephone")>=0 || l.indexOf("help desk")>=0 || l.indexOf("helpdesk")>=0;
+        }
+        /* Phone numbers read best with their dashes: 8009999999 becomes
+           800-999-9999, and an 11-digit number starting with 1 becomes
+           1-800-999-9999. Anything that isn't plainly a US number like
+           that — a short number, a "+" international number, a number
+           with letters in it — is left exactly as typed. An extension
+           ("ext. 123", "x42") is kept, with the main number dashed. */
+        function formatPhoneValue(v){
+          var raw=String(v||"");
+          var s=raw.trim();
+          if(!s) return raw;
+          if(s.charAt(0)==="+") return raw;
+          var ext="";
+          var m=s.match(/^(.*?)[\s,;]*(?:ext\.?|extension|x)\s*(\d+)\s*$/i);
+          if(m && m[1] && m[1].trim()){ s=m[1].trim(); ext=" ext. "+m[2]; }
+          if(/[A-Za-z]/.test(s)) return raw;
+          var d=s.replace(/\D/g,"");
+          var out=null;
+          if(d.length===11 && d.charAt(0)==="1") out="1-"+d.slice(1,4)+"-"+d.slice(4,7)+"-"+d.slice(7);
+          else if(d.length===10) out=d.slice(0,3)+"-"+d.slice(3,6)+"-"+d.slice(6);
+          if(!out) return raw;
+          return out+ext;
+        }
+        /* What a detail line SHOWS: a phone-labelled line gets the dashed
+           phone treatment on top of the SSN/birthday formatting. Display
+           only — the details box keeps the text exactly as it was typed. */
+        function formatCardFieldDisplay(label, value){
+          if(isPhoneLabel(label)) return formatPhoneValue(value);
+          return formatCardFieldValue(label, value);
+        }
         function formatCardFieldsText(text){
           return String(text||"").split("\n").map(function(line){
             var i=line.indexOf(":");
@@ -2615,13 +2668,17 @@
         }
         function walletCardHTML(c){
           var rows=(c.fields||[]).map(function(f){
-            return '<div class="wallet-row"><span class="wl">'+esc(f.label)+'</span><span class="wv">'+esc(f.value?formatCardFieldValue(f.label, f.value):"—")+'</span></div>';
+            return '<div class="wallet-row"><span class="wl">'+esc(f.label)+'</span><span class="wv">'+esc(f.value?formatCardFieldDisplay(f.label, f.value):"—")+'</span></div>';
           }).join("");
-          var phoneRow=c.phone?'<div class="wallet-row"><span class="wl">Phone</span><span class="wv"><a href="tel:'+esc(c.phone.replace(/[^0-9+]/g,""))+'">'+esc(c.phone)+'</a></span></div>':"";
-          var photo=c.image?'<div class="wallet-photo"><img src="'+c.image+'" alt="Photo of '+esc(c.name)+'" data-card-photo="'+c.id+'" /></div>':"";
+          var phoneRow=c.phone?'<div class="wallet-row"><span class="wl">Phone</span><span class="wv"><a href="tel:'+esc(String(c.phone).replace(/[^0-9+]/g,""))+'">'+esc(formatPhoneValue(c.phone))+'</a></span></div>':"";
+          var photoFront=c.image?'<div class="wallet-photo"><div class="wallet-photo-label">Front of card</div><img src="'+c.image+'" alt="Photo of the front of '+esc(c.name)+'" data-card-photo="'+c.id+'" /></div>':"";
+          var photoBack=c.photoBack?'<div class="wallet-photo"><div class="wallet-photo-label">Back of card</div><img src="'+c.photoBack+'" alt="Photo of the back of '+esc(c.name)+'" data-card-photo="'+c.id+'" /></div>':"";
           var notes=c.notes?'<div class="wallet-notes">'+esc(c.notes)+'</div>':"";
-          return '<article class="wallet-card"><div class="wallet-band"><div><div class="wallet-name">'+esc(c.name)+'</div>'+(c.type?'<div class="wallet-type">'+esc(c.type)+'</div>':"")+'</div></div>'
-            +'<div class="wallet-body">'+rows+phoneRow+notes+photo
+          var open=!!cardExpanded[c.id];
+          var thumb=c.image?'<img class="wallet-thumb" src="'+c.image+'" alt="" aria-hidden="true" />':"";
+          return '<article class="wallet-card"><div class="wallet-band"><div class="wallet-head-text"><div class="wallet-name">'+esc(c.name)+'</div>'+(c.type?'<div class="wallet-type">'+esc(c.type)+'</div>':"")+'</div>'+thumb
+            +'<button class="icon-btn wallet-toggle" data-card-toggle="'+c.id+'" type="button" aria-expanded="'+(open?"true":"false")+'" aria-label="'+(open?"Hide":"Show")+' details for '+esc(c.name)+'">'+(open?"▲":"▼")+'</button></div>'
+            +'<div class="wallet-body"'+(open?"":" hidden")+'>'+rows+phoneRow+notes+photoFront+photoBack
             +'<div class="med-actions" style="margin-top:14px"><button class="icon-btn" data-card-copy="'+c.id+'" type="button">Copy details</button><button class="icon-btn" data-card-edit="'+c.id+'" type="button">Edit</button><button class="icon-btn" data-card-del="'+c.id+'" type="button" style="color:var(--danger)">Delete</button></div></div></article>';
         }
         function renderCards(){
@@ -2636,6 +2693,7 @@
               var id=b.getAttribute("data-card-del");
               var idx=state.cards.findIndex(function(x){return x.id===id;}); if(idx<0) return;
               var removed=state.cards.splice(idx,1)[0];
+              delete cardExpanded[id];
               if(editingCardId===id) resetCardForm();
               lastAction={type:"card-remove",item:removed};
               toast("Card deleted.",true); renderAll();
@@ -2646,6 +2704,9 @@
           });
           list.querySelectorAll("[data-card-copy]").forEach(function(b){
             b.addEventListener("click",function(){ copyCardDetails(b.getAttribute("data-card-copy")); });
+          });
+          list.querySelectorAll("[data-card-toggle]").forEach(function(b){
+            b.addEventListener("click",function(){ var id=b.getAttribute("data-card-toggle"); cardExpanded[id]=!cardExpanded[id]; renderCards(); });
           });
           list.querySelectorAll("[data-card-photo]").forEach(function(img){
             img.addEventListener("click",function(){
@@ -2659,8 +2720,8 @@
         function copyCardDetails(id){
           var c=(state.cards||[]).find(function(x){return x.id===id;}); if(!c) return;
           var lines=[c.name];
-          (c.fields||[]).forEach(function(f){ lines.push(f.label+": "+(f.value?formatCardFieldValue(f.label, f.value):"")); });
-          if(c.phone) lines.push("Phone: "+c.phone);
+          (c.fields||[]).forEach(function(f){ lines.push(f.label+": "+(f.value?formatCardFieldDisplay(f.label, f.value):"")); });
+          if(c.phone) lines.push("Phone: "+formatPhoneValue(c.phone));
           if(c.notes) lines.push(c.notes);
           var text=lines.join("\n");
           function done(){ toast("Card details copied ✓ — paste them anywhere."); }
@@ -2670,18 +2731,33 @@
         }
         function updateCardPhotoPreview(){
           var wrap=$("cardPhotoPreviewWrap"), img=$("cardPhotoPreview"), rm=$("cardPhotoRemove");
-          if(!wrap||!img) return;
-          if(pendingCardImage){ img.src=pendingCardImage; wrap.hidden=false; if(rm) rm.hidden=false; }
-          else { img.removeAttribute("src"); wrap.hidden=true; if(rm) rm.hidden=true; }
+          if(wrap&&img){
+            if(pendingCardImage){ img.src=pendingCardImage; wrap.hidden=false; if(rm) rm.hidden=false; }
+            else { img.removeAttribute("src"); wrap.hidden=true; if(rm) rm.hidden=true; }
+          }
+          var bwrap=$("cardPhotoBackPreviewWrap"), bimg=$("cardPhotoBackPreview"), brm=$("cardPhotoBackRemove");
+          if(bwrap&&bimg){
+            if(pendingCardImageBack){ bimg.src=pendingCardImageBack; bwrap.hidden=false; if(brm) brm.hidden=false; }
+            else { bimg.removeAttribute("src"); bwrap.hidden=true; if(brm) brm.hidden=true; }
+          }
+        }
+        /* Route a finished photo to the slot the current camera / crop /
+           scan flow is feeding — front by default, back when the back
+           section's buttons started the flow. */
+        function setPendingCardPhoto(url){
+          if(cardPhotoTarget==="back") pendingCardImageBack=url; else pendingCardImage=url;
+          updateCardPhotoPreview();
         }
         function resetCardForm(){
-          editingCardId=null; pendingCardImage="";
+          editingCardId=null; pendingCardImage=""; pendingCardImageBack=""; cardPhotoTarget="front";
           setCardOcrStatus("");
           setCardOcrRaw("");
           ["cCardName","cCardPhone","cCardFields","cCardNotes"].forEach(function(id){ var el=$(id); if(el) el.value=""; });
           if($("cCardType")) $("cCardType").value="Pharmacy billing";
           if($("cardPhotoCamera")) $("cardPhotoCamera").value="";
           if($("cardPhotoFile")) $("cardPhotoFile").value="";
+          if($("cardPhotoBackCamera")) $("cardPhotoBackCamera").value="";
+          if($("cardPhotoBackFile")) $("cardPhotoBackFile").value="";
           updateCardPhotoPreview();
           if($("cCardSubmit")) $("cCardSubmit").textContent="Save card";
           if($("cCardCancel")) $("cCardCancel").hidden=true;
@@ -2691,10 +2767,11 @@
           var c=(state.cards||[]).find(function(x){return x.id===id;}); if(!c) return;
           editingCardId=id;
           function set(id2,val){ var el=$(id2); if(el) el.value=val||""; }
-          set("cCardName",c.name); set("cCardPhone",c.phone); set("cCardNotes",c.notes);
+          set("cCardName",c.name); set("cCardPhone",c.phone?formatPhoneValue(c.phone):""); set("cCardNotes",c.notes);
           if($("cCardType") && c.type) $("cCardType").value=c.type;
           set("cCardFields",cardFieldsToText(c.fields));
           pendingCardImage=c.image||"";
+          pendingCardImageBack=c.photoBack||"";
           updateCardPhotoPreview();
           if($("cCardSubmit")) $("cCardSubmit").textContent="Save changes";
           if($("cCardCancel")) $("cCardCancel").hidden=false;
@@ -2797,6 +2874,7 @@
           cropState={ src:src, natW:natW, natH:natH, dispW:dispW, dispH:dispH,
             rect:startRect,
             sourceInput:sourceInput||null,
+            target:cardPhotoTarget,
             origSrc:extra.origSrc||src, quad:extra.quad||null, mode:mode||"manual" };
           img.src=src;
           img.style.width=dispW+"px"; img.style.height=dispH+"px";
@@ -2858,6 +2936,7 @@
           var st=cropState;
           var img=new Image();
           img.onload=function(){
+            cardPhotoTarget=(st.target==="back")?"back":"front";
             var kx=st.natW/st.dispW, ky=st.natH/st.dispH;
             var sx=Math.min(st.natW-1, Math.max(0, Math.round(st.rect.x*kx)));
             var sy=Math.min(st.natH-1, Math.max(0, Math.round(st.rect.y*ky)));
@@ -2869,8 +2948,10 @@
             if(!ctx){ closeCardCropper(); attachCardPhotoDirect(st.src); return; }
             ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
             var ocrOrig=st.origSrc, ocrQuad=st.quad;
+            var isBack=(st.target==="back");
             closeCardCropper();
             setPendingCardImageFromCanvas(canvas);
+            if(isBack) return; /* the back of the card is kept as a picture only — no details are read off it */
             if(ocrQuad && ocrOrig && ocrOrig!==st.src){
               var oi=new Image();
               oi.onload=function(){ runCardOCR(canvas, { origImg:oi, quad:ocrQuad }); };
@@ -2892,10 +2973,11 @@
             var sctx=small.getContext("2d");
             if(sctx){ sctx.drawImage(canvas,0,0,small.width,small.height); out=small; }
           }
-          try { pendingCardImage=out.toDataURL("image/jpeg",0.82); }
-          catch(e){ pendingCardImage=""; }
-          updateCardPhotoPreview();
-          if(pendingCardImage) toast("Photo cropped and attached — tap Save card to keep it.");
+          var photoUrl="";
+          try { photoUrl=out.toDataURL("image/jpeg",0.82); }
+          catch(e){ photoUrl=""; }
+          setPendingCardPhoto(photoUrl);
+          if(photoUrl) toast("Photo cropped and attached — tap Save card to keep it.");
         }
         function attachCardPhotoDirect(dataUrl){ /* fallback if the cropper can't run: whole photo, downscaled as before */
           var img=new Image();
@@ -2903,11 +2985,11 @@
             var canvas=document.createElement("canvas");
             canvas.width=img.naturalWidth||1280; canvas.height=img.naturalHeight||800;
             var ctx=canvas.getContext("2d");
-            if(!ctx){ pendingCardImage=dataUrl; updateCardPhotoPreview(); return; }
+            if(!ctx){ setPendingCardPhoto(dataUrl); return; }
             ctx.drawImage(img,0,0,canvas.width,canvas.height);
             setPendingCardImageFromCanvas(canvas);
           };
-          img.onerror=function(){ pendingCardImage=dataUrl; updateCardPhotoPreview(); };
+          img.onerror=function(){ setPendingCardPhoto(dataUrl); };
           img.src=dataUrl;
         }
         /* ---- Auto card detection: find the card in the photo and straighten it ----
@@ -3969,7 +4051,7 @@
           var phoneEl=$("cCardPhone");
           if(phoneEl && !phoneEl.value.trim()){
             var ph=String(text||"").match(/(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}/);
-            if(ph) phoneEl.value=ph[0];
+            if(ph) phoneEl.value=formatPhoneValue(ph[0]);
           }
           return { count:landed.length, labels:landed, alreadyHad:skipped };
         }
@@ -5631,11 +5713,28 @@
         });
         /* Cards wiring */
         if($("cardLightbox")){ $("cardLightbox").addEventListener("click", function(){ $("cardLightbox").hidden=true; }); }
-        if($("cardPhotoCamera")){ $("cardPhotoCamera").addEventListener("change", function(e){ handleCardPhotoFile(e.target.files && e.target.files[0], e.target); e.target.value=""; }); }
-        if($("cardPhotoFile")){ $("cardPhotoFile").addEventListener("change", function(e){ handleCardPhotoFile(e.target.files && e.target.files[0], e.target); e.target.value=""; }); }
+        if($("cardPhotoCamera")){ $("cardPhotoCamera").addEventListener("change", function(e){ cardPhotoTarget="front"; handleCardPhotoFile(e.target.files && e.target.files[0], e.target); e.target.value=""; }); }
+        if($("cardPhotoFile")){ $("cardPhotoFile").addEventListener("change", function(e){ cardPhotoTarget="front"; handleCardPhotoFile(e.target.files && e.target.files[0], e.target); e.target.value=""; }); }
+        if($("cardPhotoBackCamera")){ $("cardPhotoBackCamera").addEventListener("change", function(e){ cardPhotoTarget="back"; handleCardPhotoFile(e.target.files && e.target.files[0], e.target); e.target.value=""; }); }
+        if($("cardPhotoBackFile")){ $("cardPhotoBackFile").addEventListener("change", function(e){ cardPhotoTarget="back"; handleCardPhotoFile(e.target.files && e.target.files[0], e.target); e.target.value=""; }); }
         initCardCropper();
         if($("cardPhotoRemove")){ $("cardPhotoRemove").addEventListener("click", function(){ pendingCardImage=""; updateCardPhotoPreview(); toast("Photo removed — tap Save to keep it that way."); }); }
-        if($("cardScanBtn")){ $("cardScanBtn").addEventListener("click", openCardScan); }
+        if($("cardPhotoBackRemove")){ $("cardPhotoBackRemove").addEventListener("click", function(){ pendingCardImageBack=""; updateCardPhotoPreview(); toast("Back photo removed — tap Save to keep it that way."); }); }
+        if($("cardScanBtn")){ $("cardScanBtn").addEventListener("click", function(){ cardPhotoTarget="front"; openCardScan(); }); }
+        if($("cardScanBackBtn")){ $("cardScanBackBtn").addEventListener("click", function(){ cardPhotoTarget="back"; openCardScan(); }); }
+        if($("cCardPhone")){ $("cCardPhone").addEventListener("input", function(){
+          /* Same trick as the details box: once a full number is there,
+             drop the dashes in without moving the caret off its digit. */
+          var el=$("cCardPhone");
+          var old=el.value, caret=(el.selectionStart==null?old.length:el.selectionStart);
+          var nv=formatPhoneValue(old);
+          if(nv===old) return;
+          var digitsBefore=old.slice(0,caret).replace(/\D/g,"").length;
+          el.value=nv;
+          var seen=0, p=0;
+          while(p<nv.length && seen<digitsBefore){ if(/\d/.test(nv[p])) seen++; p++; }
+          try{ el.setSelectionRange(p,p); }catch(e){}
+        }); }
         if($("scanCapture")){ $("scanCapture").addEventListener("click", captureCardScan); }
         if($("scanCancel")){ $("scanCancel").addEventListener("click", function(){ closeCardScan(); }); }
         if($("cCardCancel")){ $("cCardCancel").addEventListener("click", function(){ resetCardForm(); }); }
@@ -5672,18 +5771,21 @@
           var data={
             name:name,
             type:$("cCardType") ? $("cCardType").value : "",
-            phone:$("cCardPhone").value.trim(),
+            phone:formatPhoneValue($("cCardPhone").value.trim()),
             fields:parseCardFields($("cCardFields").value),
             notes:$("cCardNotes").value.trim(),
-            image:pendingCardImage||""
+            image:pendingCardImage||"",
+            photoBack:pendingCardImageBack||""
           };
           if(editingCardId){
             var existing=state.cards.find(function(x){return x.id===editingCardId;});
             if(existing){ Object.keys(data).forEach(function(k){ existing[k]=data[k]; }); }
+            cardExpanded[editingCardId]=true;
             toast("Card updated ✓");
           } else {
             var card={id:uid()}; Object.keys(data).forEach(function(k){ card[k]=data[k]; });
             state.cards.push(card);
+            cardExpanded[card.id]=true;
             lastAction={type:"card-add",id:card.id};
             toast("Card saved ✓",true);
           }
